@@ -4,12 +4,17 @@ loop_seconds = 120.0
 seed = 152
 background = "#030710"
 size_reference_aspect = 1.7777778
-effects = [{ kind = "custom", shader = "../shaders/material_atmosphere.wgsl", intensity = 0.16, spacing = 260, period = 60.0, color = "#15283c" }, { kind = "custom", shader = "../shaders/custom_vignette.wgsl", intensity = 0.30 }]
+effects = [
+    { kind = "custom", shader = "../shaders/material_atmosphere.wgsl", intensity = 0.16, spacing = 260, period = 60.0, color = "#15283c" },
+    { kind = "custom", shader = "../shaders/custom_vignette.wgsl", intensity = 0.30 }]
 
 [[layers]]
 name = "blue cavern light"
 background = "#030710"
-effects = [{ kind = "custom", shader = "../shaders/crystal_light.wgsl", period = 30.0 }]
+effects = [
+    { kind = "custom", shader = "../shaders/crystal_light.wgsl", period = 30.0 },
+    { kind = "custom", shader = "../shaders/fog_1.wgsl", period = 60, spacing = 300, intensity = 0.5}
+]
 [[layers]]
 name = "suspended dust"
 
@@ -522,32 +527,6 @@ preserve_color = true
 raster_size = 1536
 
 [[layers]]
-name = "diamond radiance"
-effects = [{ kind = "blur", intensity = 13.0 }]
-[[layers.shapes]]
-kind = "circle"
-center = [0.5,0.5]
-size = [0.34,0.34]
-color = "#39adf9"
-opacity = 0.04
-pulse = 0.35
-period = 10
-
-[[layers.shapes]]
-kind = "svg"
-path = "assets/crystal_diamond.svg"
-center = [0.5,0.5]
-size = [0.28,0.25]
-color = "#62dfff"
-preserve_color = false
-motion = "drift"
-radius = [0.008,0.019]
-period = 20
-pulse = 0.045
-raster_size = 768
-opacity = 0.65
-
-[[layers]]
 name = "ancient field"
 
 [[layers.shapes]]
@@ -583,4 +562,3 @@ radius = [0.008,0.019]
 period = 20
 pulse = 0.045
 raster_size = 768
-
