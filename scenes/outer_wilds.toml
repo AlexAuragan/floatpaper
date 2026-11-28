@@ -61,8 +61,8 @@ stops = [{position = 0.0,color = "#dceaff"},{position = 0.25,color = "#b6d8ff80"
 name = "quiet blue planetary halo"
 [[layers.shapes]]
 kind = "circle"
-center = [0.85,0.83]
-size = [0.92,0.92]
+center = [1.0,1.0]
+size = [0.94,0.94]
 opacity = 0.7
 [layers.shapes.gradient]
 kind = "radial"
@@ -70,11 +70,11 @@ stops = [{position = 0.0,color = "#182c4980"},{position = 0.6,color = "#13234144
 
 [[layers]]
 name = "rotating world and campfire"
-effects = [{kind = "custom", shader = "../shaders/outer_wilds_campfire.wgsl", intensity = 0.9, offset = [0.85,0.83], spacing = 1.05, rotation = -90, period = 600.0}]
+effects = [{kind = "custom", shader = "../shaders/outer_wilds_campfire.wgsl", intensity = 0.9, offset = [1.0,1.0], spacing = 1.05, rotation = -90, period = 600.0}]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/outer_wilds_planet.svg"
-center = [0.85,0.83]
+center = [1.0,1.0]
 size = [1.05,1.05]
 rotation = -90
 spin = 0.001666666666666667
