@@ -188,26 +188,25 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
-    // Fixed-radius ASCII halo and continuous, screen-space moonlight.
+    // Stable moon and inner halo; only the outer fringe gently pulses.
     let moon=vec2(aspect*0.31,0.17);
     let moon_glow=0.5+0.5*sin(t*15.0);
     let moon_ink=ocean_linear(vec3(0.90,0.94,0.86));
     let md=length(p-moon);
-    // Use continuous pixel coordinates, not the snapped character grid.
     let light_pos=vec2((uv.x-0.5)*aspect,uv.y);
     let light_dist=length(light_pos-moon);
     let sphere=exp(-pow(light_dist/0.145,2.0));
-    let lit_bg=bg+moon_ink*sphere*mix(0.015,0.07,moon_glow);
+    let lit_bg=bg+moon_ink*sphere*0.035;
     if (md<0.047) {
         ch=select(18u,19u,md<0.036);
-        ink=moon_ink*mix(0.60,1.0,moon_glow);
+        ink=moon_ink*0.85;
     } else if (md<0.094) {
         let halo=1.0-smoothstep(0.047,0.094,md);
-        let fullness=halo*mix(0.25,1.0,moon_glow);
+        let fringe=smoothstep(0.064,0.078,md);
+        let fullness=halo*mix(0.65, mix(0.40,0.85,moon_glow),fringe);
         ch=16u;
         if (fullness>0.42) { ch=17u; }
-        if (fullness>0.78) { ch=18u; }
-        ink=moon_ink*mix(0.08,0.46,fullness);
+        ink=moon_ink*(0.08+0.38*fullness);
     }
     // The sea is a perspective field of travelling, interfering wave crests.
     let depth=clamp((p.y-horizon)/(1.0-horizon),0.0,1.0);
@@ -230,7 +229,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let refl=abs(p.x-moon.x-0.026*sin(z*3.0+t*4.0));
         if (refl<0.022+depth*0.10 && crest>0.43) {
             ch=select(5u,7u,crest>0.78);
-            ink=mix(ink,ocean_linear(vec3(0.66,0.78,0.72)),(0.36+0.35*crest)*mix(0.78,1.0,moon_glow));
+            ink=mix(ink,ocean_linear(vec3(0.66,0.78,0.72)),0.36+0.35*crest);
         }
     }
     // The sea stays on the screen character grid; the boat does not.
