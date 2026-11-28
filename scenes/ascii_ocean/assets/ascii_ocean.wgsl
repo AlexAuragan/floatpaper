@@ -188,22 +188,26 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
-    // Visible character-based breathing halo. The moon's core stays intact,
-    // while its surrounding rings change both density and radius.
+    // Fixed-radius ASCII halo and continuous, screen-space moonlight.
     let moon=vec2(aspect*0.31,0.17);
-    let moon_glow=0.5+0.5*sin(t*20.0);
+    let moon_glow=0.5+0.5*sin(t*15.0);
     let moon_ink=ocean_linear(vec3(0.90,0.94,0.86));
     let md=length(p-moon);
-    let halo_radius=mix(0.066,0.125,moon_glow);
+    // Use continuous pixel coordinates, not the snapped character grid.
+    let light_pos=vec2((uv.x-0.5)*aspect,uv.y);
+    let light_dist=length(light_pos-moon);
+    let sphere=exp(-pow(light_dist/0.145,2.0));
+    let lit_bg=bg+moon_ink*sphere*mix(0.015,0.07,moon_glow);
     if (md<0.047) {
         ch=select(18u,19u,md<0.036);
-        ink=moon_ink*mix(0.48,1.0,moon_glow);
-    } else if (md<halo_radius) {
-        let strength=(1.0-smoothstep(0.047,halo_radius,md))*moon_glow;
+        ink=moon_ink*mix(0.60,1.0,moon_glow);
+    } else if (md<0.094) {
+        let halo=1.0-smoothstep(0.047,0.094,md);
+        let fullness=halo*mix(0.25,1.0,moon_glow);
         ch=16u;
-        if (strength>0.38) { ch=17u; }
-        if (strength>0.78) { ch=18u; }
-        ink=moon_ink*mix(0.12,0.78,strength);
+        if (fullness>0.42) { ch=17u; }
+        if (fullness>0.78) { ch=18u; }
+        ink=moon_ink*mix(0.08,0.46,fullness);
     }
     // The sea is a perspective field of travelling, interfering wave crests.
     let depth=clamp((p.y-horizon)/(1.0-horizon),0.0,1.0);
@@ -230,7 +234,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         }
     }
     // The sea stays on the screen character grid; the boat does not.
-    let sea=mix(bg,ink,ocean_glyph(ch,local));
+    let sea=mix(lit_bg,ink,ocean_glyph(ch,local));
     let bx=-aspect/6.0+0.028*sin(t*2.0);
     let by=waterline+ocean_swell(bx,t);
     let span=0.13;
