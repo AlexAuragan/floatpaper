@@ -187,6 +187,14 @@ pub enum Direction { #[default] Inward, Outward }
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
     #[serde(default = "center_default")] pub center: [f32; 2],
+    #[serde(default)] pub offset_unit: AnchorOffsetUnit,
+}
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnchorOffsetUnit {
+    #[default]
+    Screen,
+    Height,
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -693,7 +701,16 @@ impl Scene {
                         // Positive offsets point inward from right/bottom edges.
                         [p[0] + offset[0] * if p[0] == 1. { -1. } else { 1. }, p[1] + offset[1] * if p[1] == 1. { -1. } else { 1. }]
                     } else { match &shape.anchor {
-                        Some(name) => { let a = &self.anchors[name]; [a.center[0] + shape.anchor_offset[0], a.center[1] + shape.anchor_offset[1]] },
+                        Some(name) => {
+                            let a = &self.anchors[name];
+                            let [dx, dy] = shape.anchor_offset;
+                            let offset = match a.offset_unit {
+                                AnchorOffsetUnit::Screen => [dx, dy],
+                                // Match relative shape size, including optional aspect-area scaling.
+                                AnchorOffsetUnit::Height => [dx * relative_scale / aspect, dy * relative_scale],
+                            };
+                            [a.center[0] + offset[0], a.center[1] + offset[1]]
+                        },
                         None => shape.center,
                     }};
                     if matches!(shape.kind, ShapeKind::Spectrum) {
@@ -1027,6 +1044,49 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
         let mut count = 0;
         validate_directory(&Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut count);
         assert!(count >= 19, "Expected all example scenes, found {count}");
+    }
+    #[test]
+    fn height_anchor_offsets_match_shape_dimensions_across_aspects() {
+        let mut s: Scene = toml::from_str(r#"
+[anchors.ship]
+center = [0.333333, 0.64]
+offset_unit = "height"
+[anchors.legacy]
+center = [0.333333, 0.64]
+[[layers]]
+name = "parts"
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.12, -0.08]
+size = [0.24, 0.16]
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.12, -0.08]
+size = [0.24, 0.16]
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "legacy"
+anchor_offset = [0.12, -0.08]
+size = [0.24, 0.16]
+"#).unwrap();
+        s.validate(Path::new(".")).unwrap();
+        for reference in [None, Some(16.0 / 9.0)] {
+            s.size_reference_aspect = reference;
+            for (w, h, pixel_scale) in [(955.0, 1038.0, 1.0), (1920.0, 1080.0, 1.0), (1080.0, 1920.0, 1.0), (3840.0, 2160.0, 2.0), (3440.0, 1440.0, 1.0)] {
+                let instances = s.instances_for_viewport(0.0, w, h, pixel_scale);
+                let a = instances[0].over[0].center_size;
+                let b = instances[0].over[1].center_size;
+                let legacy = instances[0].over[2].center_size;
+                // Neighboring shapes remain one shape-width apart in screen pixels.
+                assert!(((b[0] - a[0]) * w / (a[2] * h) - 1.0).abs() < 1e-5);
+                assert!(((0.64 - a[1]) / a[3] - 0.5).abs() < 1e-5);
+                assert!((a[1] - b[1]).abs() < 1e-6);
+                assert!((legacy[0] - (0.333333 + 0.12)).abs() < 1e-6);
+                assert!((legacy[1] - (0.64 - 0.08)).abs() < 1e-6);
+            }
+        }
     }
     #[test]
     fn relative_area_is_stable_across_aspects_when_enabled() {

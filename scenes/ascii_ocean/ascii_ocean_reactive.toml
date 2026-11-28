@@ -15,6 +15,7 @@ sensitivity = 1.0
 # Waterline pivot. Keep the two custom effect offsets in sync if moving it.
 [anchors.ship]
 center = [0.333333, 0.64]
+offset_unit = "height"
 
 # Horizon-centered ellipse. At 08:00 the sun is on the left horizon;
 # at 20:00 it is on the right. Moon is exactly half an orbit away.
@@ -412,14 +413,15 @@ effects = [
 
 # Native geometric fills. Slightly inset from the ASCII outlines so
 # antialiasing and font metrics do not push color outside the boat.
-# Horizontal anchor offsets are calibrated for the portrait preview.
+# All ship offsets and sizes use the same viewport-height coordinates.
+# Former screen-X offsets migrated using the 955x1038 preview aspect.
 # Triangle geometry has its apex at -1 and base at +0.5 in local Y.
 
 # Sail cloth — warm ivory.
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [-0.012, -0.149]
+anchor_offset = [-0.011040, -0.149]
 size = [0.30, 0.278]
 color = "#D8C9A3"
 
@@ -437,7 +439,7 @@ color = "#98603D"
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [-0.125, -0.015]
+anchor_offset = [-0.115005, -0.015]
 size = [0.081, 0.050]
 rotation = -90.0
 color = "#98603D"
@@ -446,7 +448,7 @@ color = "#98603D"
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [0.125, -0.015]
+anchor_offset = [0.115005, -0.015]
 size = [0.081, 0.050]
 rotation = 90.0
 color = "#98603D"
@@ -455,7 +457,7 @@ color = "#98603D"
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.004, -0.310]
+anchor_offset = [0.003680, -0.310]
 size = [0.034, 0.025]
 color = "#B52F36"
 
@@ -580,7 +582,7 @@ color = "#D4DFCA"
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [-0.071, -0.063]
+anchor_offset = [-0.065323, -0.063]
 size = [0.065, 0.036]
 color = "#325B60"
 
