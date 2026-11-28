@@ -9,7 +9,11 @@ fn wicked_edge(y: f32, t: f32) -> f32 {
     let f = fract(row);
     let a = (hash(vec2(k, 7.0)) - 0.5) * 0.13 + 0.014*sin(t + k*1.7);
     let b = (hash(vec2(k+1.0, 7.0)) - 0.5) * 0.13 + 0.014*sin(t + (k+1.0)*1.7);
-    return mix(a,b,f) + 0.022*sin(t*2.0);
+    // Matching angular teeth at the upper and lower ribbon joins.
+    let inset = min(y,1.0-y);
+    let tooth = 1.0-4.0*abs(fract((inset-0.021)/0.012)-0.5);
+    let envelope = 1.0-smoothstep(0.045,0.070,inset);
+    return mix(a,b,f) + 0.022*sin(t*2.0) + 0.009*tooth*envelope;
 }
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let aspect = params.resolution.x / params.resolution.y;
