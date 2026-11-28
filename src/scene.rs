@@ -1035,7 +1035,12 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
             for entry in fs::read_dir(dir).unwrap() {
                 let path = entry.unwrap().path();
                 if path.is_dir() {
-                    validate_directory(&path, count);
+                    // Assets may contain independent script projects and configuration
+                    // files, not scene definitions. Scene::load still validates assets
+                    // referenced by each actual scene.
+                    if path.file_name().and_then(|name| name.to_str()) != Some("assets") {
+                        validate_directory(&path, count);
+                    }
                 } else if path.extension().and_then(|e| e.to_str()) == Some("toml") {
                     Scene::load(&path).unwrap_or_else(|error| panic!("{}: {error:#}", path.display()));
                     *count += 1;
