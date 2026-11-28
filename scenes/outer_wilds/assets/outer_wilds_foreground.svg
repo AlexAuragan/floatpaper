@@ -16,4 +16,10 @@
 <use xlink:href="#bare-pine-1" color="#2f312b" transform="translate(251.60 362.12) rotate(294) scale(1.224)"/>
 <use xlink:href="#bare-pine-2" color="#2f312b" transform="translate(615.93 586.51) rotate(139) scale(0.833)"/>
 <use xlink:href="#bare-pine-0" color="#35372f" transform="translate(457.33 240.13) rotate(2) scale(0.814)"/><use xlink:href="#bare-pine-1" color="#35372f" transform="translate(567.43 275.91) rotate(34) scale(0.775)"/><use xlink:href="#bare-pine-2" color="#35372f" transform="translate(656.80 413.53) rotate(80) scale(0.967)"/><use xlink:href="#bare-pine-0" color="#35372f" transform="translate(633.67 551.80) rotate(119) scale(0.731)"/><use xlink:href="#bare-pine-1" color="#35372f" transform="translate(598.49 598.49) rotate(135) scale(0.984)"/><use xlink:href="#bare-pine-2" color="#35372f" transform="translate(354.66 637.11) rotate(207) scale(0.658)"/><use xlink:href="#bare-pine-0" color="#35372f" transform="translate(252.67 521.82) rotate(250) scale(0.682)"/><use xlink:href="#bare-pine-1" color="#35372f" transform="translate(266.32 348.19) rotate(299) scale(0.899)"/><use xlink:href="#bare-pine-2" color="#35372f" transform="translate(354.67 262.89) rotate(333) scale(1.025)"/><use xlink:href="#bare-pine-0" color="#35372f" transform="translate(395.65 247.15) rotate(345) scale(0.898)"/></g>
+<g id="surface-foreground-trees">
+<use xlink:href="#bare-pine-1" color="#434439" transform="translate(563.96 356.26) rotate(48) scale(0.594)"/>
+<use xlink:href="#bare-pine-2" color="#3a3c33" transform="translate(593 286) rotate(38) scale(0.99)"/>
+<use xlink:href="#bare-pine-0" color="#3a3c33" transform="translate(661 332) rotate(61) scale(1.02)"/>
+<use xlink:href="#bare-pine-1" color="#3a3c33" transform="translate(552 322) rotate(39) scale(0.82)"/>
+</g>
 </svg>

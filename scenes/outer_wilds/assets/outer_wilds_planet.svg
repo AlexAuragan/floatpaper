@@ -204,8 +204,8 @@
 <use xlink:href="#bare-pine-1" color="#434439" transform="translate(392.45 398.85) rotate(-48) scale(0.486)"/>
 <use xlink:href="#bare-pine-2" color="#2f312b" transform="translate(526.56 458.20) rotate(96) scale(0.486)"/>
 <use xlink:href="#bare-pine-0" color="#3a3c33" transform="translate(340.65 600.49) rotate(218) scale(0.504)"/>
-<use xlink:href="#bare-pine-1" color="#434439" transform="translate(563.96 356.26) rotate(48) scale(0.594)"/>
-<use xlink:href="#bare-pine-2" color="#3a3c33" transform="translate(593 286) rotate(38) scale(0.99)"/><use xlink:href="#bare-pine-0" color="#3a3c33" transform="translate(661 332) rotate(61) scale(1.02)"/><use xlink:href="#bare-pine-1" color="#3a3c33" transform="translate(552 322) rotate(39) scale(0.82)"/></g></g><g id="rocks">
+
+</g></g><g id="rocks">
 <use xlink:href="#rock" color="#14292e" transform="translate(518 293) rotate(22) scale(0.65)"/>
 <use xlink:href="#rock" color="#14292e" transform="translate(614 550) rotate(124) scale(0.63)"/>
 <use xlink:href="#rock" color="#14292e" transform="translate(308 529) rotate(245) scale(0.55)"/>
