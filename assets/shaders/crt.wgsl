@@ -13,7 +13,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample_source(warped);
 
     // Rotate scanlines in pixel space.
-    let pixel = (uv - vec2<f32>(0.5)) * params.resolution;
+    let pixel = (uv - vec2<f32>(0.5)) * params.resolution - params.offset;
     let angle = radians(params.rotation);
     let scan_pixel = rotate_point(pixel, -angle);
 

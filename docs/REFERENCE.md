@@ -138,7 +138,27 @@ Effects run in order. `intensity` is effect-specific; `period` is the animation 
 | `grid` | 0..1 | Rotatable pixel-space grid |
 | `custom` | shader-defined | Load a WGSL effect body from a file |
 
-Effect arguments: all effects accept `intensity`, `period`, and `pulse`; period has no visible effect on static effects unless pulse is nonzero. `rotation` is used by blur, CRT, glitch and grid (blur is two-pass when omitted, one-pass when supplied). `spacing` sets the CRT scanline pitch in physical pixels (default 3; values below 1 are clamped to 1 in the shader), or grid spacing (default 48). `offset` and `color` are grid-specific; custom effects can use any shared uniform. Noise ignores rotation. Unsupported non-default arguments produce warnings.
+Effect arguments: all effects accept `intensity`, `period`, `pulse` and audio intensity modulation. Period changes time-dependent patterns or nonzero pulse; static shaders may not use it directly. The table lists spatial/color controls actually read by the built-in shaders. Custom shaders can use any shared uniform. Unsupported explicit parameters warn rather than silently doing nothing.
+
+| Effect | Spacing | Rotation | Offset | Color |
+|---|---|---|---|---|
+| noise | Grain pitch (1 px default) | — | Grain origin (px) | — |
+| crt | Scanline pitch (3 px default) | Scanline angle | Scanline origin (px) | — |
+| glitch | Band pitch (px; default automatic) | Band angle | Band origin (px) | — |
+| blur | — (intensity sets radius) | Axis; omitted = two passes | — | — |
+| grid | Grid pitch | Grid angle | Grid origin (px) | Ink |
+| vignette | — | — | — | — |
+| chromatic_aberration | — | — | Center (px) | — |
+| film_grain | Grain scale | — | — | — |
+| fog / snow | Pattern scale | Direction | — | Tint |
+| glitch_1 / glitch_2 | Pattern scale | — | — | — |
+| atmosphere | Cloud scale | — | — | Tint |
+| contact_shadow | Sample radius | Direction | — | — |
+| crystal / ground | Texture scale | Direction | — | Tint |
+| grass | Tuft scale | Initial angle | Normalized rotation center | Grass mask |
+| stone | Grain scale | Light direction | Light center (px) | Tint |
+
+Spatial spacing is positive; glitch, CRT and noise clamp explicitly specified pitch below one pixel to one pixel. With spacing omitted, glitch retains its original 32 legacy or 216 fine bands at any resolution; specifying spacing sets physical pixel pitch in either style. Fine tears span four bands. Offset moves the pattern only, not the source image. `continuous` and `glitch_style` apply to the native `glitch` effect, not the distinct shader-lab variants.
 
 For an individual shape effect, give that shape its own layer. Effects process the entire layer texture, including transparency. This version has no keyframe editor or scripting runtime.
 
@@ -230,7 +250,7 @@ Audio-driven motion and rotation retain accumulated phase after silence, avoidin
 
 Glitch defaults to `continuous = true`: displacement amplitude follows intensity without the built-in burst gate. Period controls smooth pattern variation. Set `continuous = false` for the original periodic bursts. This changes the appearance of older glitch scenes that omit the flag.
 
-Set `glitch_style = "fine"` on a glitch effect for sparse scanline distortion: 216 thin bands, occasional four-line tears, maximum displacement 1.5% of viewport width and RGB split up to 0.2%. `glitch_style = "legacy"` (default) preserves the original 32-band shader. Both styles retain rotation, period, pulse, continuous mode and audio intensity modulation. Both use three texture samples and one effect pass; fine style uses a smaller conservative sparse scissor bound.
+Set `glitch_style = "fine"` on a glitch effect for sparse scanline distortion: 216 thin bands, occasional four-line tears, maximum displacement 1.5% of viewport width and RGB split up to 0.2%. `glitch_style = "legacy"` (default) preserves the original 32-band shader. Both styles support spacing, offset, rotation, period, pulse, continuous mode and audio intensity modulation. Both use three texture samples and one effect pass; fine style uses a smaller conservative sparse scissor bound.
 
 ### Spectrum
 

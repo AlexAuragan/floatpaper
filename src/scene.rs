@@ -343,7 +343,14 @@ pub struct Effect {
 
 impl Effect {
     pub fn effective_spacing(&self) -> f32 {
-        self.spacing.unwrap_or_else(|| if self.kind == EffectKind::Crt { 3.0 } else { spacing_default() })
+        self.spacing.unwrap_or_else(|| match self.kind {
+            EffectKind::Crt => 3.0,
+            EffectKind::Noise => 1.0,
+            // Zero is an internal sentinel for the original resolution-relative
+            // band count. Explicit spacing is always positive pixel pitch.
+            EffectKind::Glitch => 0.0,
+            _ => spacing_default(),
+        })
     }
 }
 
@@ -385,6 +392,18 @@ pub enum EffectKind {
 }
 
 impl EffectKind {
+    pub fn supports_spacing(self) -> bool {
+        !matches!(self, Self::Blur | Self::Vignette | Self::ChromaticAberration)
+    }
+    pub fn supports_rotation(self) -> bool {
+        matches!(self, Self::Crt | Self::Glitch | Self::Blur | Self::Grid | Self::Fog | Self::Snow | Self::ContactShadow | Self::Crystal | Self::Grass | Self::Ground | Self::Stone | Self::Custom)
+    }
+    pub fn supports_offset(self) -> bool {
+        matches!(self, Self::Noise | Self::Crt | Self::Glitch | Self::Grid | Self::ChromaticAberration | Self::Grass | Self::Stone | Self::Custom)
+    }
+    pub fn supports_color(self) -> bool {
+        matches!(self, Self::Grid | Self::Fog | Self::Snow | Self::Atmosphere | Self::Crystal | Self::Grass | Self::Ground | Self::Stone | Self::Custom)
+    }
     pub fn is_bundled_shader(self) -> bool {
         matches!(self, Self::Vignette | Self::ChromaticAberration | Self::FilmGrain | Self::Fog | Self::Glitch1 | Self::Glitch2 | Self::Snow | Self::Atmosphere | Self::ContactShadow | Self::Crystal | Self::Grass | Self::Ground | Self::Stone)
     }
@@ -960,20 +979,20 @@ fn validate_effects(effects: &[Effect], base: &Path) -> Result<()> {
                 bail!("Effect rotation must be finite");
             }
         }
-        if !e.effective_spacing().is_finite() || e.effective_spacing() <= 0.0 {
+        if e.spacing.is_some_and(|s| !s.is_finite() || s <= 0.0) {
             bail!("Effect spacing must be > 0");
         }
 
         if e.glitch_style != GlitchStyle::Legacy && e.kind != EffectKind::Glitch { bail!("glitch_style is only valid for glitch effects"); }
         parse_color(&e.color)?;
-        // Keep existing scenes compatible, but surface parameters that have no effect.
-        if e.kind != EffectKind::Custom && !e.kind.is_bundled_shader() {
-            if e.rotation.is_some() && e.kind == EffectKind::Noise { eprintln!("Warning: noise ignores rotation"); }
-            if e.kind != EffectKind::Grid {
-                if e.offset != [0.0, 0.0] { eprintln!("Warning: {:?} ignores offset", e.kind); }
-                if e.kind != EffectKind::Crt && e.spacing.is_some_and(|s| s != spacing_default()) { eprintln!("Warning: {:?} ignores spacing", e.kind); }
-                if e.color != effect_color_default() { eprintln!("Warning: {:?} ignores color", e.kind); }
-            }
+        // Keep existing scenes compatible while reporting unsupported controls.
+        let k = e.kind;
+        if k != EffectKind::Custom {
+            if e.rotation.is_some() && !k.supports_rotation() { eprintln!("Warning: {:?} ignores rotation", k); }
+            if e.offset != [0.0, 0.0] && !k.supports_offset() { eprintln!("Warning: {:?} ignores offset", k); }
+            if e.spacing.is_some() && !k.supports_spacing() { eprintln!("Warning: {:?} ignores spacing", k); }
+            if e.color != effect_color_default() && !k.supports_color() { eprintln!("Warning: {:?} ignores color", k); }
+            if !e.continuous && k != EffectKind::Glitch { eprintln!("Warning: {:?} ignores continuous", k); }
         }
     }
     Ok(())
@@ -1004,7 +1023,7 @@ mod tests {
     use super::*;
     #[test]
     fn effect_spacing_defaults_and_explicit_crt_spacing() {
-        for (kind, default) in [("crt", 3.0), ("grid", 48.0), ("custom", 48.0)] {
+        for (kind, default) in [("crt", 3.0), ("grid", 48.0), ("custom", 48.0), ("noise", 1.0), ("glitch", 0.0)] {
             let e: Effect = toml::from_str(&format!("kind = \"{kind}\"")).unwrap();
             assert_eq!(e.effective_spacing(), default);
         }
@@ -1013,6 +1032,24 @@ mod tests {
             assert_eq!(e.effective_spacing(), spacing);
             assert!(validate_effects(&[e], Path::new(".")).is_ok());
         }
+    }
+    #[test]
+    fn effect_parameter_capabilities_and_glitch_spacing() {
+        for style in ["legacy", "fine"] {
+            let e: Effect = toml::from_str(&format!("kind = \"glitch\"\nglitch_style = \"{style}\"\nspacing = 12.0\noffset = [3.0, 4.0]")).unwrap();
+            assert_eq!(e.effective_spacing(), 12.0);
+            assert!(e.kind.supports_spacing() && e.kind.supports_offset());
+            assert!(validate_effects(&[e], Path::new(".")).is_ok());
+        }
+        let invalid: Effect = toml::from_str("kind = \"glitch\"\nspacing = 0.0").unwrap();
+        assert!(validate_effects(&[invalid], Path::new(".")).is_err());
+        assert!(EffectKind::Noise.supports_spacing());
+        assert!(EffectKind::Glitch1.supports_spacing());
+        assert!(EffectKind::Glitch2.supports_spacing());
+        assert!(!EffectKind::Blur.supports_spacing());
+        assert!(!EffectKind::Vignette.supports_color());
+        assert!(EffectKind::Stone.supports_offset());
+        assert!(!EffectKind::ContactShadow.supports_color());
     }
     #[test]
     fn static_custom_effect_validation() {

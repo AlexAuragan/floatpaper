@@ -4,12 +4,11 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let angle = radians(params.rotation);
 
     // Rotate the coordinates used to generate glitch bands.
-    let pixel = (uv - vec2<f32>(0.5)) * params.resolution;
+    let pixel = (uv - vec2<f32>(0.5)) * params.resolution - params.offset;
     let local = rotate_point(pixel, -angle);
 
-    let band = floor(
-        (local.y / params.resolution.y + 0.5) * 32.0
-    );
+    let pitch = max(select(params.resolution.y / 32.0, params.spacing, params.spacing > 0.0), 1.0);
+    let band = floor((local.y + params.resolution.y * 0.5) / pitch);
 
     // Direction of displacement.
     let direction = vec2<f32>(

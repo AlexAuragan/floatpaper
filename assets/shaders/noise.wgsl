@@ -24,7 +24,9 @@ fn random3(v: vec3<u32>) -> f32 {
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample_source(uv);
-    let pixel = vec2<u32>(floor(uv * params.resolution));
+    // Offset the grain lattice without changing its distribution for signed coordinates.
+    let cell = vec2<i32>(floor((uv * params.resolution - params.offset) / max(params.spacing, 1.0)));
+    let pixel = bitcast<vec2<u32>>(cell);
 
     // Keep the loop seamless.
     let tick = params.phase * 256.0;

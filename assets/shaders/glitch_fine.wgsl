@@ -4,12 +4,13 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let k = clamp(params.strength, 0.0, 1.0);
     let phase = params.phase * 6.2831853;
     let angle = radians(params.rotation);
-    let pixel = (uv - vec2<f32>(0.5)) * params.resolution;
+    let pixel = (uv - vec2<f32>(0.5)) * params.resolution - params.offset;
     let local = rotate_point(pixel, -angle);
     let direction = vec2<f32>(cos(angle), sin(angle));
-    let y = local.y / params.resolution.y + 0.5;
-    let line = floor(y * 216.0);
-    let tear = floor(y * 54.0);
+    let y = local.y + params.resolution.y * 0.5;
+    let pitch = max(select(params.resolution.y / 216.0, params.spacing, params.spacing > 0.0), 1.0);
+    let line = floor(y / pitch);
+    let tear = floor(y / (pitch * 4.0));
     let blend = select(0.0, 0.5 - 0.5 * cos(phase), GLITCH_CONTINUOUS);
     let burst = select(pow(max(0.0, sin(phase)), 12.0), 1.0, GLITCH_CONTINUOUS);
 
