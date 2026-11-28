@@ -438,23 +438,21 @@ color = "#D4DFCA"
 # These objects belong to the boat layer above so the same buoyancy effect
 # keeps them attached to the deck. All reactivity is native shape opacity.
 
-# A small boombox on the left side of the deck.
-# Leading spaces place it on the same viewport-independent text grid as
-# the sailor. Edit the drawing, size and vertical offset here.
+# Compact stereo occupying only the left third of the deck.
+# Preserve the 33-column canvas for alignment with the boat.
 [[layers.shapes]]
 kind = "text"
 anchor = "ship"
 anchor_offset = [0.0, -0.042]
 attachment = "bottom_center"
-size = [0.35, 0.068]
+size = [0.35, 0.051]
 font_size = 48.0
 line_height = 1.0
 color = "#D4DFCA"
 text = '''
-     _____                       
-  __/_____\__                    
- | O [=] O  |                    
- |__________|                    '''
+  _____                          
+ |O[=]O|                         
+ |_____|                         '''
 
 # Notes drift independently above the stereo. Base alpha is zero.
 # Volume keeps the main note visible during sustained playback; mids
@@ -462,9 +460,9 @@ text = '''
 [[layers.shapes]]
 kind = "text"
 text = '''
-       ♪                         '''
+    ♪                            '''
 anchor = "ship"
-anchor_offset = [0.0, -0.118]
+anchor_offset = [0.0, -0.108]
 size = [0.35, 0.018]
 font_size = 48.0
 line_height = 1.0
@@ -482,9 +480,9 @@ decay = 0.45
 [[layers.shapes]]
 kind = "text"
 text = '''
-             ♫                   '''
+        ♫                        '''
 anchor = "ship"
-anchor_offset = [0.0, -0.145]
+anchor_offset = [0.0, -0.135]
 size = [0.35, 0.020]
 font_size = 48.0
 line_height = 1.0
@@ -503,9 +501,9 @@ decay = 0.30
 [[layers.shapes]]
 kind = "text"
 text = '''
-   ♩                             '''
+  ♩                              '''
 anchor = "ship"
-anchor_offset = [0.0, -0.162]
+anchor_offset = [0.0, -0.152]
 size = [0.35, 0.016]
 font_size = 48.0
 line_height = 1.0
