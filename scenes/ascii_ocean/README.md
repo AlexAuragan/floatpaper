@@ -1,13 +1,16 @@
 # ASCII Ocean
 
-A procedural character-cell seascape. The shader draws original 5×7 bitmap glyphs on a fixed grid, including the sailboat, stars, moon and waves. No font or external images are needed.
+The scene is authored in `ascii_ocean.toml`. The moon, stars, seabirds, sailboat and sailor are native Floatpaper text shapes; the glow is a native radial gradient. Animation frames are ordinary text sequences. No engine changes or external assets are required.
 
-The ocean uses perspective-projected travelling wave interference. The boat samples a shared swell at its center and across its keel to derive vertical movement and roll. A foreground crest can cover the bottom of the hull. The animation uses integer harmonics of the 120-second scene loop.
+- Edit the ship and moon anchors to move them. For the ship, also update both effect offsets; for the moon, update the sea effect's reflection coordinate (rotation).
+- Edit text art, colors, sizes, native bird motion and sequence frames directly in TOML.
+- The sailor uses leading spaces on a shared 33-column layout to align with the right side of the boat. Its vertical anchor offset controls foot placement.
+- `assets/sea.wgsl` draws only the procedural water, reflection and foam.
+- `assets/buoyancy.wgsl` transforms and clips the already-rendered boat/sailor layer. It does not draw any glyphs.
+- The two effects share the same swell function. The loop remains 120 seconds.
 
-Preview:
+The native font rasterizer replaces the original custom bitmap font for all objects except waves. The native bird paths use sinusoidal altitude variation rather than the previous per-crossing random waypoints. The sail and hull are transparent between glyphs; this version has no opaque custom-drawn interior mask. Visual calibration of the font-dependent deck alignment and shader compilation requires a Floatpaper preview.
 
 ```sh
 floatpaper preview scenes/ascii_ocean/ascii_ocean.toml
 ```
-
-The first iteration uses an approximately 60-row grid at 1080p, a restrained navy/seafoam palette, and a single sailboat. GPU compilation and visual tuning are still required.
