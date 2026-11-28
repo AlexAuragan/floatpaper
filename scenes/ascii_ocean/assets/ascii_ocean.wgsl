@@ -210,7 +210,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     }
     // The sea stays on the screen character grid; the boat does not.
     let sea=mix(bg,ink,ocean_glyph(ch,local));
-    let bx=-aspect*0.08+0.028*sin(t*2.0);
+    let bx=-aspect/6.0+0.028*sin(t*2.0);
     let by=waterline+ocean_swell(bx,t);
     let span=0.13;
     let slope=(ocean_swell(bx+span,t)-ocean_swell(bx-span,t))/(2.0*span);
