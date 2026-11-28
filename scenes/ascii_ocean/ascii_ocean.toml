@@ -6,6 +6,11 @@ loop_seconds = 120.0
 seed = 381
 background = "#091117"
 
+effects = [
+  { kind = "crt", intensity = 1, spacing=6},
+  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.60 },
+  { kind = "noise", intensity = 0.008, period = 2.0 },
+]
 # Waterline pivot. Keep the two custom effect offsets in sync if moving it.
 [anchors.ship]
 center = [0.333333, 0.64]

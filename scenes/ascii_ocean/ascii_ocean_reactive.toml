@@ -450,8 +450,8 @@ font_size = 48.0
 line_height = 1.0
 color = "#D4DFCA"
 text = '''
-  _____                          
- |O[=]O|                         
+  _____
+ |O[=]O|
  |_____|                         '''
 
 # Notes rise from the stereo, fade out, and recycle invisibly.
@@ -464,14 +464,14 @@ text = '''
     ♪                            '''
 anchor = "ship"
 # Linear motion starts at center minus half travel; place its start at the stereo.
-anchor_offset = [0.0, -0.1380]
+anchor_offset = [0.0, -0.125]
 size = [0.35, 0.018]
 font_size = 48.0
 line_height = 1.0
 color = "#D4DFCA"
 opacity = 0.0
 motion = "linear"
-travel = [-0.006, -0.090]
+travel = [-0.006, -0.060]
 period = 4.0
 phase = 0.00
 recycle_fade = 0.35
@@ -487,14 +487,14 @@ text = '''
      ♫                           '''
 anchor = "ship"
 # Linear motion starts at center minus half travel; place its start at the stereo.
-anchor_offset = [0.0, -0.1505]
+anchor_offset = [0.0, -0.125]
 size = [0.35, 0.020]
 font_size = 48.0
 line_height = 1.0
 color = "#A1C2C6"
 opacity = 0.0
 motion = "linear"
-travel = [0.009, -0.115]
+travel = [0.009, -0.075]
 period = 5.0
 phase = 0.35
 recycle_fade = 0.35
@@ -517,7 +517,7 @@ line_height = 1.0
 color = "#A1C2C6"
 opacity = 0.0
 motion = "linear"
-travel = [-0.018, -0.075]
+travel = [-0.018, -0.045]
 period = 6.0
 phase = 0.65
 recycle_fade = 0.35
