@@ -188,22 +188,22 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
-    // A slow breathing glow, expressed entirely with Unicode shading glyphs.
-    // Twelve cycles per scene loop: one pulse every ten seconds.
+    // Visible character-based breathing halo. The moon's core stays intact,
+    // while its surrounding rings change both density and radius.
     let moon=vec2(aspect*0.31,0.17);
-    let moon_glow=0.5+0.5*sin(t*12.0);
-    let moon_ink=ocean_linear(vec3(0.82,0.88,0.81));
+    let moon_glow=0.5+0.5*sin(t*20.0);
+    let moon_ink=ocean_linear(vec3(0.90,0.94,0.86));
     let md=length(p-moon);
+    let halo_radius=mix(0.066,0.125,moon_glow);
     if (md<0.047) {
         ch=select(18u,19u,md<0.036);
-        ink=moon_ink*mix(0.74,1.0,moon_glow);
-    } else if (md<0.064) {
+        ink=moon_ink*mix(0.48,1.0,moon_glow);
+    } else if (md<halo_radius) {
+        let strength=(1.0-smoothstep(0.047,halo_radius,md))*moon_glow;
         ch=16u;
-        ink=moon_ink*mix(0.19,0.38,moon_glow);
-    } else if (md<0.090) {
-        ch=16u;
-        let fade=1.0-smoothstep(0.064,0.090,md);
-        ink=moon_ink*fade*mix(0.055,0.20,moon_glow);
+        if (strength>0.38) { ch=17u; }
+        if (strength>0.78) { ch=18u; }
+        ink=moon_ink*mix(0.12,0.78,strength);
     }
     // The sea is a perspective field of travelling, interfering wave crests.
     let depth=clamp((p.y-horizon)/(1.0-horizon),0.0,1.0);
