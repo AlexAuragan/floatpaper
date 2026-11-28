@@ -421,7 +421,7 @@ effects = [
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [-0.011040, -0.149]
+anchor_offset = [-0.02, -0.149]
 size = [0.30, 0.278]
 color = "#D8C9A3"
 
@@ -431,34 +431,34 @@ color = "#D8C9A3"
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.0, -0.015]
-size = [0.230, 0.070]
+anchor_offset = [0, -0.011]
+size = [0.280, 0.070]
 color = "#98603D"
 
 # Left side.
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [-0.115005, -0.015]
-size = [0.081, 0.050]
-rotation = -90.0
+anchor_offset = [-0.14, -0.025]
+size = [0.08, 0.08]
+rotation = 60.0
 color = "#98603D"
 
 # Right side.
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [0.115005, -0.015]
-size = [0.081, 0.050]
-rotation = 90.0
+anchor_offset = [0.14, -0.025]
+size = [0.08, 0.08]
+rotation = -60.0
 color = "#98603D"
 
 # Red pennant background — native rectangle beneath its text outline.
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.003680, -0.310]
-size = [0.034, 0.025]
+anchor_offset = [-0.001, -0.305]
+size = [0.027, 0.034]
 color = "#B52F36"
 
 # Sail rigging and mast.
@@ -582,7 +582,7 @@ color = "#D4DFCA"
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [-0.065323, -0.063]
+anchor_offset = [-0.127, -0.064]
 size = [0.065, 0.036]
 color = "#325B60"
 
