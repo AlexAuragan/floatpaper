@@ -717,6 +717,7 @@ pub struct Renderer {
     output_format: wgpu::TextureFormat,
     pixel_scale: f32,
     text_paused: bool,
+    day_phase: f32,
     geometry: wgpu::RenderPipeline,
     geometry_cutout: wgpu::RenderPipeline,
     sprites: Option<SpriteGeometry>,
@@ -920,6 +921,7 @@ impl Renderer {
             let prefix_cache = StaticPrefixCache::new(
                 gpu, &scene, &layout, &sampler, &uniform, width, height, static_cache.is_some(), internal_format,
             );
+            let day_phase = scene.day_phase(None);
             Ok(Self {
                 scene,
                 width,
@@ -927,6 +929,7 @@ impl Renderer {
                 output_format,
                 pixel_scale: 1.0,
                 text_paused: false,
+                day_phase,
                 geometry,
                 geometry_cutout,
                 sprites,
@@ -956,6 +959,10 @@ impl Renderer {
     }
     pub fn set_text_paused(&mut self, paused: bool) { self.text_paused = paused; }
     pub fn update_command_text(&mut self, gpu: &Gpu, values: &crate::text_commands::Values) {
+        if let Some(name) = &self.scene.day_clock {
+            let value = values.get(name).map(String::as_str);
+            self.day_phase = self.scene.day_phase(value);
+        }
         let Some(sprites) = &mut self.sprites else { return; };
         // Shared source + font + canvas yields identical pixels for glow and foreground.
         // Retain only the most recent raster to bound temporary CPU storage.
@@ -1025,7 +1032,7 @@ impl Renderer {
             profiler.prepare(gpu);
         }
         let t = self.scene.time(t);
-        let layer_instances = self.scene.instances_with_audio(t, self.width as f32, self.height as f32, self.pixel_scale, audio);
+        let layer_instances = self.scene.instances_with_day(t, self.width as f32, self.height as f32, self.pixel_scale, audio, self.day_phase);
         // Pack both instance groups into one buffer, recording each layer's draw ranges.
         let mut flat = Vec::new();
         let ranges: Vec<_> = layer_instances
@@ -1054,7 +1061,7 @@ impl Renderer {
             rotation: 0.0,
             spacing: 48.0,
             offset: [0.0; 2],
-            pad: [0.0; 2],
+            pad: [self.day_phase, 0.0],
             color: [0.0, 0.0, 0.0, 1.0],
             audio: [audio.signals.onset,audio.signals.kick,audio.signals.bass,audio.signals.mid],
             audio_extra: [audio.signals.treble,audio.signals.volume,audio.signals.onset*audio.signals.onset_strength,audio.signals.kick*audio.signals.kick_strength],

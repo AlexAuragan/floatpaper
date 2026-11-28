@@ -74,6 +74,8 @@ pub struct Scene {
     pub anchors: BTreeMap<String, Anchor>,
     #[serde(default)] pub text_sources: BTreeMap<String, TextSource>,
     #[serde(default)] pub audio: AudioConfig,
+    /// Optional trusted command source emitting normalized local day phase (0..1).
+    #[serde(default)] pub day_clock: Option<String>,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -185,6 +187,14 @@ pub enum Direction { #[default] Inward, Outward }
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
     #[serde(default = "center_default")] pub center: [f32; 2],
+    #[serde(default)] pub offset_unit: AnchorOffsetUnit,
+}
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnchorOffsetUnit {
+    #[default]
+    Screen,
+    Height,
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -245,6 +255,8 @@ pub struct Shape {
     pub sides: u32,
     #[serde(default)]
     pub motion: Motion,
+    /// Drive orbit phase from the scene day clock instead of animation time.
+    #[serde(default)] pub day_orbit: bool,
     /// Reverse horizontal wrap travel without changing the period.
     #[serde(default)] pub wrap_left: bool,
     #[serde(default = "radius_default")]
@@ -433,6 +445,15 @@ impl Scene {
         Ok(scene)
     }
     pub fn has_commands(&self) -> bool { self.text_sources.values().any(TextSource::is_command) }
+    pub fn day_phase(&self, value: Option<&str>) -> f32 {
+        let Some(name) = &self.day_clock else { return 0.0; };
+        let Some(TextSource::Command { default, .. }) = self.text_sources.get(name) else { return 0.0; };
+        let parse = |s: &str| s.trim().parse::<u16>().ok().filter(|v| *v < 360).map(|v| f32::from(v) / 360.0);
+        if let Some(value) = value {
+            if let Some(phase) = parse(value) { return phase; }
+        }
+        parse(default).expect("validated day clock fallback")
+    }
     pub fn audio_responses(&self) -> Vec<Response> {
         let mut responses: Vec<_> = self.layers.iter().flat_map(|l| &l.shapes)
             .filter_map(|s| s.audio.as_ref().map(ShapeAudio::response))
@@ -493,12 +514,24 @@ impl Scene {
                 }
             }
         }
+        if let Some(name) = &self.day_clock {
+            match self.text_sources.get(name) {
+                Some(TextSource::Command { default, .. }) => {
+                    let degrees = default.trim().parse::<u16>().context("day_clock default must be integer degrees")?;
+                    if degrees >= 360 { bail!("day_clock default must be in 0..360 degrees"); }
+                }
+                _ => bail!("day_clock must reference a command text source"),
+            }
+        }
         for layer in &self.layers {
             unit(layer.opacity, "layer.opacity")?;
             parse_color(&layer.background)?;
             validate_effects(&layer.effects, base)?;
             for shape in &layer.shapes {
                 parse_color(&shape.color)?;
+                if shape.day_orbit && (self.day_clock.is_none() || !matches!(shape.motion, Motion::Orbit)) {
+                    bail!("day_orbit requires motion=orbit and a scene day_clock");
+                }
                 if let Some(gradient) = &shape.gradient {
                     if !matches!(shape.kind, ShapeKind::Circle | ShapeKind::Rectangle | ShapeKind::Triangle | ShapeKind::Polygon) { bail!("Gradient requires circle, rectangle, triangle or polygon"); }
                     if shape.audio.as_ref().is_some_and(|a| a.color.is_some()) { bail!("Gradient does not support audio color modulation"); }
@@ -624,7 +657,11 @@ impl Scene {
     pub fn instances_for_viewport(&self, t: f64, width: f32, height: f32, pixel_scale: f32) -> Vec<LayerInstances> {
         self.instances_with_audio(t,width,height,pixel_scale,&audio::Frame::default())
     }
+    #[cfg(test)]
     pub fn instances_with_audio(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame) -> Vec<LayerInstances> {
+        self.instances_with_day(t, width, height, pixel_scale, audio, self.day_phase(None))
+    }
+    pub fn instances_with_day(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame, day_phase: f32) -> Vec<LayerInstances> {
         assert!(width > 0.0 && height > 0.0 && pixel_scale > 0.0);
         let aspect = width / height;
         let relative_scale = self.size_reference_aspect.map_or(1.0, |reference| (aspect / reference).sqrt());
@@ -665,7 +702,16 @@ impl Scene {
                         // Positive offsets point inward from right/bottom edges.
                         [p[0] + offset[0] * if p[0] == 1. { -1. } else { 1. }, p[1] + offset[1] * if p[1] == 1. { -1. } else { 1. }]
                     } else { match &shape.anchor {
-                        Some(name) => { let a = &self.anchors[name]; [a.center[0] + shape.anchor_offset[0], a.center[1] + shape.anchor_offset[1]] },
+                        Some(name) => {
+                            let a = &self.anchors[name];
+                            let [dx, dy] = shape.anchor_offset;
+                            let offset = match a.offset_unit {
+                                AnchorOffsetUnit::Screen => [dx, dy],
+                                // Match relative shape size, including optional aspect-area scaling.
+                                AnchorOffsetUnit::Height => [dx * relative_scale / aspect, dy * relative_scale],
+                            };
+                            [a.center[0] + offset[0], a.center[1] + offset[1]]
+                        },
                         None => shape.center,
                     }};
                     if matches!(shape.kind, ShapeKind::Spectrum) {
@@ -706,14 +752,15 @@ impl Scene {
                         let rate = cyclic_rate(1.0 / shape.period, self.loop_seconds);
                         let motion_cycles = rate * t + (rate * audio_motion_time).rem_euclid(1.);
                         let a = TAU * motion_cycles + phase;
+                        let orbit_angle = if shape.day_orbit { TAU * f64::from(day_phase) + phase } else { a };
                         let mut motion_angle = 0.0;
                         let mut motion_alpha = 1.0;
                         let progress = (motion_cycles + phase / TAU).rem_euclid(1.0) as f32;
                         match shape.motion {
                             Motion::Static => {}
                             Motion::Orbit => {
-                                x += shape.radius[0] * a.cos() as f32;
-                                y += shape.radius[1] * a.sin() as f32;
+                                x += shape.radius[0] * orbit_angle.cos() as f32;
+                                y += shape.radius[1] * orbit_angle.sin() as f32;
                             }
                             Motion::Drift => {
                                 x += shape.radius[0]
@@ -988,7 +1035,12 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
             for entry in fs::read_dir(dir).unwrap() {
                 let path = entry.unwrap().path();
                 if path.is_dir() {
-                    validate_directory(&path, count);
+                    // Assets may contain independent script projects and configuration
+                    // files, not scene definitions. Scene::load still validates assets
+                    // referenced by each actual scene.
+                    if path.file_name().and_then(|name| name.to_str()) != Some("assets") {
+                        validate_directory(&path, count);
+                    }
                 } else if path.extension().and_then(|e| e.to_str()) == Some("toml") {
                     Scene::load(&path).unwrap_or_else(|error| panic!("{}: {error:#}", path.display()));
                     *count += 1;
@@ -998,6 +1050,49 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
         let mut count = 0;
         validate_directory(&Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut count);
         assert!(count >= 19, "Expected all example scenes, found {count}");
+    }
+    #[test]
+    fn height_anchor_offsets_match_shape_dimensions_across_aspects() {
+        let mut s: Scene = toml::from_str(r#"
+[anchors.ship]
+center = [0.333333, 0.64]
+offset_unit = "height"
+[anchors.legacy]
+center = [0.333333, 0.64]
+[[layers]]
+name = "parts"
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.12, -0.08]
+size = [0.24, 0.16]
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.12, -0.08]
+size = [0.24, 0.16]
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "legacy"
+anchor_offset = [0.12, -0.08]
+size = [0.24, 0.16]
+"#).unwrap();
+        s.validate(Path::new(".")).unwrap();
+        for reference in [None, Some(16.0 / 9.0)] {
+            s.size_reference_aspect = reference;
+            for (w, h, pixel_scale) in [(955.0, 1038.0, 1.0), (1920.0, 1080.0, 1.0), (1080.0, 1920.0, 1.0), (3840.0, 2160.0, 2.0), (3440.0, 1440.0, 1.0)] {
+                let instances = s.instances_for_viewport(0.0, w, h, pixel_scale);
+                let a = instances[0].over[0].center_size;
+                let b = instances[0].over[1].center_size;
+                let legacy = instances[0].over[2].center_size;
+                // Neighboring shapes remain one shape-width apart in screen pixels.
+                assert!(((b[0] - a[0]) * w / (a[2] * h) - 1.0).abs() < 1e-5);
+                assert!(((0.64 - a[1]) / a[3] - 0.5).abs() < 1e-5);
+                assert!((a[1] - b[1]).abs() < 1e-6);
+                assert!((legacy[0] - (0.333333 + 0.12)).abs() < 1e-6);
+                assert!((legacy[1] - (0.64 - 0.08)).abs() < 1e-6);
+            }
+        }
     }
     #[test]
     fn relative_area_is_stable_across_aspects_when_enabled() {
@@ -1244,6 +1339,45 @@ size_unit = "px"
         assert_eq!(source.frame(1.0, Some(10.), false), 1);
         assert_eq!(source.frame(0.5, Some(10.), true), 0);
         assert_eq!(source.frame(10.5, Some(10.), false), 2);
+    }
+    #[test]
+    fn command_day_clock_drives_opposite_orbits() {
+        let s: Scene = toml::from_str(r#"
+day_clock = "clock"
+loop_seconds = 120.0
+[text_sources.clock]
+kind = "command"
+command = ["printf", "180"]
+interval = 1.0
+timeout = 1.0
+default = "90"
+[[layers]]
+name = "orbit"
+[[layers.shapes]]
+kind = "circle"
+motion = "orbit"
+day_orbit = true
+radius = [0.4, 0.3]
+phase = 0.0
+[[layers.shapes]]
+kind = "circle"
+motion = "orbit"
+day_orbit = true
+radius = [0.4, 0.3]
+phase = 0.5
+"#).unwrap();
+        s.validate(Path::new(".")).unwrap();
+        assert_eq!(s.day_phase(Some("180")), 0.5);
+        assert_eq!(s.day_phase(Some("360")), 0.25);
+        assert_eq!(s.day_phase(Some("0")), 0.0);
+        assert_eq!(s.day_phase(Some("NaN")), 0.25);
+        assert_eq!(s.day_phase(None), 0.25);
+        let a = s.instances_with_day(0.0, 1000.0, 1000.0, 1.0, &audio::Frame::default(), 0.25);
+        let b = s.instances_with_day(50.0, 1000.0, 1000.0, 1.0, &audio::Frame::default(), 0.25);
+        for i in 0..2 {
+            assert_eq!(a[0].over[i].center_size, b[0].over[i].center_size);
+        }
+        assert!((a[0].over[0].center_size[1] + a[0].over[1].center_size[1] - 1.0).abs() < 0.0001);
     }
     #[test]
     fn scene_repeats() {

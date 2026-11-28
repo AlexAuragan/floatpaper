@@ -72,7 +72,7 @@ opacity = 0.46
 - Radial motion uses `radius = [inner, outer]` in viewport-height units, `direction = "inward"` (default) or `"outward"`, and `heading` in clockwise degrees from screen right (90 is down). Multiple instances sample an emission cone of full angular width `angle_spread` (default 360); a single instance uses heading exactly. Existing spread offsets move individual centers independently; leave spread zero for a common convergence point.
 - Linear motion uses `travel = [dx, dy]` in viewport-height units, from center minus half travel to center plus half travel. Both motions repeat each period with seeded phase offsets for multiple instances. `recycle_fade` (0..0.5, default 0.15) fades opacity at the start/end of the cycle; zero disables fading.
 - `align_to_motion = true` points local +X along radial/linear velocity. Explicit rotation, spin and rotation_jitter remain additive. When aligned, omitted rotation_jitter defaults to zero instead of random rotation. To point an upright SVG along motion, add 90 degrees of rotation.
-- Anchors are static named normalized-screen positions shared across layers. `anchor = "ship"` replaces the shape's center; optional `anchor_offset = [dx, dy]` adds a normalized-screen offset. Changing the anchor moves all dependent shapes. Anchors are not hierarchical or animated in this version. Individual shapes can animate relative to their anchor.
+- Anchors are static named normalized-screen positions shared across layers. `anchor = "ship"` replaces the shape's center; optional `anchor_offset = [dx, dy]` adds a normalized-screen offset by default. Set `offset_unit = "height"` on the anchor to interpret both offset components in viewport-height units, with the same optional `size_reference_aspect` scaling as relative shape sizes. The anchor center remains normalized screen coordinates. This keeps relative-sized components aligned across aspect ratios. Existing anchors default to `offset_unit = "screen"`. Pixel-sized shapes, motion radii and spread retain their existing semantics. Changing the anchor moves all dependent shapes. Anchors are not hierarchical or animated in this version. Individual shapes can animate relative to their anchor.
 - Existing orbit/drift/wrap coordinates and behavior are unchanged; only radial/linear distances use viewport-height units for aspect-correct direction.
 
 See `scenes/spaceship/spaceship.toml` for a combined SVG spacecraft, multiline Unicode HUD, and native radial rays. 
@@ -427,3 +427,22 @@ stops = [
 Use 2..4 strictly increasing stops in [0,1]. Colors may include alpha; interpolation is linear-premultiplied. Outside the first/last stop the endpoint color is held. Radial gradients use normalized shape-local distance from the center to the ellipse edge. Linear gradients use `kind = "linear"` and optional `rotation` in degrees (0 = left to right, 90 = top to bottom); the direction spans the local bounding box. Gradients replace the solid shape color, respect shape opacity, audio opacity, outlines and cutouts, and move/rotate with the shape. Audio color modulation is rejected for gradient shapes. There are no extra render passes or textures, but instance data grows to carry the stops.
 
 Preview `scenes/png_gradients/png_gradients.toml` for both features.
+
+
+### Command-driven day clock
+
+A scene may set `day_clock = "local_day"` (top-level), referring to a trusted
+command text source whose stdout is an integer angle in degrees (0..359).
+The engine normalizes this angle to [0,1) for orbit and shader use.
+The source is polled even if no text shape references it. Its numeric default
+is used when unavailable, untrusted, paused or exported. A native shape with
+`motion = "orbit"` and `day_orbit = true` uses this phase plus its configured
+phase rather than scene animation time for its orbital position. Other motion,
+spin, and pulses retain their normal clocks. Custom shaders can read
+`params.day_phase` (zero when no clock is configured). The existing command
+trust model applies. Day-clock-dependent custom effects must not be declared
+static.
+
+For the ASCII ocean example, the external helper emits 0 at actual sunrise,
+90 at the daytime apex, 180 at sunset and 270 at the nighttime apex. Its
+astronomical calculations and standalone configuration are not part of the engine.

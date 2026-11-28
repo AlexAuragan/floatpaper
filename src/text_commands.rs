@@ -28,7 +28,7 @@ impl Commands {
         }
         for (name, source) in &scene.text_sources {
             let TextSource::Command { command, interval, timeout, .. } = source else { continue; };
-            if !scene.layers.iter().any(|l| l.shapes.iter().any(|s| s.text_source.as_deref() == Some(name.as_str()))) { continue; }
+            if scene.day_clock.as_deref() != Some(name.as_str()) && !scene.layers.iter().any(|l| l.shapes.iter().any(|s| s.text_source.as_deref() == Some(name.as_str()))) { continue; }
             let name = name.clone();
             let command = command.clone();
             let interval = Duration::from_secs_f64(*interval);

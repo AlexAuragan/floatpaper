@@ -1,0 +1,456 @@
+# ASCII Ocean — native Floatpaper scene
+# Art, colors, sizes, motion and animation frames are editable here.
+# Custom effects: procedural water and a shared buoyancy transform only.
+fps = 30
+loop_seconds = 120.0
+seed = 381
+background = "#091117"
+
+effects = [
+  { kind = "crt", intensity = 1, spacing=6},
+  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.60 },
+  { kind = "noise", intensity = 0.008, period = 2.0 },
+]
+# Waterline pivot. Keep the two custom effect offsets in sync if moving it.
+[anchors.ship]
+center = [0.333333, 0.64]
+offset_unit = "height"
+
+[anchors.moon]
+center = [0.81, 0.17]
+
+[text_sources.sailor]
+kind = "sequence"
+frame_seconds = 0.5
+# Leading spaces place the sailor at the right end of the 33-column deck.
+# Each frame is a four-line drawing. Repeated frames are holds.
+default = '''
+                            O
+                           /|\
+                            | \
+                           / \ ='''
+frames = [
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\ =
+                            | /
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O===>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O===>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O===>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O--/
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O
+                           /|\ =
+                            | /
+                           / \''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+]
+
+# Independent twinkle timings, all native text sequences.
+[text_sources.twinkle_1]
+kind = "sequence"
+frame_seconds = 1.5
+default = "+"
+frames = ["+", "+", "x"]
+
+[text_sources.twinkle_2]
+kind = "sequence"
+frame_seconds = 1.25
+default = "+"
+frames = ["+", "x", "+"]
+
+[text_sources.twinkle_3]
+kind = "sequence"
+frame_seconds = 1.0
+default = "+"
+frames = ["x", "+", "+"]
+
+[text_sources.twinkle_4]
+kind = "sequence"
+frame_seconds = 1.6666667
+default = "+"
+frames = ["+", "x", "+"]
+
+[text_sources.bird]
+kind = "sequence"
+frame_seconds = 0.4
+default = ""
+# First half: flapping. Second half: blank sky.
+frames = [
+    "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-",
+    "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-",
+    "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-",
+    "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-",
+    "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+]
+
+[text_sources.bird_companion]
+kind = "sequence"
+frame_seconds = 0.4
+default = ""
+# Slightly delayed companion, with a different wing phase.
+frames = [
+    "", "", "", "", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\",
+    "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./",
+    "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\",
+    "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./",
+    "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+]
+
+# 1. Native radial-gradient light behind the ASCII moon.
+[[layers]]
+name = "Moonlight"
+[[layers.shapes]]
+kind = "circle"
+anchor = "moon"
+size = [0.45, 0.45]
+motion = "static"
+period = 8.0
+pulse = 0.08
+[layers.shapes.gradient]
+kind = "radial"
+stops = [
+    { position = 0.0, color = "#DCE5C40D" },
+    { position = 0.35, color = "#DCE5C407" },
+    { position = 0.70, color = "#DCE5C402" },
+    { position = 1.0, color = "#DCE5C400" },
+]
+
+# 2. Native stars.
+[[layers]]
+name = "Stars"
+[[layers.shapes]]
+kind = "text"
+text = "."
+font_size = 24.0
+count = 70
+center = [0.5, 0.195]
+spread = [0.49, 0.185]
+size = [0.006, 0.012]
+size_jitter = 0.25
+rotation_jitter = 0.0
+color = "#7D9FA8"
+opacity = 0.70
+[[layers.shapes]]
+kind = "text"
+text = "+"
+font_size = 24.0
+count = 18
+center = [0.5, 0.195]
+spread = [0.49, 0.185]
+size = [0.009, 0.014]
+rotation_jitter = 0.0
+color = "#7D9FA8"
+opacity = 0.75
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_1"
+font_size = 24.0
+center = [0.13, 0.12]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_2"
+font_size = 24.0
+center = [0.43, 0.085]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_3"
+font_size = 24.0
+center = [0.61, 0.24]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_4"
+font_size = 24.0
+center = [0.91, 0.11]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+
+# 3. Static native Unicode moon.
+[[layers]]
+name = "Moon"
+[[layers.shapes]]
+kind = "text"
+anchor = "moon"
+font_size = 48.0
+line_height = 1.0
+size = [0.185, 0.185]
+color = "#DCE5C4"
+text = '''
+      ░░░░░
+    ░▒▒▒▒▒▒▒░
+  ░▒▒▓▓▓▓▓▓▓▒▒░
+ ░▒▓▓███████▓▓▒░
+░▒▓███████████▓▒░
+░▒▓███████████▓▒░
+░▒▓███████████▓▒░
+ ░▒▓▓███████▓▓▒░
+  ░▒▒▓▓▓▓▓▓▓▒▒░
+    ░▒▒▒▒▒▒▒░
+      ░░░░░'''
+
+# 4. Procedural ocean. spacing is the character cell height at 1080p.
+# offset is the foam/boat pivot (normalized screen coordinates).
+# rotation is repurposed by this shader as the moon-reflection x coordinate.
+[[layers]]
+name = "Ocean"
+effects = [
+    { kind = "custom", shader = "assets/sea.wgsl", spacing = 18.0, offset = [0.333333, 0.64], rotation = 0.81, color = "#78B5B8", intensity = 1.0 },
+]
+
+# 5. Native birds. Each wraps in 20 s; the text source is blank
+# for alternate crossings. Different heights and amplitudes make them arc.
+[[layers]]
+name = "Seabirds"
+[[layers.shapes]]
+kind = "text"
+text_source = "bird"
+font_size = 32.0
+center = [0.0, 0.19]
+size = [0.030, 0.015]
+color = "#809EA5"
+motion = "wrap"
+radius = [0.0, 0.075]
+period = 20.0
+[[layers.shapes]]
+kind = "text"
+text_source = "bird_companion"
+font_size = 32.0
+center = [-0.08, 0.265]
+size = [0.027, 0.014]
+color = "#809EA5"
+motion = "wrap"
+radius = [0.0, 0.050]
+period = 20.0
+phase = 0.0
+
+# 6. Boat and sailor are two independent native text objects.
+# One effect transforms this whole transparent layer about the waterline,
+# then clips the immersed portion. It never draws the boat or sailor.
+# intensity controls the heave, rotation is the maximum roll in degrees.
+[[layers]]
+name = "Sailboat and sailor"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
+
+# Native geometric silhouette, using the original night palette.
+# Offsets and sizes share viewport-height coordinates for every monitor.
+# Sail cloth — original background color.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [-0.02, -0.149]
+size = [0.30, 0.278]
+color = "#091117"
+
+# Wooden hull — central rectangle and two tapered sides.
+# All three use the same color. Triangle rotations point outward.
+# Adjust offsets and dimensions independently to match the text outline.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [0, -0.011]
+size = [0.280, 0.070]
+color = "#091117"
+
+# Left side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [-0.14, -0.025]
+size = [0.08, 0.08]
+rotation = 60.0
+color = "#091117"
+
+# Right side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.14, -0.025]
+size = [0.08, 0.08]
+rotation = -60.0
+color = "#091117"
+
+# Pennant background — rectangle plus tapered tip.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.001, -0.305]
+size = [0.027, 0.034]
+color = "#091117"
+
+# Flag tip; adjust independently to match the ASCII outline.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.011, -0.3125]
+size = [0.038, 0.038]
+rotation = -60.0
+color = "#091117"
+
+# Visible boat artwork.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#D4DFCA"
+text = '''
+              |'--.
+              |   /
+              |--'
+             /|\
+            / | \
+           /  |  \
+          /   |   \
+         /    |    \
+        /     |     \
+       /      |      \
+      /       |       \
+     /        |        \
+    /         |         \
+   /          |          \
+  /___________|___________\
+              |
+______________|__________________
+\                               /
+ \   o    o    o    o    o     /
+  \                           /
+   \-------------------------/
+    \                       /
+     \_____________________/'''
+
+[[layers.shapes]]
+kind = "text"
+text_source = "sailor"
+anchor = "ship"
+anchor_offset = [0.0, -0.042]
+attachment = "bottom_center"
+size = [0.35, 0.068]
+font_size = 48.0
+line_height = 1.0
+color = "#D4DFCA"

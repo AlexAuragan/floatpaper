@@ -1,0 +1,719 @@
+# ASCII Ocean Reactive — native Floatpaper scene
+# Art, colors, sizes, motion and animation frames are editable here.
+# Custom effects: procedural water and a shared buoyancy transform only.
+fps = 30
+loop_seconds = 120.0
+seed = 381
+background = "#091117"
+day_clock = "local_day"
+
+effects = [
+  { kind = "crt", intensity = 1, spacing=6},
+  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.60 },
+  { kind = "noise", intensity = 0.008, period = 2.0 },
+]
+
+# React to system playback; silence leaves the music notes invisible.
+[audio]
+enabled = true
+sensitivity = 1.0
+
+# Waterline pivot. Keep the two custom effect offsets in sync if moving it.
+[anchors.ship]
+center = [0.333333, 0.64]
+offset_unit = "height"
+
+# Horizon-centered ellipse. The clock maps actual sunrise/sunset to the
+# 0/180 degree phases. Moon is exactly half an orbit away.
+[anchors.celestial]
+center = [0.5, 0.43]
+
+[text_sources.local_day]
+kind = "command"
+command = ["sh", "assets/day_clock/run.sh"]
+interval = 0.25
+timeout = 1.0
+default = "90" # top of daytime orbit for untrusted preview and export
+
+[text_sources.sailor]
+kind = "sequence"
+frame_seconds = 0.5
+# Leading spaces place the sailor at the right end of the 33-column deck.
+# Each frame is a four-line drawing. Repeated frames are holds.
+default = '''
+                            O
+                           /|\
+                            | \
+                           / \ ='''
+frames = [
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\ =
+                            | /
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O===>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O===>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O===>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O==>
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O--/
+                           /|/
+                            |
+                           / \''',
+    '''
+                            O
+                           /|\ =
+                            | /
+                           / \''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+    '''
+                            O
+                           /|\
+                            | \
+                           / \ =''',
+]
+
+# Independent twinkle timings, all native text sequences.
+[text_sources.twinkle_1]
+kind = "sequence"
+frame_seconds = 1.5
+default = "+"
+frames = ["+", "+", "x"]
+
+[text_sources.twinkle_2]
+kind = "sequence"
+frame_seconds = 1.25
+default = "+"
+frames = ["+", "x", "+"]
+
+[text_sources.twinkle_3]
+kind = "sequence"
+frame_seconds = 1.0
+default = "+"
+frames = ["x", "+", "+"]
+
+[text_sources.twinkle_4]
+kind = "sequence"
+frame_seconds = 1.6666667
+default = "+"
+frames = ["+", "x", "+"]
+
+[text_sources.bird]
+kind = "sequence"
+frame_seconds = 0.4
+default = ""
+# First half: flapping. Second half: blank sky.
+frames = [
+    "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-",
+    "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-",
+    "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-",
+    "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-",
+    "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+]
+
+[text_sources.bird_companion]
+kind = "sequence"
+frame_seconds = 0.4
+default = ""
+# Slightly delayed companion, with a different wing phase.
+frames = [
+    "", "", "", "", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\",
+    "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./",
+    "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\",
+    "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./",
+    "-.-", "/.\\", "-.-", "\\./", "-.-", "/.\\", "-.-", "\\./", "-.-", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "",
+]
+
+# 1. The sky is a lighting effect; celestial bodies are native shapes.
+[[layers]]
+name = "Day and night sky"
+effects = [{ kind = "custom", shader = "assets/day_sky.wgsl" }]
+
+[[layers]]
+name = "Celestial glow"
+[[layers.shapes]]
+kind = "circle"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.5
+size = [0.3, 0.3]
+[layers.shapes.gradient]
+kind = "radial"
+stops = [
+    { position = 0.0, color = "#FFD47B40" },
+    { position = 0.4, color = "#FFD47B18" },
+    { position = 1.0, color = "#FFD47B00" },
+]
+
+[[layers.shapes]]
+kind = "circle"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.0
+size = [0.45, 0.45]
+[layers.shapes.gradient]
+kind = "radial"
+stops = [
+    { position = 0.0, color = "#DCE5C405" },
+    { position = 0.4, color = "#DCE5C402" },
+    { position = 1.0, color = "#DCE5C400" },
+]
+
+
+# 2. Native stars.
+[[layers]]
+name = "Stars"
+effects = [{ kind = "custom", shader = "assets/night_stars.wgsl" }]
+[[layers.shapes]]
+kind = "text"
+text = "."
+font_size = 24.0
+count = 70
+center = [0.5, 0.195]
+spread = [0.49, 0.185]
+size = [0.006, 0.012]
+size_jitter = 0.25
+rotation_jitter = 0.0
+color = "#7D9FA8"
+opacity = 0.70
+[[layers.shapes]]
+kind = "text"
+text = "+"
+font_size = 24.0
+count = 18
+center = [0.5, 0.195]
+spread = [0.49, 0.185]
+size = [0.009, 0.014]
+rotation_jitter = 0.0
+color = "#7D9FA8"
+opacity = 0.75
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_1"
+font_size = 24.0
+center = [0.13, 0.12]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_2"
+font_size = 24.0
+center = [0.43, 0.085]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_3"
+font_size = 24.0
+center = [0.61, 0.24]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+[[layers.shapes]]
+kind = "text"
+text_source = "twinkle_4"
+font_size = 24.0
+center = [0.91, 0.11]
+size = [0.010, 0.016]
+color = "#A1C2C6"
+
+# 3. Opposite native Unicode celestial objects.
+[[layers]]
+name = "Sun and moon"
+[[layers.shapes]]
+kind = "text"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.0
+font_size = 48.0
+line_height = 1.0
+size = [0.185, 0.185]
+color = "#9EA990"
+text = '''
+      ░░░░░
+    ░▒▒▒▒▒▒▒░
+  ░▒▒▓▓▓▓▓▓▓▒▒░
+ ░▒▓▓███████▓▓▒░
+░▒▓███████████▓▒░
+░▒▓███████████▓▒░
+░▒▓███████████▓▒░
+ ░▒▓▓███████▓▓▒░
+  ░▒▒▓▓▓▓▓▓▓▒▒░
+    ░▒▒▒▒▒▒▒░
+      ░░░░░'''
+
+[[layers.shapes]]
+kind = "text"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.5
+font_size = 48.0
+line_height = 1.0
+size = [0.115, 0.115]
+color = "#FFE6A0"
+text = '''
+   ░▒▒▒░
+ ░▒▓███▓▒░
+░▒▓█████▓▒░
+░▒▓█████▓▒░
+ ░▒▓███▓▒░
+   ░▒▒▒░'''
+
+# 4. Procedural ocean. spacing is the character cell height at 1080p.
+# offset is the foam/boat pivot (normalized screen coordinates).
+# The reflection follows the active celestial body's day-clock orbit.
+[[layers]]
+name = "Ocean"
+effects = [
+    { kind = "custom", shader = "assets/day_sea.wgsl", spacing = 18.0, offset = [0.333333, 0.64], color = "#78B5B8", intensity = 1.0 },
+]
+
+# 5. Native birds. Each wraps in 20 s; the text source is blank
+# for alternate crossings. Different heights and amplitudes make them arc.
+[[layers]]
+name = "Seabirds"
+effects = [{ kind = "custom", shader = "assets/day_birds.wgsl", color = "#23465C" }]
+[[layers.shapes]]
+kind = "text"
+text_source = "bird"
+font_size = 32.0
+center = [0.0, 0.19]
+size = [0.030, 0.015]
+color = "#809EA5"
+motion = "wrap"
+radius = [0.0, 0.075]
+period = 20.0
+[[layers.shapes]]
+kind = "text"
+text_source = "bird_companion"
+font_size = 32.0
+center = [-0.08, 0.265]
+size = [0.027, 0.014]
+color = "#809EA5"
+motion = "wrap"
+radius = [0.0, 0.050]
+period = 20.0
+phase = 0.0
+
+# 6. Native geometric boat fills, shaded by time of day.
+# All boat layers share the same buoyancy transform and waterline clipping.
+[[layers]]
+name = "Sailboat fills"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+    # Minimum nighttime brightness in linear RGB; 0 = black.
+    { kind = "custom", shader = "assets/day_tint.wgsl", intensity = 0.003 },
+]
+
+# Native geometric fills. Slightly inset from the ASCII outlines so
+# antialiasing and font metrics do not push color outside the boat.
+# All ship offsets and sizes use the same viewport-height coordinates.
+# Former screen-X offsets migrated using the 955x1038 preview aspect.
+# Triangle geometry has its apex at -1 and base at +0.5 in local Y.
+
+# Sail cloth — warm ivory.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [-0.02, -0.149]
+size = [0.30, 0.278]
+color = "#D8C9A3"
+
+# Wooden hull — central rectangle and two tapered sides.
+# All three use the same color. Triangle rotations point outward.
+# Adjust offsets and dimensions independently to match the text outline.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [0, -0.011]
+size = [0.280, 0.070]
+color = "#98603D"
+
+# Left side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [-0.14, -0.025]
+size = [0.08, 0.08]
+rotation = 60.0
+color = "#98603D"
+
+# Right side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.14, -0.025]
+size = [0.08, 0.08]
+rotation = -60.0
+color = "#98603D"
+
+# Red pennant background — rectangle plus tapered tip.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.001, -0.305]
+size = [0.027, 0.034]
+color = "#B52F36"
+
+# Flag tip; adjust independently to match the ASCII outline.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.011, -0.3125]
+size = [0.038, 0.038]
+rotation = -60.0
+color = "#B52F36"
+
+# 7. Native ASCII outlines stay white at every hour.
+[[layers]]
+name = "Sailboat ASCII"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
+
+# Sail rigging and mast.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#FFFFFF"
+text = '''
+              |
+              |
+              |
+             /|\
+            / | \
+           /  |  \
+          /   |   \
+         /    |    \
+        /     |     \
+       /      |      \
+      /       |       \
+     /        |        \
+    /         |         \
+   /          |          \
+  /___________|___________\
+              |
+
+
+
+
+
+
+                                 '''
+
+# White pennant outline; red fill is in the layer below.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#FFFFFF"
+text = '''
+               '--.
+                  /
+               --'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 '''
+
+# Hull outline and portholes.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#FFFFFF"
+text = '''
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+______________|__________________
+\                               /
+ \   o    o    o    o    o     /
+  \                           /
+   \-------------------------/
+    \                       /
+     \_____________________/     '''
+
+[[layers.shapes]]
+kind = "text"
+text_source = "sailor"
+anchor = "ship"
+anchor_offset = [0.0, -0.042]
+attachment = "bottom_center"
+size = [0.35, 0.068]
+font_size = 48.0
+line_height = 1.0
+color = "#FFFFFF"
+
+# The casing must cover the sail's ASCII lines, not just its fill.
+[[layers]]
+name = "Stereo casing"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+    # Minimum nighttime brightness in linear RGB; 0 = black.
+    { kind = "custom", shader = "assets/day_tint.wgsl", intensity = 0.003 },
+]
+
+# Native inset rectangle for the stereo casing.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.127, -0.064]
+size = [0.064, 0.038]
+color = "#325B60"
+
+[[layers]]
+name = "Stereo ASCII"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
+
+# Deck stereo outline.
+
+# Compact stereo occupying only the left third of the deck.
+# Preserve the 33-column canvas for alignment with the boat.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.042]
+attachment = "bottom_center"
+size = [0.35, 0.051]
+font_size = 48.0
+line_height = 1.0
+color = "#FFFFFF"
+text = '''
+  _____
+ |O[=]O|
+ |_____|                         '''
+
+# Music notes retain their own luminosity at night and inherit the same
+# buoyancy transform without the boat's daylight tint.
+[[layers]]
+name = "Music notes"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
+
+# Notes rise from the stereo, fade out, and recycle invisibly.
+# Native linear travel is in viewport-height units. Negative Y rises.
+# recycle_fade multiplies the audio-controlled opacity at both endpoints.
+# Independent periods and phases stagger the emission; no shader needed.
+[[layers.shapes]]
+kind = "text"
+text = '''
+    ♪                            '''
+anchor = "ship"
+# Linear motion starts at center minus half travel; place its start at the stereo.
+anchor_offset = [0.0, -0.125]
+size = [0.35, 0.018]
+font_size = 48.0
+line_height = 1.0
+color = "#D4DFCA"
+opacity = 0.0
+motion = "linear"
+travel = [-0.006, -0.060]
+period = 4.0
+phase = 0.00
+recycle_fade = 0.35
+[layers.shapes.audio]
+signal = "volume"
+opacity = 1.00
+attack = 0.06
+decay = 0.45
+
+[[layers.shapes]]
+kind = "text"
+text = '''
+     ♫                           '''
+anchor = "ship"
+# Linear motion starts at center minus half travel; place its start at the stereo.
+anchor_offset = [0.0, -0.125]
+size = [0.35, 0.020]
+font_size = 48.0
+line_height = 1.0
+color = "#A1C2C6"
+opacity = 0.0
+motion = "linear"
+travel = [0.009, -0.075]
+period = 5.0
+phase = 0.35
+recycle_fade = 0.35
+[layers.shapes.audio]
+signal = "mid"
+opacity = 1.00
+attack = 0.04
+decay = 0.3
+
+[[layers.shapes]]
+kind = "text"
+text = '''
+   ♩                             '''
+anchor = "ship"
+# Linear motion starts at center minus half travel; place its start at the stereo.
+anchor_offset = [0.0, -0.1305]
+size = [0.35, 0.016]
+font_size = 48.0
+line_height = 1.0
+color = "#A1C2C6"
+opacity = 0.0
+motion = "linear"
+travel = [-0.018, -0.045]
+period = 6.0
+phase = 0.65
+recycle_fade = 0.35
+[layers.shapes.audio]
+signal = "treble"
+opacity = 0.95
+attack = 0.025
+decay = 0.25
