@@ -1,4 +1,4 @@
-// ASCII Ocean: every visible object is drawn with fixed-grid bitmap characters.
+// ASCII Ocean: bitmap characters on a fixed sea grid and a rigid local boat grid.
 // No external textures, no font dependency. Shared wave field drives buoyancy.
 // Original 5x7 bitmap glyphs, one character per fixed 6x9 cell.
 fn ocean_glyph(ch: u32, local: vec2<f32>) -> f32 {
@@ -61,6 +61,18 @@ fn ocean_boat(x: i32, y: i32) -> u32 {
         default: {}
     }
     return 0u;
+}
+// Rigid boat artwork in its own character grid. Sampling in local coordinates
+// preserves every glyph as the whole boat translates and rotates.
+fn ocean_boat_sample(b: vec2<f32>) -> vec2<f32> {
+    let ix=i32(floor(b.x));
+    let iy=i32(floor(b.y));
+    if (ix<0 || ix>=38 || iy<0 || iy>=19) { return vec2(0.0); }
+    let ch=ocean_boat(ix,iy);
+    let in_sail=iy>=3 && iy<=14 && abs(f32(ix)-21.0)<=f32(iy-2);
+    let in_hull=iy>=16 && iy<=18 && ix>=7+(iy-16) && ix<=37-(iy-16);
+    let coverage=select(0.0,1.0,in_sail || in_hull || ch!=0u);
+    return vec2(ocean_glyph(ch,fract(b)),coverage);
 }
 fn ocean_linear(c: vec3<f32>) -> vec3<f32> {
     return select(c/12.92,pow((c+vec3(0.055))/1.055,vec3(2.4)),c>vec3(0.04045));
@@ -126,29 +138,33 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=mix(ink,ocean_linear(vec3(0.66,0.78,0.72)),0.36+0.35*crest);
         }
     }
-    // Sample the wave at the hull and its slope across the keel.
+    // The sea stays on the screen character grid; the boat does not.
+    let sea=mix(bg,ink,ocean_glyph(ch,local));
     let bx=-aspect*0.08+0.028*sin(t*2.0);
     let by=waterline+ocean_swell(bx,t);
     let span=0.13;
     let slope=(ocean_swell(bx+span,t)-ocean_swell(bx-span,t))/(2.0*span);
     let roll=clamp(atan(slope)*0.65,-0.18,0.18);
     let boat_cell=cell_size/res.y;
-    let q=rotate_point(p-vec2(bx,by),-roll);
-    let b=vec2(q.x/boat_cell.x+19,q.y/boat_cell.y+18);
-    let ix=i32(floor(b.x)); let iy=i32(floor(b.y));
-    if (ix>=0 && ix<38 && iy>=0 && iy<19) {
-        let boat_ch=ocean_boat(ix,iy);
-        // Clear water behind the sail/hull, but leave sky/sea around its outline.
-        let in_sail=iy>=3 && iy<=14 && abs(f32(ix)-21.0)<=f32(iy-2);
-        let in_hull=iy>=16 && iy<=18 && ix>=7+(iy-16) && ix<=37-(iy-16);
-        if (in_sail || in_hull || boat_ch!=0u) { ch=boat_ch; ink=ink_boat; }
+    let screen=vec2((uv.x-0.5)*aspect,uv.y);
+    let q=rotate_point(screen-vec2(bx,by),-roll);
+    let b=q/boat_cell+vec2(19.0,18.0);
+    var boat=vec2(0.0);
+    // Four subpixel samples soften the rotated bitmap edges without changing
+    // the ASCII layout. Only sample inside the boat's bounding rectangle.
+    if (b.x>=-1.0 && b.x<39.0 && b.y>=-1.0 && b.y<20.0) {
+        let dx=rotate_point(vec2(0.25/res.y,0.0),-roll)/boat_cell;
+        let dy=rotate_point(vec2(0.0,0.25/res.y),-roll)/boat_cell;
+        boat=(ocean_boat_sample(b-dx-dy)+ocean_boat_sample(b+dx-dy)
+             +ocean_boat_sample(b-dx+dy)+ocean_boat_sample(b+dx+dy))*0.25;
     }
-    // Near-side wave crests can cover the bottom of the hull.
-    let surface=by+0.006+ocean_swell(p.x,t)-ocean_swell(bx,t);
+    var rgb=sea*(1.0-boat.y)+bg*(boat.y-boat.x)+ink_boat*boat.x;
+    // Near-side wave glyphs remain on the sea grid and cover the keel.
+    let surface=waterline+0.006+ocean_swell(p.x,t);
     if (abs(p.x-bx)<0.22 && abs(p.y-surface)<boat_cell.y*0.65) {
-        ch=select(5u,7u,hash(cell)>0.48);
-        ink=ocean_linear(vec3(0.45,0.69,0.69));
+        let wave_ch=select(5u,7u,hash(cell)>0.48);
+        let wave_mask=ocean_glyph(wave_ch,local);
+        rgb=mix(rgb,ocean_linear(vec3(0.45,0.69,0.69)),wave_mask);
     }
-    let mask=ocean_glyph(ch,local);
-    return vec4(mix(bg,ink,mask),1.0);
+    return vec4(rgb,1.0);
 }
