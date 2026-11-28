@@ -30,6 +30,7 @@ fn ocean_glyph(ch: u32, local: vec2<f32>) -> f32 {
         case 20u: { lo=2180u; hi=0u; }
         case 21u: { lo=71569473u; hi=1u; }
         case 22u: { lo=272699664u; hi=16u; }
+        case 23u: { lo=588826158u; hi=14u; }
         default: {}
     }
     let bit=(y-1u)*5u+x;
@@ -68,7 +69,69 @@ fn ocean_boat(x: i32, y: i32) -> u32 {
 }
 // Rigid boat artwork in its own character grid. Sampling in local coordinates
 // preserves every glyph as the whole boat translates and rotates.
-fn ocean_boat_sample(b: vec2<f32>) -> vec2<f32> {
+// Six hand-authored ASCII poses, with long holds at the telescope.
+// The sailor stands on the starboard deck, in the boat's rigid local space.
+fn ocean_sailor(x: i32, y: i32, phase: f32) -> u32 {
+    let age=fract(phase*10.0)*12.0;
+    var pose=0;
+    if (age>=2.5 && age<3.0) { pose=1; }
+    if (age>=3.0 && age<5.5) { pose=2; }
+    if (age>=5.5 && age<7.0) { pose=3; }
+    if (age>=7.0 && age<9.0) { pose=2; }
+    if (age>=9.0 && age<9.6) { pose=4; }
+    if (age>=9.6 && age<10.1) { pose=5; }
+    switch pose {
+        case 0: {
+            if (y==0) { if (x==2) { return 23u; } }
+            if (y==1) { if (x==1) { return 11u; } if (x==2) { return 13u; } if (x==3) { return 12u; } }
+            if (y==2) { if (x==2) { return 13u; } if (x==4) { return 12u; } }
+            if (y==3) { if (x==1) { return 11u; } if (x==3) { return 12u; } if (x==5) { return 6u; } }
+        }
+        case 1: {
+            if (y==0) { if (x==2) { return 23u; } }
+            if (y==1) { if (x==1) { return 11u; } if (x==2) { return 13u; } if (x==3) { return 12u; } if (x==5) { return 6u; } }
+            if (y==2) { if (x==2) { return 13u; } if (x==4) { return 11u; } }
+            if (y==3) { if (x==1) { return 11u; } if (x==3) { return 12u; } }
+        }
+        case 2: {
+            if (y==0) { if (x==2) { return 23u; } if (x==3 || x==4) { return 6u; } if (x==5) { return 21u; } }
+            if (y==1) { if (x==1 || x==3) { return 11u; } if (x==2) { return 13u; } }
+            if (y==2) { if (x==2) { return 13u; } }
+            if (y==3) { if (x==1) { return 11u; } if (x==3) { return 12u; } }
+        }
+        case 3: {
+            if (y==0) { if (x==2) { return 23u; } if (x==3 || x==4 || x==5) { return 6u; } if (x==6) { return 21u; } }
+            if (y==1) { if (x==1 || x==3) { return 11u; } if (x==2) { return 13u; } }
+            if (y==2) { if (x==2) { return 13u; } }
+            if (y==3) { if (x==1) { return 11u; } if (x==3) { return 12u; } }
+        }
+        case 4: {
+            if (y==0) { if (x==2) { return 23u; } if (x==3 || x==4) { return 3u; } if (x==5) { return 11u; } }
+            if (y==1) { if (x==1 || x==3) { return 11u; } if (x==2) { return 13u; } }
+            if (y==2) { if (x==2) { return 13u; } }
+            if (y==3) { if (x==1) { return 11u; } if (x==3) { return 12u; } }
+        }
+        case 5: {
+            if (y==0) { if (x==2) { return 23u; } }
+            if (y==1) { if (x==1) { return 11u; } if (x==2) { return 13u; } if (x==3) { return 12u; } if (x==5) { return 6u; } }
+            if (y==2) { if (x==2) { return 13u; } if (x==4) { return 11u; } }
+            if (y==3) { if (x==1) { return 11u; } if (x==3) { return 12u; } }
+        }
+        default: {}
+    }
+    return 0u;
+}
+fn ocean_boat_sample(b: vec2<f32>, phase: f32) -> vec2<f32> {
+    // A finer local grid keeps the person proportional to the ship.
+    let sailor=(b-vec2(32.0,13.0))*1.4;
+    let sx=i32(floor(sailor.x)); let sy=i32(floor(sailor.y));
+    if (sx>=0 && sx<8 && sy>=0 && sy<4) {
+        let person=ocean_sailor(sx,sy,phase);
+        if (person!=0u) {
+            let mask=ocean_glyph(person,fract(sailor));
+            if (mask>0.0) { return vec2(mask,mask); }
+        }
+    }
     let ix=i32(floor(b.x));
     let iy=i32(floor(b.y));
     if (ix<0 || ix>=38 || iy<0 || iy>=23) { return vec2(0.0); }
@@ -159,8 +222,8 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     if (b.x>=-1.0 && b.x<39.0 && b.y>=-1.0 && b.y<24.0) {
         let dx=rotate_point(vec2(0.25/res.y,0.0),-roll)/boat_cell;
         let dy=rotate_point(vec2(0.0,0.25/res.y),-roll)/boat_cell;
-        boat=(ocean_boat_sample(b-dx-dy)+ocean_boat_sample(b+dx-dy)
-             +ocean_boat_sample(b-dx+dy)+ocean_boat_sample(b+dx+dy))*0.25;
+        boat=(ocean_boat_sample(b-dx-dy,params.loop_phase)+ocean_boat_sample(b+dx-dy,params.loop_phase)
+             +ocean_boat_sample(b-dx+dy,params.loop_phase)+ocean_boat_sample(b+dx+dy,params.loop_phase))*0.25;
     }
     var rgb=sea*(1.0-boat.y)+bg*(boat.y-boat.x)+ink_boat*boat.x;
     // Foreground water is a true occluder, including the empty spaces
