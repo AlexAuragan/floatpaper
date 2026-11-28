@@ -1,256 +1,337 @@
-# Sweet and Wicked — Hello Kitty and Kuromi facing off across two textile worlds.
+# Sweet and Wicked — flat graphic rival territories.
 fps = 30
 loop_seconds = 120.0
 seed = 2408
-background = "#392b45"
+background = "#32273c"
 
 [[layers]]
-name = "clashing textile worlds"
-background = "#392b45"
+name = "clashing worlds"
+background = "#32273c"
 effects = [{ kind = "custom", shader = "assets/worlds.wgsl", intensity = 1.0 }]
 
 [[layers]]
-name = "floating charms"
+name = "distant silhouettes"
 [[layers.shapes]]
 kind = "svg"
 path = "assets/heart.svg"
-center = [0.12, 0.25]
-size = [0.1, 0.1]
+center = [0.07, 0.43]
+size = [0.33, 0.33]
 rotation = -18
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.12
 motion = "drift"
-radius = [0.008, 0.013]
-period = 20
+radius = [0.005, 0.008]
+period = 40
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/heart.svg"
-center = [0.36, 0.22]
-size = [0.08, 0.08]
+center = [0.36, 0.08]
+size = [0.26, 0.26]
 rotation = 15
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.12
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.005, 0.008]
 period = 30
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/heart.svg"
-center = [0.13, 0.72]
-size = [0.12, 0.12]
-rotation = 14
+center = [0.39, 0.9]
+size = [0.32, 0.32]
+rotation = -16
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.12
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.005, 0.008]
+period = 40
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.93, 0.43]
+size = [0.33, 0.33]
+rotation = 18
+preserve_color = true
+raster_size = 512
+opacity = 0.12
+motion = "drift"
+radius = [0.005, 0.008]
+period = 40
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.64, 0.08]
+size = [0.26, 0.26]
+rotation = -15
+preserve_color = true
+raster_size = 512
+opacity = 0.12
+motion = "drift"
+radius = [0.005, 0.008]
+period = 30
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.61, 0.9]
+size = [0.32, 0.32]
+rotation = 16
+preserve_color = true
+raster_size = 512
+opacity = 0.12
+motion = "drift"
+radius = [0.005, 0.008]
+period = 40
+
+[[layers]]
+name = "floating icons"
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.12, 0.24]
+size = [0.11, 0.11]
+rotation = -15
+preserve_color = true
+raster_size = 512
+opacity = 0.88
+motion = "drift"
+radius = [0.008, 0.012]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.35, 0.23]
+size = [0.07, 0.07]
+rotation = 12
+preserve_color = true
+raster_size = 512
+opacity = 0.88
+motion = "drift"
+radius = [0.008, 0.012]
+period = 30
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.12, 0.73]
+size = [0.12, 0.12]
+rotation = 16
+preserve_color = true
+raster_size = 512
+opacity = 0.88
+motion = "drift"
+radius = [0.008, 0.012]
 period = 24
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/heart.svg"
-center = [0.36, 0.76]
+center = [0.35, 0.76]
 size = [0.095, 0.095]
 rotation = -12
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
 period = 20
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/heart.svg"
-center = [0.42, 0.43]
+center = [0.41, 0.42]
 size = [0.055, 0.055]
 rotation = 20
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
 period = 15
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/heart.svg"
-center = [0.2, 0.84]
-size = [0.045, 0.045]
+center = [0.2, 0.85]
+size = [0.05, 0.05]
 rotation = -15
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
 period = 24
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/skull.svg"
-center = [0.64, 0.22]
-size = [0.08, 0.08]
+center = [0.88, 0.24]
+size = [0.11, 0.11]
 rotation = 15
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.65, 0.23]
+size = [0.07, 0.07]
+rotation = -12
+preserve_color = true
+raster_size = 512
+opacity = 0.88
+motion = "drift"
+radius = [0.008, 0.012]
 period = 30
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/skull.svg"
-center = [0.88, 0.25]
-size = [0.1, 0.1]
-rotation = 18
-preserve_color = true
-raster_size = 512
-opacity = 0.85
-motion = "drift"
-radius = [0.008, 0.013]
-period = 20
-
-[[layers.shapes]]
-kind = "svg"
-path = "assets/skull.svg"
-center = [0.64, 0.76]
-size = [0.095, 0.095]
-rotation = 12
-preserve_color = true
-raster_size = 512
-opacity = 0.85
-motion = "drift"
-radius = [0.008, 0.013]
-period = 20
-
-[[layers.shapes]]
-kind = "svg"
-path = "assets/skull.svg"
-center = [0.88, 0.72]
+center = [0.88, 0.73]
 size = [0.12, 0.12]
-rotation = -14
+rotation = -16
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
 period = 24
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/skull.svg"
-center = [0.58, 0.57]
+center = [0.65, 0.76]
+size = [0.095, 0.095]
+rotation = 12
+preserve_color = true
+raster_size = 512
+opacity = 0.88
+motion = "drift"
+radius = [0.008, 0.012]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.59, 0.58]
 size = [0.055, 0.055]
 rotation = -20
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
 period = 15
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/skull.svg"
-center = [0.8, 0.84]
-size = [0.045, 0.045]
+center = [0.8, 0.85]
+size = [0.05, 0.05]
 rotation = 15
 preserve_color = true
 raster_size = 512
-opacity = 0.85
+opacity = 0.88
 motion = "drift"
-radius = [0.008, 0.013]
+radius = [0.008, 0.012]
 period = 24
 
+# Replace these central emblems with supplied character SVGs later.
 [[layers]]
-name = "rival faces"
+name = "central emblems"
 [[layers.shapes]]
 kind = "svg"
-path = "assets/kitty.svg"
+path = "assets/heart.svg"
 center = [0.25, 0.5]
-size = [0.38, 0.38]
-rotation = 8
+size = [0.32, 0.32]
+rotation = 0
 preserve_color = true
 raster_size = 512
 opacity = 1
 motion = "drift"
-radius = [0.006, 0.009]
+radius = [0.004, 0.006]
 period = 30
 
 [[layers.shapes]]
 kind = "svg"
-path = "assets/kuromi.svg"
+path = "assets/skull.svg"
 center = [0.75, 0.5]
-size = [0.38, 0.38]
-rotation = -8
+size = [0.32, 0.32]
+rotation = 0
 preserve_color = true
 raster_size = 512
 opacity = 1
 motion = "drift"
-radius = [0.006, 0.009]
+radius = [0.004, 0.006]
 period = 30
 
 [[layers]]
-name = "satin ribbon edging"
-effects = [{ kind = "custom", shader = "assets/ribbon_frame.wgsl", intensity = 1.0 }]
+name = "flat ribbon frame"
 background = "#00000000"
+effects = [{ kind = "custom", shader = "assets/ribbon_frame.wgsl", intensity = 1.0 }]
 
 [[layers]]
-name = "corner ribbon bows"
+name = "corner bows"
 [[layers.shapes]]
 kind = "svg"
 path = "assets/pink_bow.svg"
-center = [0.055, 0.075]
-size = [0.19, 0.19]
-rotation = -24
+center = [0.035, 0.045]
+size = [0.15, 0.15]
+rotation = -35
 preserve_color = true
 raster_size = 512
 opacity = 1
 motion = "drift"
-radius = [0.001, 0.002]
+radius = [0, 0]
 period = 40
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/pink_bow.svg"
-center = [0.055, 0.925]
-size = [0.16, 0.16]
-rotation = -150
+center = [0.035, 0.955]
+size = [0.125, 0.125]
+rotation = -145
 preserve_color = true
 raster_size = 512
 opacity = 1
 motion = "drift"
-radius = [0.001, 0.002]
+radius = [0, 0]
 period = 40
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/dark_bow.svg"
-center = [0.945, 0.075]
-size = [0.19, 0.19]
-rotation = 24
+center = [0.965, 0.045]
+size = [0.15, 0.15]
+rotation = 35
 preserve_color = true
 raster_size = 512
 opacity = 1
 motion = "drift"
-radius = [0.001, 0.002]
+radius = [0, 0]
 period = 40
 
 [[layers.shapes]]
 kind = "svg"
 path = "assets/dark_bow.svg"
-center = [0.945, 0.925]
-size = [0.16, 0.16]
-rotation = 150
+center = [0.965, 0.955]
+size = [0.125, 0.125]
+rotation = 145
 preserve_color = true
 raster_size = 512
 opacity = 1
 motion = "drift"
-radius = [0.001, 0.002]
+radius = [0, 0]
 period = 40
 

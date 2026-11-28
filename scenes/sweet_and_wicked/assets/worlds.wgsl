@@ -1,34 +1,41 @@
-// Two textile territories and a slow magical boundary. Linear opaque output.
-fn sweet_color(c: vec3<f32>) -> vec3<f32> {
-    return pow(c, vec3(2.2));
+// Flat graphic territories, angular collision and a few solid fragments.
+// Output is linear premultiplied RGBA. Colors below are authored in sRGB.
+fn wicked_linear(c: vec3<f32>) -> vec3<f32> {
+    return select(c / 12.92, pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c > vec3(0.04045));
+}
+fn wicked_edge(y: f32, t: f32) -> f32 {
+    let row = y * 8.0;
+    let k = floor(row);
+    let f = fract(row);
+    let a = (hash(vec2(k, 7.0)) - 0.5) * 0.13 + 0.014*sin(t + k*1.7);
+    let b = (hash(vec2(k+1.0, 7.0)) - 0.5) * 0.13 + 0.014*sin(t + (k+1.0)*1.7);
+    return mix(a,b,f) + 0.022*sin(t*2.0);
 }
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let aspect = params.resolution.x / params.resolution.y;
     let p = vec2((uv.x-0.5)*aspect,uv.y);
     let t = params.loop_phase*6.283185307;
-    let seam = 0.035*sin(p.y*19.0+t*2.0)+0.017*sin(p.y*47.0-t*3.0)+0.018*sin(t);
-    let d = p.x-seam;
-    let side = smoothstep(-0.006,0.006,d);
-    let q = rotate_point(p,0.785398);
-    let cell = abs(fract(q*15.0)-vec2(0.5));
-    let stitch = 1.0-smoothstep(0.455,0.49,max(cell.x,cell.y));
-    let quilt = 1.0-stitch;
-    let weave = sin(p.x*930.0)*sin(p.y*930.0)*0.012;
-    let rose = sweet_color(mix(vec3(0.80,0.51,0.65),vec3(0.93,0.73,0.80),1.0-uv.y));
-    let dark = sweet_color(mix(vec3(0.17,0.12,0.24),vec3(0.38,0.28,0.46),1.0-uv.y));
-    let ornament = pow(abs(sin(q.x*47.0)*sin(q.y*47.0)),8.0);
-    let left = rose*(1.0-0.10*quilt+weave);
-    let right = dark*(1.0+0.22*ornament+weave);
-    var rgb = mix(left,right,side);
-    let halo = exp(-abs(d)*32.0);
-    let line = 1.0-smoothstep(0.0015,0.005,abs(d));
-    rgb += sweet_color(vec3(0.90,0.57,0.85))*halo*0.15;
-    rgb = mix(rgb,sweet_color(vec3(0.99,0.85,0.95)),line*0.8);
-    // Small travelling glints restricted to the collision.
-    let k = floor(p.y*22.0);
-    let age = fract(params.loop_phase*6.0+hash(vec2(k,19.0)));
-    let spark = exp(-abs(d-0.045*sin(age*6.283185307))*190.0)
-        *exp(-abs(fract(p.y*22.0)-0.5)*17.0)*sin(age*3.14159265);
-    rgb += vec3(0.40,0.24,0.38)*spark;
-    return vec4(clamp(rgb,vec3(0.0),vec3(1.0)),1.0);
+    let d = p.x-wicked_edge(p.y,t);
+    let aa = 1.0/params.resolution.y;
+    let rose = wicked_linear(vec3(0.773,0.545,0.647));
+    let plum = wicked_linear(vec3(0.196,0.153,0.235));
+    let cream = wicked_linear(vec3(0.961,0.851,0.894));
+    let lilac = wicked_linear(vec3(0.733,0.639,0.812));
+    var rgb = mix(rose,plum,smoothstep(-aa,aa,d));
+    // Narrow, flat strips on either side, not a glow.
+    let band = 1.0-smoothstep(0.008,0.008+aa,abs(d));
+    rgb = mix(rgb,mix(cream,lilac,smoothstep(-aa,aa,d)),band);
+    // Alternating angular chips break away from the boundary and shrink.
+    for (var i=0; i<12; i=i+1) {
+        let k=f32(i);
+        let age=fract(params.loop_phase*8.0+hash(vec2(k,23.0)));
+        let sign_x=select(-1.0,1.0,i%2==0);
+        let y=(k+0.5)/12.0+0.025*(hash(vec2(k,31.0))-0.5);
+        let center=vec2(wicked_edge(y,t)+sign_x*(0.015+age*0.09),y+0.018*age);
+        let q=rotate_point(p-center,k*0.8+age*1.3);
+        let radius=(0.004+0.006*hash(vec2(k,8.0)))*(1.0-age);
+        let chip=(1.0-smoothstep(radius,radius+aa,abs(q.x)+abs(q.y)))*smoothstep(0.0,0.12,age);
+        rgb=mix(rgb,select(lilac,cream,sign_x>0.0),chip);
+    }
+    return vec4(rgb,1.0);
 }
