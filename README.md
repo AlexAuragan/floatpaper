@@ -32,6 +32,7 @@ Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`,
 | Scene | Demonstrates |
 |---|---|
 | [circles_of_death](scenes/circles_of_death.toml) | Crimson battlefield, rotating cog and procedural snowfall |
+| [outer_wilds](scenes/outer_wilds.toml) | Quiet rotating planet, campfire, drifting smoke and stars |
 | [png_gradients](scenes/png_gradients.toml) | Native PNG sprites and linear/radial gradients |
 | [crystallized](scenes/crystallized.toml) | Layered crystal cavern, procedural materials and floating diamond emblem |
 | [minimal](scenes/minimal.toml) | Basic shapes and animation |
