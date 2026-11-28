@@ -159,12 +159,21 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
              +ocean_boat_sample(b-dx+dy)+ocean_boat_sample(b+dx+dy))*0.25;
     }
     var rgb=sea*(1.0-boat.y)+bg*(boat.y-boat.x)+ink_boat*boat.x;
-    // Near-side wave glyphs remain on the sea grid and cover the keel.
-    let surface=waterline+0.006+ocean_swell(p.x,t);
-    if (abs(p.x-bx)<0.22 && abs(p.y-surface)<boat_cell.y*0.65) {
+    // Foreground water is a true occluder, including the empty spaces
+    // between its ASCII glyphs. A nearer swell can rise above the keel.
+    let near_swell=ocean_swell(screen.x+0.045,t+0.13);
+    let surface=waterline-boat_cell.y*0.85+near_swell;
+    let aa=0.75/res.y;
+    let submerged=smoothstep(-aa,aa,screen.y-surface);
+    // Restore the original sea wherever the foreground water hides the boat.
+    rgb=mix(rgb,sea,submerged);
+    // A short line of foam follows the same foreground crest on the ASCII grid.
+    let crest_surface=waterline-boat_cell.y*0.85+ocean_swell(p.x+0.045,t+0.13);
+    let foam_span=1.0-smoothstep(0.18,0.29,abs(p.x-bx));
+    if (abs(p.y-crest_surface)<boat_cell.y*0.55 && foam_span>0.0) {
         let wave_ch=select(5u,7u,hash(cell)>0.48);
         let wave_mask=ocean_glyph(wave_ch,local);
-        rgb=mix(rgb,ocean_linear(vec3(0.45,0.69,0.69)),wave_mask);
+        rgb=mix(rgb,ocean_linear(vec3(0.45,0.69,0.69)),wave_mask*foam_span);
     }
     return vec4(rgb,1.0);
 }
