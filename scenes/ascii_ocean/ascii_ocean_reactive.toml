@@ -401,12 +401,10 @@ radius = [0.0, 0.050]
 period = 20.0
 phase = 0.0
 
-# 6. Boat and sailor are two independent native text objects.
-# One effect transforms this whole transparent layer about the waterline,
-# then clips the immersed portion. It never draws the boat or sailor.
-# intensity controls the heave, rotation is the maximum roll in degrees.
+# 6. Native geometric boat fills, shaded by time of day.
+# All boat layers share the same buoyancy transform and waterline clipping.
 [[layers]]
-name = "Sailboat and sailor"
+name = "Sailboat fills"
 effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
     # Minimum nighttime brightness in linear RGB; 0 = black.
@@ -472,6 +470,21 @@ size = [0.038, 0.022]
 rotation = 90.0
 color = "#B52F36"
 
+# Native inset rectangle for the stereo casing.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.127, -0.064]
+size = [0.065, 0.036]
+color = "#325B60"
+
+# 7. Native ASCII outlines stay white at every hour.
+[[layers]]
+name = "Sailboat ASCII"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
+
 # Sail rigging and mast.
 [[layers.shapes]]
 kind = "text"
@@ -480,7 +493,7 @@ anchor_offset = [0.0, -0.134]
 size = [0.35, 0.39]
 font_size = 48.0
 line_height = 1.0
-color = "#745738"
+color = "#FFFFFF"
 text = '''
               |
               |
@@ -506,7 +519,7 @@ text = '''
 
                                  '''
 
-# Red pennant, independent of the mast.
+# White pennant outline; red fill is in the layer below.
 [[layers.shapes]]
 kind = "text"
 anchor = "ship"
@@ -514,7 +527,7 @@ anchor_offset = [0.0, -0.134]
 size = [0.35, 0.39]
 font_size = 48.0
 line_height = 1.0
-color = "#D94841"
+color = "#FFFFFF"
 text = '''
                '--.
                   /
@@ -548,7 +561,7 @@ anchor_offset = [0.0, -0.134]
 size = [0.35, 0.39]
 font_size = 48.0
 line_height = 1.0
-color = "#F1CB92"
+color = "#FFFFFF"
 text = '''
 
 
@@ -583,19 +596,9 @@ attachment = "bottom_center"
 size = [0.35, 0.068]
 font_size = 48.0
 line_height = 1.0
-color = "#D4DFCA"
+color = "#FFFFFF"
 
-# 7. Deck stereo and floating music notes.
-# These objects belong to the boat layer above so the same buoyancy effect
-# keeps them attached to the deck. All reactivity is native shape opacity.
-
-# Native inset rectangle for the stereo casing.
-[[layers.shapes]]
-kind = "rectangle"
-anchor = "ship"
-anchor_offset = [-0.127, -0.064]
-size = [0.065, 0.036]
-color = "#325B60"
+# Deck stereo outline.
 
 # Compact stereo occupying only the left third of the deck.
 # Preserve the 33-column canvas for alignment with the boat.
@@ -607,7 +610,7 @@ attachment = "bottom_center"
 size = [0.35, 0.051]
 font_size = 48.0
 line_height = 1.0
-color = "#F0C56E"
+color = "#FFFFFF"
 text = '''
   _____
  |O[=]O|
