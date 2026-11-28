@@ -151,6 +151,17 @@ fn ocean_linear(c: vec3<f32>) -> vec3<f32> {
 fn ocean_swell(x: f32, t: f32) -> f32 {
     return 0.019*sin(x*9.0-t*9.0)+0.009*sin(x*17.0+t*13.0+0.8)+0.004*sin(x*28.0-t*17.0);
 }
+// Three ASCII wing poses in a rigid local sprite: \\ /, - -, / \\.
+fn ocean_bird_sample(b: vec2<f32>, flap: f32) -> f32 {
+    let x=i32(floor(b.x));
+    let y=i32(floor(b.y));
+    if (x<0 || x>=3 || y<0 || y>=1) { return 0.0; }
+    var ch=3u;
+    if (x==1) { ch=1u; }
+    else if (flap>0.30) { ch=select(11u,12u,x==0); }
+    else if (flap< -0.30) { ch=select(12u,11u,x==0); }
+    return ocean_glyph(ch,fract(b));
+}
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let res=params.resolution;
     let aspect=res.x/res.y;
@@ -252,6 +263,30 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
              +ocean_boat_sample(b-dx+dy)+ocean_boat_sample(b+dx+dy))*0.25;
     }
     var rgb=sea*(1.0-boat.y)+bg*(boat.y-boat.x)+ink_boat*boat.x;
+    // Occasional seabirds. Three crossings per 120-second loop, two of
+    // them in pairs. Enter and leave beyond the screen, never teleport visibly.
+    let flight_time=fract(params.loop_phase*3.0)*40.0;
+    let flight_index=i32(floor(params.loop_phase*3.0));
+    for (var bird=0; bird<2; bird=bird+1) {
+        if (bird==1 && flight_index==1) { continue; }
+        let age=flight_time-4.0-f32(bird)*1.7;
+        if (age<0.0 || age>=17.0) { continue; }
+        let u=age/17.0;
+        let travel=mix(-0.57,0.57,u)*aspect;
+        let direction=select(1.0,-1.0,flight_index==1);
+        let center=vec2(travel*direction,0.26+0.025*f32(bird)+0.018*sin(u*6.283185307+f32(bird)));
+        let bird_cell=boat_cell*0.9;
+        let bird_pos=(screen-center)/bird_cell+vec2(1.5,0.5);
+        if (bird_pos.x>=-1.0 && bird_pos.x<4.0 && bird_pos.y>=-1.0 && bird_pos.y<2.0) {
+            let flap=sin(age*6.283185307*1.4+f32(bird)*1.8);
+            let delta=vec2(0.25/res.y)/bird_cell;
+            let mask=(ocean_bird_sample(bird_pos-delta,flap)
+                     +ocean_bird_sample(bird_pos+delta,flap)
+                     +ocean_bird_sample(bird_pos+vec2(delta.x,-delta.y),flap)
+                     +ocean_bird_sample(bird_pos+vec2(-delta.x,delta.y),flap))*0.25;
+            rgb=mix(rgb,ink_sky*0.85,mask*(1.0-boat.y));
+        }
+    }
     // Composite the sailor independently over the boat, sharing its transform.
     if (b.x>=30.0 && b.x<40.0 && b.y>=11.0 && b.y<18.0) {
         let dx=rotate_point(vec2(0.25/res.y,0.0),-roll)/boat_cell;
