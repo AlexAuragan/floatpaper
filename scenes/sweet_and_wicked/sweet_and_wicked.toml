@@ -1,0 +1,256 @@
+# Sweet and Wicked — Hello Kitty and Kuromi facing off across two textile worlds.
+fps = 30
+loop_seconds = 120.0
+seed = 2408
+background = "#392b45"
+
+[[layers]]
+name = "clashing textile worlds"
+background = "#392b45"
+effects = [{ kind = "custom", shader = "assets/worlds.wgsl", intensity = 1.0 }]
+
+[[layers]]
+name = "floating charms"
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.12, 0.25]
+size = [0.1, 0.1]
+rotation = -18
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.36, 0.22]
+size = [0.08, 0.08]
+rotation = 15
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 30
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.13, 0.72]
+size = [0.12, 0.12]
+rotation = 14
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 24
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.36, 0.76]
+size = [0.095, 0.095]
+rotation = -12
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.42, 0.43]
+size = [0.055, 0.055]
+rotation = 20
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 15
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/heart.svg"
+center = [0.2, 0.84]
+size = [0.045, 0.045]
+rotation = -15
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 24
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.64, 0.22]
+size = [0.08, 0.08]
+rotation = 15
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 30
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.88, 0.25]
+size = [0.1, 0.1]
+rotation = 18
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.64, 0.76]
+size = [0.095, 0.095]
+rotation = 12
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 20
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.88, 0.72]
+size = [0.12, 0.12]
+rotation = -14
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 24
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.58, 0.57]
+size = [0.055, 0.055]
+rotation = -20
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 15
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/skull.svg"
+center = [0.8, 0.84]
+size = [0.045, 0.045]
+rotation = 15
+preserve_color = true
+raster_size = 512
+opacity = 0.85
+motion = "drift"
+radius = [0.008, 0.013]
+period = 24
+
+[[layers]]
+name = "rival faces"
+[[layers.shapes]]
+kind = "svg"
+path = "assets/kitty.svg"
+center = [0.25, 0.5]
+size = [0.38, 0.38]
+rotation = 8
+preserve_color = true
+raster_size = 512
+opacity = 1
+motion = "drift"
+radius = [0.006, 0.009]
+period = 30
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/kuromi.svg"
+center = [0.75, 0.5]
+size = [0.38, 0.38]
+rotation = -8
+preserve_color = true
+raster_size = 512
+opacity = 1
+motion = "drift"
+radius = [0.006, 0.009]
+period = 30
+
+[[layers]]
+name = "satin ribbon edging"
+effects = [{ kind = "custom", shader = "assets/ribbon_frame.wgsl", intensity = 1.0 }]
+background = "#00000000"
+
+[[layers]]
+name = "corner ribbon bows"
+[[layers.shapes]]
+kind = "svg"
+path = "assets/pink_bow.svg"
+center = [0.055, 0.075]
+size = [0.19, 0.19]
+rotation = -24
+preserve_color = true
+raster_size = 512
+opacity = 1
+motion = "drift"
+radius = [0.001, 0.002]
+period = 40
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/pink_bow.svg"
+center = [0.055, 0.925]
+size = [0.16, 0.16]
+rotation = -150
+preserve_color = true
+raster_size = 512
+opacity = 1
+motion = "drift"
+radius = [0.001, 0.002]
+period = 40
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/dark_bow.svg"
+center = [0.945, 0.075]
+size = [0.19, 0.19]
+rotation = 24
+preserve_color = true
+raster_size = 512
+opacity = 1
+motion = "drift"
+radius = [0.001, 0.002]
+period = 40
+
+[[layers.shapes]]
+kind = "svg"
+path = "assets/dark_bow.svg"
+center = [0.945, 0.925]
+size = [0.16, 0.16]
+rotation = 150
+preserve_color = true
+raster_size = 512
+opacity = 1
+motion = "drift"
+radius = [0.001, 0.002]
+period = 40
+
