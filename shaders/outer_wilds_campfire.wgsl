@@ -45,17 +45,35 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
               + exp(-distance2/(15.0*15.0))*0.12)*flicker*power;
     rgb = rgb*(1.0-halo)+warm*halo;
     a = a+halo*(1.0-a);
-    // Smoke behind the flame, rising radially out from the surface.
-    let rise = clamp((h-20.0)/115.0,0.0,1.0);
-    let sway = sin(rise*6.0+t*7.0)*11.0*rise+13.0*rise*rise;
-    let width = 5.0+rise*22.0;
-    let smoke_shape = exp(-pow(abs(x-sway)/width,2.0));
-    let n = camp_noise(vec2(x*0.08,h*0.062)-vec2(sin(t*19.0),cos(t*19.0))*0.8);
-    let smoke = smoke_shape*smoothstep(24.0,43.0,h)*(1.0-smoothstep(87.0,135.0,h))
-        *smoothstep(0.18,0.85,n)*0.16*power;
-    let smoke_color = vec3(0.075,0.072,0.070)+warm*0.035*(1.0-rise);
-    rgb = rgb*(1.0-smoke)+smoke_color*smoke;
-    a = a+smoke*(1.0-a);
+    // Advect overlapping, expanding smoke puffs outward from the flame.
+    // Eight staggered births per six-second cycle (100 cycles per scene loop).
+    // Fade at both ends so recycling never introduces a visible jump.
+    if h > 17.0 && h < 160.0 && abs(x) < 85.0 {
+        var smoke_alpha = 0.0;
+        var smoke_rgb = vec3(0.0);
+        for (var i = 0; i < 8; i = i+1) {
+            let id = f32(i);
+            let age = fract(params.loop_phase*100.0+id/8.0);
+            let height = 25.0+age*99.0;
+            let seed = hash(vec2(id,43.0));
+            let drift = age*age*(12.0+seed*16.0)
+                + sin(age*7.0+id*2.31+t*13.0)*age*11.0;
+            let width = 4.5+age*(12.0+seed*7.0);
+            let stretch = 7.0+age*15.0;
+            let local = vec2((x-drift)/width,(h-height)/stretch);
+            let n = camp_noise(local*2.1+vec2(id*19.7,age*2.4));
+            let density = exp(-dot(local,local)*1.8)
+                * smoothstep(0.05,0.85,n);
+            let life = smoothstep(0.0,0.12,age)
+                * (1.0-smoothstep(0.42,1.0,age));
+            let opacity = density*life*0.19*power;
+            let tint = vec3(0.075,0.072,0.070)+warm*0.05*(1.0-age);
+            smoke_rgb = smoke_rgb*(1.0-opacity)+tint*opacity;
+            smoke_alpha = smoke_alpha+opacity*(1.0-smoke_alpha);
+        }
+        rgb = rgb*(1.0-smoke_alpha)+smoke_rgb;
+        a = a+smoke_alpha*(1.0-a);
+    }
     // Two irregular tapered tongues with a warm inner core. Periodic temporal
     // noise changes their silhouette instead of scaling a static flame image.
     let v = clamp(h/34.0,0.0,1.0);
