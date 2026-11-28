@@ -1,0 +1,10 @@
+# ASCII Ocean — a moonlit sailing boat on a character-cell sea.
+fps = 30
+loop_seconds = 120.0
+seed = 381
+background = "#091117"
+
+[[layers]]
+name = "animated ASCII ocean"
+background = "#091117"
+effects = [{ kind = "custom", shader = "assets/ascii_ocean.wgsl", intensity = 1.0 }]
