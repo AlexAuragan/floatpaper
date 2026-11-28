@@ -22,3 +22,29 @@ floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
 ```
 
 The reactive variant adds a native ASCII stereo and three drifting Unicode music notes to the boat layer. Each note starts with zero opacity and uses native audio modulation (volume, mid or treble). Notes fade back out when playback stops. Edit the drawings, colors, drift, attack, decay and opacity directly in the reactive TOML. No additional shader or engine changes. Audio capture requires `parec` and a PulseAudio-compatible playback monitor; offline export has no live audio input. The original non-reactive scene is unchanged.
+
+
+### Local day cycle (reactive variant)
+
+The reactive scene uses a trusted command to supply a normalized day phase.
+Build the updated engine, trust this scene, and preview. The normal 120-second
+loop is independent of the day clock.
+
+```sh
+cargo build --release
+./target/release/floatpaper trust scenes/ascii_ocean/ascii_ocean_reactive.toml
+./target/release/floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
+```
+
+To see a full day in two minutes starting at 08:00:
+
+```sh
+FLOATPAPER_DAY_TEST_SECONDS=120 FLOATPAPER_DAY_TEST_EPOCH=$(date +%s) \
+  ./target/release/floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
+```
+
+The same setting can be edited in `assets/day_clock.py`. No clock script runs
+during untrusted playback or export; the configured 14:00 fallback is used.
+Clock updates are sampled every 250 ms. Sun/moon centers cross the horizon
+at 08:00 and 20:00, with exact half-cycle opposition. Native text and gradient
+objects use the day orbit; sky/water shaders use the same clock phase.
