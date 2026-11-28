@@ -465,9 +465,9 @@ color = "#B52F36"
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [0.020, -0.305]
-size = [0.038, 0.022]
-rotation = 90.0
+anchor_offset = [0.011, -0.3125]
+size = [0.038, 0.038]
+rotation = -60.0
 color = "#B52F36"
 
 # Native inset rectangle for the stereo casing.
@@ -475,7 +475,7 @@ color = "#B52F36"
 kind = "rectangle"
 anchor = "ship"
 anchor_offset = [-0.127, -0.064]
-size = [0.065, 0.036]
+size = [0.064, 0.038]
 color = "#325B60"
 
 # 7. Native ASCII outlines stay white at every hour.
