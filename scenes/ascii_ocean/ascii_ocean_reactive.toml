@@ -470,14 +470,6 @@ size = [0.038, 0.038]
 rotation = -60.0
 color = "#B52F36"
 
-# Native inset rectangle for the stereo casing.
-[[layers.shapes]]
-kind = "rectangle"
-anchor = "ship"
-anchor_offset = [-0.127, -0.064]
-size = [0.064, 0.038]
-color = "#325B60"
-
 # 7. Native ASCII outlines stay white at every hour.
 [[layers]]
 name = "Sailboat ASCII"
@@ -597,6 +589,29 @@ size = [0.35, 0.068]
 font_size = 48.0
 line_height = 1.0
 color = "#FFFFFF"
+
+# The casing must cover the sail's ASCII lines, not just its fill.
+[[layers]]
+name = "Stereo casing"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+    # Minimum nighttime brightness in linear RGB; 0 = black.
+    { kind = "custom", shader = "assets/day_tint.wgsl", intensity = 0.003 },
+]
+
+# Native inset rectangle for the stereo casing.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.127, -0.064]
+size = [0.064, 0.038]
+color = "#325B60"
+
+[[layers]]
+name = "Stereo ASCII"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
 
 # Deck stereo outline.
 
