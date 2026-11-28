@@ -189,7 +189,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         }
     }
     // Fixed lunar disk and halo silhouette; animate the shading glyphs
-    // only across the outer half of the annulus, with staggered transitions per cell.
+    // only across the outer quarter of the annulus, with staggered transitions per cell.
     let moon=vec2(aspect*0.31,0.17);
     let moon_ink=ocean_linear(vec3(0.90,0.94,0.86));
     let md=length(p-moon);
@@ -203,9 +203,9 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     } else if (md<0.094) {
         let halo=1.0-smoothstep(0.047,0.094,md);
         let pulse=0.5+0.5*sin(t*15.0+hash(cell+vec2(19.0,41.0))*1.4);
-        // Keep the inner half steady; animate the outer half at full contrast.
+        // Keep the inner three quarters steady; animate the outer quarter at full contrast.
         // Do not attenuate the pulse by radial falloff.
-        let outer=md>=0.0705;
+        let outer=md>=0.08225;
         let density=0.20+0.35*halo+0.48*select(0.5,pulse,outer);
         ch=16u;
         if (density>0.52) { ch=17u; }
