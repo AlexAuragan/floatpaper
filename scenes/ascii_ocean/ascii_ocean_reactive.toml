@@ -423,21 +423,41 @@ anchor_offset = [-0.012, -0.149]
 size = [0.30, 0.278]
 color = "#D8C9A3"
 
-# Wooden hull — upper section, inset from the sloping sides.
+# Wooden hull — central rectangle and two tapered sides.
+# All three use the same color. Triangle rotations point outward.
+# Adjust offsets and dimensions independently to match the text outline.
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.0, -0.032]
-size = [0.307, 0.036]
+anchor_offset = [0.0, -0.015]
+size = [0.230, 0.070]
 color = "#98603D"
 
-# Lower hull, narrower to follow the taper; waterline effect clips it.
+# Left side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [-0.125, -0.015]
+size = [0.081, 0.050]
+rotation = -90.0
+color = "#98603D"
+
+# Right side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.125, -0.015]
+size = [0.081, 0.050]
+rotation = 90.0
+color = "#98603D"
+
+# Red pennant background — native rectangle beneath its text outline.
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.0, 0.001]
-size = [0.281, 0.034]
-color = "#98603D"
+anchor_offset = [0.004, -0.310]
+size = [0.034, 0.025]
+color = "#B52F36"
 
 # Sail rigging and mast.
 [[layers.shapes]]
