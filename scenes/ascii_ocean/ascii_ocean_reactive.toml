@@ -377,6 +377,7 @@ effects = [
 # for alternate crossings. Different heights and amplitudes make them arc.
 [[layers]]
 name = "Seabirds"
+effects = [{ kind = "custom", shader = "assets/day_birds.wgsl", color = "#23465C" }]
 [[layers.shapes]]
 kind = "text"
 text_source = "bird"
@@ -404,53 +405,12 @@ phase = 0.0
 # then clips the immersed portion. It never draws the boat or sailor.
 # intensity controls the heave, rotation is the maximum roll in degrees.
 [[layers]]
-name = "Boat background mask"
-effects = [
-    { kind = "custom", shader = "assets/day_boat_mask.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
-]
-
-# Native text silhouette. Its alpha is the mask; the effect supplies the
-# current sky/water background at the transformed screen position.
-[[layers.shapes]]
-kind = "text"
-anchor = "ship"
-anchor_offset = [0.0, -0.134]
-size = [0.35, 0.39]
-font_size = 48.0
-line_height = 1.0
-color = "#FFFFFF"
-text = '''
-
-
-
-             ███
-            █████
-           ███████
-          █████████
-         ███████████
-        █████████████
-       ███████████████
-      █████████████████
-     ███████████████████
-    █████████████████████
-   ███████████████████████
-  █████████████████████████
-
-█████████████████████████████████
-█████████████████████████████████
- ███████████████████████████████
-  █████████████████████████████
-   ███████████████████████████
-    █████████████████████████
-     ███████████████████████'''
-
-[[layers]]
 name = "Sailboat and sailor"
 effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
 ]
 
-# Visible boat artwork.
+# Sail cloth — muted warm ivory.
 [[layers.shapes]]
 kind = "text"
 anchor = "ship"
@@ -458,31 +418,133 @@ anchor_offset = [0.0, -0.134]
 size = [0.35, 0.39]
 font_size = 48.0
 line_height = 1.0
-color = "#D4DFCA"
+color = "#D8C9A3"
 text = '''
-              |'--.
-              |   /
-              |--'
-             /|\
-            / | \
-           /  |  \
-          /   |   \
-         /    |    \
-        /     |     \
-       /      |      \
-      /       |       \
-     /        |        \
-    /         |         \
-   /          |          \
-  /___________|___________\
-              |
+                                 
+                                 
+                                 
+             ███                 
+            █████                
+           ███████               
+          █████████              
+         ███████████             
+        █████████████            
+       ███████████████           
+      █████████████████          
+     ███████████████████         
+    █████████████████████        
+   ███████████████████████       
+  █████████████████████████      
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 '''
+
+# Wooden hull — warm chestnut.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#98603D"
+text = '''
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+█████████████████████████████████
+█████████████████████████████████
+ ███████████████████████████████ 
+  █████████████████████████████  
+   ███████████████████████████   
+    █████████████████████████    
+     ███████████████████████     '''
+
+# Sail rigging and flag.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#745738"
+text = '''
+              |'--.              
+              |   /              
+              |--'               
+             /|\                 
+            / | \                
+           /  |  \               
+          /   |   \              
+         /    |    \             
+        /     |     \            
+       /      |      \           
+      /       |       \          
+     /        |        \         
+    /         |         \        
+   /          |          \       
+  /___________|___________\      
+              |                  
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 '''
+
+# Hull outline and portholes.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#F1CB92"
+text = '''
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
 ______________|__________________
 \                               /
- \   o    o    o    o    o     /
-  \                           /
-   \-------------------------/
-    \                       /
-     \_____________________/'''
+ \   o    o    o    o    o     / 
+  \                           /  
+   \-------------------------/   
+    \                       /    
+     \_____________________/     '''
 
 [[layers.shapes]]
 kind = "text"
@@ -499,6 +561,22 @@ color = "#D4DFCA"
 # These objects belong to the boat layer above so the same buoyancy effect
 # keeps them attached to the deck. All reactivity is native shape opacity.
 
+# Stereo casing fill.
+# Preserve the 33-column canvas for alignment with the boat.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.042]
+attachment = "bottom_center"
+size = [0.35, 0.051]
+font_size = 48.0
+line_height = 1.0
+color = "#325B60"
+text = '''
+  █████                          
+ ███████                         
+ ███████                         '''
+
 # Compact stereo occupying only the left third of the deck.
 # Preserve the 33-column canvas for alignment with the boat.
 [[layers.shapes]]
@@ -509,7 +587,7 @@ attachment = "bottom_center"
 size = [0.35, 0.051]
 font_size = 48.0
 line_height = 1.0
-color = "#D4DFCA"
+color = "#F0C56E"
 text = '''
   _____                          
  |O[=]O|                         
