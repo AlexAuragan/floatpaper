@@ -56,8 +56,12 @@ fn ocean_boat(x: i32, y: i32) -> u32 {
         case 14: { if (x==9) { return 11u; } if (x==10 || x==11 || x==12 || x==13 || x==14 || x==15 || x==16 || x==17 || x==18 || x==19 || x==20 || x==22 || x==23 || x==24 || x==25 || x==26 || x==27 || x==28 || x==29 || x==30 || x==31 || x==32) { return 4u; } if (x==21) { return 13u; } if (x==33) { return 12u; } }
         case 15: { if (x==21) { return 13u; } }
         case 16: { if (x==7 || x==8 || x==9 || x==10 || x==11 || x==12 || x==13 || x==14 || x==15 || x==16 || x==17 || x==18 || x==19 || x==20 || x==22 || x==23 || x==24 || x==25 || x==26 || x==27 || x==28 || x==29 || x==30 || x==31 || x==32 || x==33 || x==34 || x==35 || x==36 || x==37) { return 4u; } if (x==21) { return 13u; } }
-        case 17: { if (x==7) { return 12u; } if (x==11 || x==16 || x==21 || x==26 || x==31) { return 15u; } if (x==36) { return 11u; } }
-        case 18: { if (x==8) { return 12u; } if (x==9 || x==10 || x==11 || x==12 || x==13 || x==14 || x==15 || x==16 || x==17 || x==18 || x==19 || x==20 || x==21 || x==22 || x==23 || x==24 || x==25 || x==26 || x==27 || x==28 || x==29 || x==30 || x==31 || x==32 || x==33 || x==34) { return 4u; } if (x==35) { return 11u; } }
+        case 17: { if (x==7) { return 12u; } if (x==37) { return 11u; } }
+        case 18: { if (x==8) { return 12u; } if (x==36) { return 11u; } if (x==12 || x==17 || x==22 || x==27 || x==32) { return 15u; } }
+        case 19: { if (x==9) { return 12u; } if (x==35) { return 11u; } }
+        case 20: { if (x==10) { return 12u; } if (x==34) { return 11u; } if (x>=11 && x<=33) { return 3u; } }
+        case 21: { if (x==11) { return 12u; } if (x==33) { return 11u; } }
+        case 22: { if (x==12) { return 12u; } if (x==32) { return 11u; } if (x>=13 && x<=31) { return 4u; } }
         default: {}
     }
     return 0u;
@@ -67,10 +71,10 @@ fn ocean_boat(x: i32, y: i32) -> u32 {
 fn ocean_boat_sample(b: vec2<f32>) -> vec2<f32> {
     let ix=i32(floor(b.x));
     let iy=i32(floor(b.y));
-    if (ix<0 || ix>=38 || iy<0 || iy>=19) { return vec2(0.0); }
+    if (ix<0 || ix>=38 || iy<0 || iy>=23) { return vec2(0.0); }
     let ch=ocean_boat(ix,iy);
     let in_sail=iy>=3 && iy<=14 && abs(f32(ix)-21.0)<=f32(iy-2);
-    let in_hull=iy>=16 && iy<=18 && ix>=7+(iy-16) && ix<=37-(iy-16);
+    let in_hull=iy>=16 && iy<=22 && ix>=7+max(0,iy-17) && ix<=37-max(0,iy-17);
     let coverage=select(0.0,1.0,in_sail || in_hull || ch!=0u);
     return vec2(ocean_glyph(ch,fract(b)),coverage);
 }
@@ -148,11 +152,11 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let boat_cell=cell_size/res.y;
     let screen=vec2((uv.x-0.5)*aspect,uv.y);
     let q=rotate_point(screen-vec2(bx,by),-roll);
-    let b=q/boat_cell+vec2(19.0,18.0);
+    let b=q/boat_cell+vec2(19.0,19.5);
     var boat=vec2(0.0);
     // Four subpixel samples soften the rotated bitmap edges without changing
     // the ASCII layout. Only sample inside the boat's bounding rectangle.
-    if (b.x>=-1.0 && b.x<39.0 && b.y>=-1.0 && b.y<20.0) {
+    if (b.x>=-1.0 && b.x<39.0 && b.y>=-1.0 && b.y<24.0) {
         let dx=rotate_point(vec2(0.25/res.y,0.0),-roll)/boat_cell;
         let dy=rotate_point(vec2(0.0,0.25/res.y),-roll)/boat_cell;
         boat=(ocean_boat_sample(b-dx-dy)+ocean_boat_sample(b+dx-dy)
@@ -162,13 +166,13 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     // Foreground water is a true occluder, including the empty spaces
     // between its ASCII glyphs. A nearer swell can rise above the keel.
     let near_swell=ocean_swell(screen.x+0.045,t+0.13);
-    let surface=waterline-boat_cell.y*0.85+near_swell;
+    let surface=waterline+near_swell;
     let aa=0.75/res.y;
     let submerged=smoothstep(-aa,aa,screen.y-surface);
     // Restore the original sea wherever the foreground water hides the boat.
     rgb=mix(rgb,sea,submerged);
     // A short line of foam follows the same foreground crest on the ASCII grid.
-    let crest_surface=waterline-boat_cell.y*0.85+ocean_swell(p.x+0.045,t+0.13);
+    let crest_surface=waterline+ocean_swell(p.x+0.045,t+0.13);
     let foam_span=1.0-smoothstep(0.18,0.29,abs(p.x-bx));
     if (abs(p.y-crest_surface)<boat_cell.y*0.55 && foam_span>0.0) {
         let wave_ch=select(5u,7u,hash(cell)>0.48);
