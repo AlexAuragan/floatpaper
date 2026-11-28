@@ -441,3 +441,12 @@ spin, and pulses retain their normal clocks. Custom shaders can read
 `params.day_phase` (zero when no clock is configured). The existing command
 trust model applies. Day-clock-dependent custom effects must not be declared
 static.
+
+The reserved command executable `@floatpaper` invokes the running Floatpaper
+binary, independent of PATH. It is subject to the same command trust rules
+as external programs. For example,
+`command = ["@floatpaper", "solar-clock", "assets/day_clock.toml"]` runs
+the offline solar clock using a separate configuration file (relative to
+the scene directory). Its output is a normalized artistic day phase, with
+actual sunrise mapped to 8/24 and sunset to 20/24. The solar clock CLI is also
+usable directly: `floatpaper solar-clock path/to/clock.toml`.

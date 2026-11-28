@@ -17,14 +17,14 @@ sensitivity = 1.0
 center = [0.333333, 0.64]
 offset_unit = "height"
 
-# Horizon-centered ellipse. At 08:00 the sun is on the left horizon;
-# at 20:00 it is on the right. Moon is exactly half an orbit away.
+# Horizon-centered ellipse. The clock maps actual sunrise/sunset to the
+# canonical 08:00/20:00 phases. Moon is exactly half an orbit away.
 [anchors.celestial]
 center = [0.5, 0.43]
 
 [text_sources.local_day]
 kind = "command"
-command = ["python3", "assets/day_clock.py"]
+command = ["@floatpaper", "solar-clock", "assets/day_clock.toml"]
 interval = 0.25
 timeout = 1.0
 default = "0.5833333333" # 14:00 for untrusted preview and export

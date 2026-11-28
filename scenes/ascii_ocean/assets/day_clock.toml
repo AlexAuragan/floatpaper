@@ -1,0 +1,11 @@
+# Standalone solar-clock command configuration. No network or Python required.
+# Paris, France — change these coordinates to your location.
+latitude = 48.8566
+longitude = 2.3522
+
+# 0 = actual sunrise/sunset. Positive = seconds per complete simulated orbit.
+test_day_seconds = 0.0
+# Absolute Unix epoch shared by all polling subprocesses (0 gives a running cycle).
+test_epoch_seconds = 0.0
+# Artistic clock phase at test epoch: 8 = sunrise, 20 = sunset.
+test_start_hour = 8.0

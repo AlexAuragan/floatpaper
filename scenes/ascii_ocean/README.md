@@ -26,25 +26,33 @@ The reactive variant adds a native ASCII stereo and three drifting Unicode music
 
 ### Local day cycle (reactive variant)
 
-The reactive scene uses a trusted command to supply a normalized day phase.
-Build the updated engine, trust this scene, and preview. The normal 120-second
-loop is independent of the day clock.
+The reactive scene invokes the native Rust `solar-clock` command through the
+trusted command mechanism. It uses the offline `sunrise` crate. Set latitude
+and longitude in `assets/day_clock.toml`, separate from the scene TOML.
+No Python or network is required. The normal 120-second animation loop is
+independent of the solar clock. Sunrise and sunset use actual astronomical
+event times; the artistic orbit maps them to canonical 08:00 and 20:00 phases
+and interpolates independently across day and night. The moon remains exactly
+opposite the sun (not an astronomical lunar position).
 
 ```sh
 cargo build --release
+./target/release/floatpaper solar-clock scenes/ascii_ocean/assets/day_clock.toml
 ./target/release/floatpaper trust scenes/ascii_ocean/ascii_ocean_reactive.toml
 ./target/release/floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
 ```
 
-To see a full day in two minutes starting at 08:00:
+Re-trust the scene because its command declaration changed. To test a full
+artistic day in two minutes starting at sunrise:
 
 ```sh
 FLOATPAPER_DAY_TEST_SECONDS=120 FLOATPAPER_DAY_TEST_EPOCH=$(date +%s) \
   ./target/release/floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
 ```
 
-The same setting can be edited in `assets/day_clock.py`. No clock script runs
-during untrusted playback or export; the configured 14:00 fallback is used.
-Clock updates are sampled every 250 ms. Sun/moon centers cross the horizon
-at 08:00 and 20:00, with exact half-cycle opposition. Native text and gradient
-objects use the day orbit; sky/water shaders use the same clock phase.
+The same test settings can be set in the standalone clock TOML.
+Clock updates are sampled every 250 ms. No clock runs during untrusted playback
+or export; the configured 14:00 fallback is used. Locations without alternating
+sunrise and sunset (polar day/night) currently report an error and use that
+fallback rather than inventing event times. Golden-hour colors remain artistic,
+not separately calculated twilight events.

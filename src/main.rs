@@ -8,6 +8,7 @@ mod desktop;
 mod visibility;
 mod control;
 mod export;
+mod solar_clock;
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
@@ -19,6 +20,8 @@ struct Cli { #[command(subcommand)] command: Action }
 
 #[derive(Subcommand)]
 enum Action {
+    /// Print normalized astronomical day phase using a standalone TOML config (no GPU).
+    SolarClock { config: PathBuf },
     /// Inspect live playback audio signals (requires parec, no GPU).
     AudioTest { #[arg(long)] target: Option<String>, #[arg(long, default_value_t = 1.0)] sensitivity: f32 },
     /// Check configuration and animation parameters (no GPU required).
@@ -54,6 +57,7 @@ enum Action {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Action::SolarClock { config } => solar_clock::run(&config),
         Action::AudioTest { target, sensitivity } => audio::diagnose(target, sensitivity),
         Action::Validate { scene: path } => {
             let scene = scene::Scene::load(&path)?;
