@@ -446,3 +446,7 @@ static.
 For the ASCII ocean example, the external helper emits 0 at actual sunrise,
 90 at the daytime apex, 180 at sunset and 270 at the nighttime apex. Its
 astronomical calculations and standalone configuration are not part of the engine.
+
+### Bundled shader effects and materials
+
+Use `kind` directly (no `shader` path) for `vignette`, `chromatic_aberration`, `film_grain`, `fog`, `glitch_1`, `glitch_2`, `snow`, `atmosphere`, `contact_shadow`, `crystal`, `grass`, `ground`, `stone`. Sources are embedded at build time from `assets/shaders` and `assets/materials`. These effects retain the original custom shader parameter semantics, including explicit `static = true` where appropriate, and the original non-fused rendering path. Scene-specific shaders may still use `kind = "custom"`.

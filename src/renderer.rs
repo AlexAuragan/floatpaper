@@ -214,7 +214,7 @@ fn geometry_is_static(layer: &scene::Layer) -> bool {
 fn effect_is_static(effect: &Effect) -> bool {
     effect.pulse == 0.0 && effect.audio.is_none()
         && (matches!(effect.kind, EffectKind::Grid | EffectKind::Blur | EffectKind::Crt)
-            || (effect.kind == EffectKind::Custom && effect.static_shader))
+            || ((effect.kind == EffectKind::Custom || effect.kind.is_bundled_shader()) && effect.static_shader))
 }
 
 fn layer_is_static(layer: &scene::Layer) -> bool {
@@ -1455,6 +1455,19 @@ fn effect_label(kind: EffectKind) -> &'static str {
         EffectKind::Glitch => "glitch",
         EffectKind::Blur => "blur",
         EffectKind::Grid => "grid",
+        EffectKind::Vignette => "vignette",
+        EffectKind::ChromaticAberration => "chromatic_aberration",
+        EffectKind::FilmGrain => "film_grain",
+        EffectKind::Fog => "fog",
+        EffectKind::Glitch1 => "glitch_1",
+        EffectKind::Glitch2 => "glitch_2",
+        EffectKind::Snow => "snow",
+        EffectKind::Atmosphere => "atmosphere",
+        EffectKind::ContactShadow => "contact_shadow",
+        EffectKind::Crystal => "crystal",
+        EffectKind::Grass => "grass",
+        EffectKind::Ground => "ground",
+        EffectKind::Stone => "stone",
         EffectKind::Custom => "custom",
     }
 }
@@ -1471,7 +1484,7 @@ fn clear_color(s: &str) -> Result<wgpu::Color> {
 // Fuse only a known single-pass built-in. Custom shader bodies retain
 // their original compilation and execution path, as do two-pass blurs.
 fn final_effect_eligible(effect: &Effect) -> bool {
-    effect.kind != EffectKind::Custom && effect_pass_count(effect) == 1
+    effect.kind != EffectKind::Custom && !effect.kind.is_bundled_shader() && effect_pass_count(effect) == 1
 }
 
 fn fused_effect_label(kind: EffectKind) -> &'static str {
@@ -1481,7 +1494,7 @@ fn fused_effect_label(kind: EffectKind) -> &'static str {
         EffectKind::Glitch => "glitch_present",
         EffectKind::Blur => "blur_present",
         EffectKind::Grid => "grid_present",
-        EffectKind::Custom => unreachable!("custom effects are not fused"),
+        EffectKind::Vignette | EffectKind::ChromaticAberration | EffectKind::FilmGrain | EffectKind::Fog | EffectKind::Glitch1 | EffectKind::Glitch2 | EffectKind::Snow | EffectKind::Atmosphere | EffectKind::ContactShadow | EffectKind::Crystal | EffectKind::Grass | EffectKind::Ground | EffectKind::Stone | EffectKind::Custom => unreachable!("custom and bundled shader effects are not fused"),
     }
 }
 
@@ -1511,7 +1524,7 @@ fn composite_effect_label(kind: EffectKind) -> &'static str {
         EffectKind::Glitch => "glitch_composite",
         EffectKind::Blur => "blur_composite",
         EffectKind::Grid => "grid_composite",
-        EffectKind::Custom => unreachable!("custom effects are not fused"),
+        EffectKind::Vignette | EffectKind::ChromaticAberration | EffectKind::FilmGrain | EffectKind::Fog | EffectKind::Glitch1 | EffectKind::Glitch2 | EffectKind::Snow | EffectKind::Atmosphere | EffectKind::ContactShadow | EffectKind::Crystal | EffectKind::Grass | EffectKind::Ground | EffectKind::Stone | EffectKind::Custom => unreachable!("custom and bundled shader effects are not fused"),
     }
 }
 
@@ -1562,6 +1575,19 @@ fn compile_effects(
                 EffectKind::Grid => {
                     vec![("grid", Cow::Borrowed(include_str!("../assets/shaders/grid.wgsl")))]
                 }
+                EffectKind::Vignette => vec![("vignette", Cow::Borrowed(include_str!("../assets/shaders/custom_vignette.wgsl")))],
+                EffectKind::ChromaticAberration => vec![("chromatic_aberration", Cow::Borrowed(include_str!("../assets/shaders/chromatic_aberration_1.wgsl")))],
+                EffectKind::FilmGrain => vec![("film_grain", Cow::Borrowed(include_str!("../assets/shaders/film_grain_1.wgsl")))],
+                EffectKind::Fog => vec![("fog", Cow::Borrowed(include_str!("../assets/shaders/fog_1.wgsl")))],
+                EffectKind::Glitch1 => vec![("glitch_1", Cow::Borrowed(include_str!("../assets/shaders/glitch_1.wgsl")))],
+                EffectKind::Glitch2 => vec![("glitch_2", Cow::Borrowed(include_str!("../assets/shaders/glitch_2.wgsl")))],
+                EffectKind::Snow => vec![("snow", Cow::Borrowed(include_str!("../assets/shaders/snow_1.wgsl")))],
+                EffectKind::Atmosphere => vec![("atmosphere", Cow::Borrowed(include_str!("../assets/materials/atmosphere.wgsl")))],
+                EffectKind::ContactShadow => vec![("contact_shadow", Cow::Borrowed(include_str!("../assets/materials/contact_shadow.wgsl")))],
+                EffectKind::Crystal => vec![("crystal", Cow::Borrowed(include_str!("../assets/materials/crystal.wgsl")))],
+                EffectKind::Grass => vec![("grass", Cow::Borrowed(include_str!("../assets/materials/grass.wgsl")))],
+                EffectKind::Ground => vec![("ground", Cow::Borrowed(include_str!("../assets/materials/ground.wgsl")))],
+                EffectKind::Stone => vec![("stone", Cow::Borrowed(include_str!("../assets/materials/stone.wgsl")))],
                 EffectKind::Custom => {
                     let p = base.join(e.shader.as_ref().context("Custom effect missing shader")?);
                     vec![(

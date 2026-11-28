@@ -355,7 +355,39 @@ pub enum EffectKind {
     Glitch,
     Blur,
     Grid,
+    #[serde(rename = "vignette")]
+    Vignette,
+    #[serde(rename = "chromatic_aberration")]
+    ChromaticAberration,
+    #[serde(rename = "film_grain")]
+    FilmGrain,
+    #[serde(rename = "fog")]
+    Fog,
+    #[serde(rename = "glitch_1")]
+    Glitch1,
+    #[serde(rename = "glitch_2")]
+    Glitch2,
+    #[serde(rename = "snow")]
+    Snow,
+    #[serde(rename = "atmosphere")]
+    Atmosphere,
+    #[serde(rename = "contact_shadow")]
+    ContactShadow,
+    #[serde(rename = "crystal")]
+    Crystal,
+    #[serde(rename = "grass")]
+    Grass,
+    #[serde(rename = "ground")]
+    Ground,
+    #[serde(rename = "stone")]
+    Stone,
     Custom,
+}
+
+impl EffectKind {
+    pub fn is_bundled_shader(self) -> bool {
+        matches!(self, Self::Vignette | Self::ChromaticAberration | Self::FilmGrain | Self::Fog | Self::Glitch1 | Self::Glitch2 | Self::Snow | Self::Atmosphere | Self::ContactShadow | Self::Crystal | Self::Grass | Self::Ground | Self::Stone)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -908,7 +940,7 @@ fn validate_effects(effects: &[Effect], base: &Path) -> Result<()> {
         positive(e.period, "effect.period")?;
         unit(e.pulse, "effect.pulse")?;
         if e.static_shader {
-            if e.kind != EffectKind::Custom { bail!("static is only valid for custom effects"); }
+            if e.kind != EffectKind::Custom && !e.kind.is_bundled_shader() { bail!("static is only valid for custom or bundled shader effects"); }
             if e.pulse != 0.0 || e.audio.is_some() { bail!("Static custom effects cannot use pulse or audio modulation"); }
         }
         match (&e.kind, &e.shader) {
@@ -935,7 +967,7 @@ fn validate_effects(effects: &[Effect], base: &Path) -> Result<()> {
         if e.glitch_style != GlitchStyle::Legacy && e.kind != EffectKind::Glitch { bail!("glitch_style is only valid for glitch effects"); }
         parse_color(&e.color)?;
         // Keep existing scenes compatible, but surface parameters that have no effect.
-        if e.kind != EffectKind::Custom {
+        if e.kind != EffectKind::Custom && !e.kind.is_bundled_shader() {
             if e.rotation.is_some() && e.kind == EffectKind::Noise { eprintln!("Warning: noise ignores rotation"); }
             if e.kind != EffectKind::Grid {
                 if e.offset != [0.0, 0.0] { eprintln!("Warning: {:?} ignores offset", e.kind); }
