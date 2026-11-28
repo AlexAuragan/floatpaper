@@ -5,6 +5,7 @@ fps = 30
 loop_seconds = 120.0
 seed = 381
 background = "#091117"
+day_clock = "local_day"
 
 # React to system playback; silence leaves the music notes invisible.
 [audio]
@@ -15,8 +16,17 @@ sensitivity = 1.0
 [anchors.ship]
 center = [0.333333, 0.64]
 
-[anchors.moon]
-center = [0.81, 0.17]
+# Horizon-centered ellipse. At 08:00 the sun is on the left horizon;
+# at 20:00 it is on the right. Moon is exactly half an orbit away.
+[anchors.celestial]
+center = [0.5, 0.43]
+
+[text_sources.local_day]
+kind = "command"
+command = ["python3", "assets/day_clock.py"]
+interval = 0.25
+timeout = 1.0
+default = "0.5833333333" # 14:00 for untrusted preview and export
 
 [text_sources.sailor]
 kind = "sequence"
@@ -212,28 +222,50 @@ frames = [
     "", "", "", "", "", "", "", "", "", "",
 ]
 
-# 1. Native radial-gradient light behind the ASCII moon.
+# 1. The sky is a lighting effect; celestial bodies are native shapes.
 [[layers]]
-name = "Moonlight"
+name = "Day and night sky"
+effects = [{ kind = "custom", shader = "assets/day_sky.wgsl" }]
+
+[[layers]]
+name = "Celestial glow"
 [[layers.shapes]]
 kind = "circle"
-anchor = "moon"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.16666666666666666
+size = [0.3, 0.3]
+[layers.shapes.gradient]
+kind = "radial"
+stops = [
+    { position = 0.0, color = "#FFD47B40" },
+    { position = 0.4, color = "#FFD47B18" },
+    { position = 1.0, color = "#FFD47B00" },
+]
+
+[[layers.shapes]]
+kind = "circle"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.6666666666666666
 size = [0.45, 0.45]
-motion = "static"
-period = 8.0
-pulse = 0.08
 [layers.shapes.gradient]
 kind = "radial"
 stops = [
     { position = 0.0, color = "#DCE5C40D" },
-    { position = 0.35, color = "#DCE5C407" },
-    { position = 0.70, color = "#DCE5C402" },
+    { position = 0.4, color = "#DCE5C407" },
     { position = 1.0, color = "#DCE5C400" },
 ]
+
 
 # 2. Native stars.
 [[layers]]
 name = "Stars"
+effects = [{ kind = "custom", shader = "assets/night_stars.wgsl" }]
 [[layers.shapes]]
 kind = "text"
 text = "."
@@ -286,12 +318,16 @@ center = [0.91, 0.11]
 size = [0.010, 0.016]
 color = "#A1C2C6"
 
-# 3. Static native Unicode moon.
+# 3. Opposite native Unicode celestial objects.
 [[layers]]
-name = "Moon"
+name = "Sun and moon"
 [[layers.shapes]]
 kind = "text"
-anchor = "moon"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.6666666666666666
 font_size = 48.0
 line_height = 1.0
 size = [0.185, 0.185]
@@ -309,13 +345,32 @@ text = '''
     ░▒▒▒▒▒▒▒░
       ░░░░░'''
 
+[[layers.shapes]]
+kind = "text"
+anchor = "celestial"
+motion = "orbit"
+day_orbit = true
+radius = [0.43, 0.32]
+phase = 0.16666666666666666
+font_size = 48.0
+line_height = 1.0
+size = [0.115, 0.115]
+color = "#FFE6A0"
+text = '''
+   ░▒▒▒░
+ ░▒▓███▓▒░
+░▒▓█████▓▒░
+░▒▓█████▓▒░
+ ░▒▓███▓▒░
+   ░▒▒▒░'''
+
 # 4. Procedural ocean. spacing is the character cell height at 1080p.
 # offset is the foam/boat pivot (normalized screen coordinates).
-# rotation is repurposed by this shader as the moon-reflection x coordinate.
+# The reflection follows the active celestial body's day-clock orbit.
 [[layers]]
 name = "Ocean"
 effects = [
-    { kind = "custom", shader = "assets/sea.wgsl", spacing = 18.0, offset = [0.333333, 0.64], rotation = 0.81, color = "#78B5B8", intensity = 1.0 },
+    { kind = "custom", shader = "assets/day_sea.wgsl", spacing = 18.0, offset = [0.333333, 0.64], color = "#78B5B8", intensity = 1.0 },
 ]
 
 # 5. Native birds. Each wraps in 20 s; the text source is blank

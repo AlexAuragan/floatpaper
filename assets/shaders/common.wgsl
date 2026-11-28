@@ -10,7 +10,8 @@ struct EffectUniform {
     spacing: f32,
 
     offset: vec2<f32>,
-    _pad: vec2<f32>,
+    day_phase: f32, // normalized command-driven local day, or zero
+    _pad: f32,
 
     color: vec4<f32>,
     onset: f32,

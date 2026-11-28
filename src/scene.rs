@@ -74,6 +74,8 @@ pub struct Scene {
     pub anchors: BTreeMap<String, Anchor>,
     #[serde(default)] pub text_sources: BTreeMap<String, TextSource>,
     #[serde(default)] pub audio: AudioConfig,
+    /// Optional trusted command source emitting normalized local day phase (0..1).
+    #[serde(default)] pub day_clock: Option<String>,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -245,6 +247,8 @@ pub struct Shape {
     pub sides: u32,
     #[serde(default)]
     pub motion: Motion,
+    /// Drive orbit phase from the scene day clock instead of animation time.
+    #[serde(default)] pub day_orbit: bool,
     /// Reverse horizontal wrap travel without changing the period.
     #[serde(default)] pub wrap_left: bool,
     #[serde(default = "radius_default")]
@@ -433,6 +437,15 @@ impl Scene {
         Ok(scene)
     }
     pub fn has_commands(&self) -> bool { self.text_sources.values().any(TextSource::is_command) }
+    pub fn day_phase(&self, value: Option<&str>) -> f32 {
+        let Some(name) = &self.day_clock else { return 0.0; };
+        let Some(TextSource::Command { default, .. }) = self.text_sources.get(name) else { return 0.0; };
+        let parse = |s: &str| s.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0 && *v < 1.0);
+        if let Some(value) = value {
+            if let Some(phase) = parse(value) { return phase; }
+        }
+        parse(default).expect("validated day clock fallback")
+    }
     pub fn audio_responses(&self) -> Vec<Response> {
         let mut responses: Vec<_> = self.layers.iter().flat_map(|l| &l.shapes)
             .filter_map(|s| s.audio.as_ref().map(ShapeAudio::response))
@@ -493,12 +506,24 @@ impl Scene {
                 }
             }
         }
+        if let Some(name) = &self.day_clock {
+            match self.text_sources.get(name) {
+                Some(TextSource::Command { default, .. }) => {
+                    let phase = default.trim().parse::<f32>().context("day_clock default must be a number")?;
+                    if !phase.is_finite() || !(0.0..1.0).contains(&phase) { bail!("day_clock default must be in [0,1)"); }
+                }
+                _ => bail!("day_clock must reference a command text source"),
+            }
+        }
         for layer in &self.layers {
             unit(layer.opacity, "layer.opacity")?;
             parse_color(&layer.background)?;
             validate_effects(&layer.effects, base)?;
             for shape in &layer.shapes {
                 parse_color(&shape.color)?;
+                if shape.day_orbit && (self.day_clock.is_none() || !matches!(shape.motion, Motion::Orbit)) {
+                    bail!("day_orbit requires motion=orbit and a scene day_clock");
+                }
                 if let Some(gradient) = &shape.gradient {
                     if !matches!(shape.kind, ShapeKind::Circle | ShapeKind::Rectangle | ShapeKind::Triangle | ShapeKind::Polygon) { bail!("Gradient requires circle, rectangle, triangle or polygon"); }
                     if shape.audio.as_ref().is_some_and(|a| a.color.is_some()) { bail!("Gradient does not support audio color modulation"); }
@@ -625,6 +650,9 @@ impl Scene {
         self.instances_with_audio(t,width,height,pixel_scale,&audio::Frame::default())
     }
     pub fn instances_with_audio(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame) -> Vec<LayerInstances> {
+        self.instances_with_day(t, width, height, pixel_scale, audio, self.day_phase(None))
+    }
+    pub fn instances_with_day(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame, day_phase: f32) -> Vec<LayerInstances> {
         assert!(width > 0.0 && height > 0.0 && pixel_scale > 0.0);
         let aspect = width / height;
         let relative_scale = self.size_reference_aspect.map_or(1.0, |reference| (aspect / reference).sqrt());
@@ -706,14 +734,15 @@ impl Scene {
                         let rate = cyclic_rate(1.0 / shape.period, self.loop_seconds);
                         let motion_cycles = rate * t + (rate * audio_motion_time).rem_euclid(1.);
                         let a = TAU * motion_cycles + phase;
+                        let orbit_angle = if shape.day_orbit { TAU * f64::from(day_phase) + phase } else { a };
                         let mut motion_angle = 0.0;
                         let mut motion_alpha = 1.0;
                         let progress = (motion_cycles + phase / TAU).rem_euclid(1.0) as f32;
                         match shape.motion {
                             Motion::Static => {}
                             Motion::Orbit => {
-                                x += shape.radius[0] * a.cos() as f32;
-                                y += shape.radius[1] * a.sin() as f32;
+                                x += shape.radius[0] * orbit_angle.cos() as f32;
+                                y += shape.radius[1] * orbit_angle.sin() as f32;
                             }
                             Motion::Drift => {
                                 x += shape.radius[0]
@@ -1244,6 +1273,43 @@ size_unit = "px"
         assert_eq!(source.frame(1.0, Some(10.), false), 1);
         assert_eq!(source.frame(0.5, Some(10.), true), 0);
         assert_eq!(source.frame(10.5, Some(10.), false), 2);
+    }
+    #[test]
+    fn command_day_clock_drives_opposite_orbits() {
+        let s: Scene = toml::from_str(r#"
+day_clock = "clock"
+loop_seconds = 120.0
+[text_sources.clock]
+kind = "command"
+command = ["printf", "0.5"]
+interval = 1.0
+timeout = 1.0
+default = "0.25"
+[[layers]]
+name = "orbit"
+[[layers.shapes]]
+kind = "circle"
+motion = "orbit"
+day_orbit = true
+radius = [0.4, 0.3]
+phase = 0.0
+[[layers.shapes]]
+kind = "circle"
+motion = "orbit"
+day_orbit = true
+radius = [0.4, 0.3]
+phase = 0.5
+"#).unwrap();
+        s.validate(Path::new(".")).unwrap();
+        assert_eq!(s.day_phase(Some("0.5")), 0.5);
+        assert_eq!(s.day_phase(Some("NaN")), 0.25);
+        assert_eq!(s.day_phase(None), 0.25);
+        let a = s.instances_with_day(0.0, 1000.0, 1000.0, 1.0, &audio::Frame::default(), 0.25);
+        let b = s.instances_with_day(50.0, 1000.0, 1000.0, 1.0, &audio::Frame::default(), 0.25);
+        for i in 0..2 {
+            assert_eq!(a[0].over[i].center_size, b[0].over[i].center_size);
+        }
+        assert!((a[0].over[0].center_size[1] + a[0].over[1].center_size[1] - 1.0).abs() < 0.0001);
     }
     #[test]
     fn scene_repeats() {
