@@ -193,17 +193,7 @@
 <g fill="#6d6a58"><ellipse cx="-35" cy="1" rx="9" ry="5"/><ellipse cx="-23" cy="9" rx="9" ry="5"/><ellipse cx="-6" cy="12" rx="10" ry="5"/><ellipse cx="13" cy="11" rx="9" ry="5"/><ellipse cx="30" cy="5" rx="9" ry="5"/></g>
 <path d="M-24 1 19 -12 M-19 -12 24 1" stroke="#65442f" stroke-width="9" stroke-linecap="round"/>
 </g><g id="trees">
-<g id="rim-trees">
-<use xlink:href="#bare-pine-0" color="#2f312b" transform="translate(376.49 249.08) rotate(-20) scale(1.122)"/>
-<use xlink:href="#bare-pine-1" color="#2f312b" transform="translate(499.13 238.75) rotate(13) scale(1.343)"/>
-<use xlink:href="#bare-pine-2" color="#2f312b" transform="translate(648.80 365.73) rotate(67) scale(1.224)"/>
-<use xlink:href="#bare-pine-0" color="#2f312b" transform="translate(662.24 499.17) rotate(103) scale(0.969)"/>
-<use xlink:href="#bare-pine-1" color="#2f312b" transform="translate(390.16 658.17) rotate(196) scale(0.901)"/>
-<use xlink:href="#bare-pine-2" color="#2f312b" transform="translate(279.78 583.39) rotate(232) scale(1.275)"/>
-<use xlink:href="#bare-pine-0" color="#2f312b" transform="translate(235.00 450.00) rotate(270) scale(1.071)"/>
-<use xlink:href="#bare-pine-1" color="#2f312b" transform="translate(251.60 362.12) rotate(294) scale(1.224)"/>
-<use xlink:href="#bare-pine-2" color="#2f312b" transform="translate(615.93 586.51) rotate(139) scale(0.833)"/>
-<use xlink:href="#bare-pine-0" color="#35372f" transform="translate(457.33 240.13) rotate(2) scale(0.814)"/><use xlink:href="#bare-pine-1" color="#35372f" transform="translate(567.43 275.91) rotate(34) scale(0.775)"/><use xlink:href="#bare-pine-2" color="#35372f" transform="translate(656.80 413.53) rotate(80) scale(0.967)"/><use xlink:href="#bare-pine-0" color="#35372f" transform="translate(633.67 551.80) rotate(119) scale(0.731)"/><use xlink:href="#bare-pine-1" color="#35372f" transform="translate(598.49 598.49) rotate(135) scale(0.984)"/><use xlink:href="#bare-pine-2" color="#35372f" transform="translate(354.66 637.11) rotate(207) scale(0.658)"/><use xlink:href="#bare-pine-0" color="#35372f" transform="translate(252.67 521.82) rotate(250) scale(0.682)"/><use xlink:href="#bare-pine-1" color="#35372f" transform="translate(266.32 348.19) rotate(299) scale(0.899)"/><use xlink:href="#bare-pine-2" color="#35372f" transform="translate(354.67 262.89) rotate(333) scale(1.025)"/><use xlink:href="#bare-pine-0" color="#35372f" transform="translate(395.65 247.15) rotate(345) scale(0.898)"/></g><g id="surface-trees">
+<g id="surface-trees">
 <use xlink:href="#bare-pine-0" color="#3a3c33" transform="translate(409.26 332.28) rotate(-18) scale(0.810)"/>
 <use xlink:href="#bare-pine-1" color="#434439" transform="translate(479.58 368.23) rotate(18) scale(0.864)"/>
 <use xlink:href="#bare-pine-2" color="#2f312b" transform="translate(537.77 418.41) rotate(65) scale(0.774)"/>

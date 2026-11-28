@@ -80,3 +80,16 @@ rotation = -90
 spin = 0.001666666666666667
 preserve_color = true
 raster_size = 1536
+
+[[layers]]
+name = "rotating world foreground"
+effects = [{kind = "custom", shader = "assets/outer_wilds_ambient.wgsl", intensity = 1.0, offset = [1.0,1.0], spacing = 1.05, rotation = -90, period = 600.0}]
+[[layers.shapes]]
+kind = "svg"
+path = "assets/outer_wilds_foreground.svg"
+center = [1.0,1.0]
+size = [1.05,1.05]
+rotation = -90
+spin = 0.001666666666666667
+preserve_color = true
+raster_size = 1536
