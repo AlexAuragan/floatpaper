@@ -257,8 +257,8 @@ size = [0.45, 0.45]
 [layers.shapes.gradient]
 kind = "radial"
 stops = [
-    { position = 0.0, color = "#DCE5C40D" },
-    { position = 0.4, color = "#DCE5C407" },
+    { position = 0.0, color = "#DCE5C405" },
+    { position = 0.4, color = "#DCE5C402" },
     { position = 1.0, color = "#DCE5C400" },
 ]
 
@@ -332,7 +332,7 @@ phase = 0.6666666666666666
 font_size = 48.0
 line_height = 1.0
 size = [0.185, 0.185]
-color = "#DCE5C4"
+color = "#9EA990"
 text = '''
       ░░░░░
     ░▒▒▒▒▒▒▒░
@@ -408,7 +408,7 @@ name = "Sailboat fills"
 effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
     # Minimum nighttime brightness in linear RGB; 0 = black.
-    { kind = "custom", shader = "assets/day_tint.wgsl", intensity = 0.025 },
+    { kind = "custom", shader = "assets/day_tint.wgsl", intensity = 0.003 },
 ]
 
 # Native geometric fills. Slightly inset from the ASCII outlines so

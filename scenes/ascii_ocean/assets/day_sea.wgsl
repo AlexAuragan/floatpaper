@@ -77,9 +77,9 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     // Opaque water hides the celestial object below the horizon.
     let day=daylight();
     let warm=golden_hour();
-    let water=mix(vec3(0.0027,0.0056,0.0087),vec3(0.045,0.24,0.37),day);
+    let water=mix(vec3(0.0004,0.0010,0.0018),vec3(0.045,0.24,0.37),day);
     let water_bg=mix(water,vec3(0.20,0.115,0.075),warm*0.48);
-    let day_ink=mix(ink,mix(vec3(0.018,0.085,0.145),vec3(0.025,0.145,0.225),crest),day);
+    let day_ink=mix(ink*0.13,mix(vec3(0.018,0.085,0.145),vec3(0.025,0.145,0.225),crest),day);
     let warm_ink=mix(day_ink,vec3(0.65,0.35,0.14),warm*crest*0.45);
     return vec4(mix(water_bg,warm_ink,alpha),1.0);
 }

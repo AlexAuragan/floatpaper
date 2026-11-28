@@ -8,5 +8,5 @@ fn golden_hour() -> f32 {
     return 1.0-smoothstep(0.02,0.34,abs(sin(a)));
 }
 fn effect(uv: vec2<f32>) -> vec4<f32> {
-    return sample_source(uv)*(1.0-daylight());
+    return sample_source(uv)*(0.55*(1.0-daylight()));
 }
