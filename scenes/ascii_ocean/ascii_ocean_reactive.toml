@@ -410,75 +410,36 @@ effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
 ]
 
-# Sail cloth — muted warm ivory.
+# Native geometric fills. Slightly inset from the ASCII outlines so
+# antialiasing and font metrics do not push color outside the boat.
+# Horizontal anchor offsets are calibrated for the portrait preview.
+# Triangle geometry has its apex at -1 and base at +0.5 in local Y.
+
+# Sail cloth — warm ivory.
 [[layers.shapes]]
-kind = "text"
+kind = "triangle"
 anchor = "ship"
-anchor_offset = [0.0, -0.134]
-size = [0.35, 0.39]
-font_size = 48.0
-line_height = 1.0
+anchor_offset = [-0.023, -0.151]
+size = [0.270, 0.218]
 color = "#D8C9A3"
-text = '''
-                                 
-                                 
-                                 
-             ███                 
-            █████                
-           ███████               
-          █████████              
-         ███████████             
-        █████████████            
-       ███████████████           
-      █████████████████          
-     ███████████████████         
-    █████████████████████        
-   ███████████████████████       
-  █████████████████████████      
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 '''
 
-# Wooden hull — warm chestnut.
+# Wooden hull — upper section, inset from the sloping sides.
 [[layers.shapes]]
-kind = "text"
+kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.0, -0.134]
-size = [0.35, 0.39]
-font_size = 48.0
-line_height = 1.0
+anchor_offset = [0.0, -0.032]
+size = [0.307, 0.036]
 color = "#98603D"
-text = '''
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-█████████████████████████████████
-█████████████████████████████████
- ███████████████████████████████ 
-  █████████████████████████████  
-   ███████████████████████████   
-    █████████████████████████    
-     ███████████████████████     '''
 
-# Sail rigging and flag.
+# Lower hull, narrower to follow the taper; waterline effect clips it.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [0.0, 0.001]
+size = [0.281, 0.034]
+color = "#98603D"
+
+# Sail rigging and mast.
 [[layers.shapes]]
 kind = "text"
 anchor = "ship"
@@ -488,9 +449,9 @@ font_size = 48.0
 line_height = 1.0
 color = "#745738"
 text = '''
-              |'--.              
-              |   /              
-              |--'               
+              |                  
+              |                  
+              |                  
              /|\                 
             / | \                
            /  |  \               
@@ -504,6 +465,40 @@ text = '''
    /          |          \       
   /___________|___________\      
               |                  
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 '''
+
+# Red pennant, independent of the mast.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
+font_size = 48.0
+line_height = 1.0
+color = "#D94841"
+text = '''
+               '--.              
+                  /              
+               --'               
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
+                                 
                                  
                                  
                                  
@@ -561,21 +556,13 @@ color = "#D4DFCA"
 # These objects belong to the boat layer above so the same buoyancy effect
 # keeps them attached to the deck. All reactivity is native shape opacity.
 
-# Stereo casing fill.
-# Preserve the 33-column canvas for alignment with the boat.
+# Native inset rectangle for the stereo casing.
 [[layers.shapes]]
-kind = "text"
+kind = "rectangle"
 anchor = "ship"
-anchor_offset = [0.0, -0.042]
-attachment = "bottom_center"
-size = [0.35, 0.051]
-font_size = 48.0
-line_height = 1.0
+anchor_offset = [-0.137, -0.063]
+size = [0.058, 0.027]
 color = "#325B60"
-text = '''
-  █████                          
- ███████                         
- ███████                         '''
 
 # Compact stereo occupying only the left third of the deck.
 # Preserve the 33-column canvas for alignment with the boat.
