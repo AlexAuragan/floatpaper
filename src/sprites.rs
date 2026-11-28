@@ -234,7 +234,7 @@ mod tests {
     use super::*;
     #[test]
     fn png_raster_preserves_straight_alpha() {
-        let shape: Shape = toml::from_str("kind = \"png\"\npath = \"assets/gradient_test.png\"").unwrap();
+        let shape: Shape = toml::from_str("kind = \"png\"\npath = \"png_gradients/assets/gradient_test.png\"").unwrap();
         let mut raster = rasterize(&shape, &Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut None).unwrap();
         assert_eq!((raster.width, raster.height), (64, 64));
         assert!(raster.rgba.chunks_exact(4).any(|p| p[3] == 0));
@@ -244,7 +244,7 @@ mod tests {
     }
     #[test]
     fn svg_raster_and_linear_premultiplication() {
-        let shape: Shape = toml::from_str("kind = \"svg\"\npath = \"assets/ship.svg\"\nraster_size = 128").unwrap();
+        let shape: Shape = toml::from_str("kind = \"svg\"\npath = \"spaceship/assets/ship.svg\"\nraster_size = 128").unwrap();
         let mut raster = rasterize(&shape, &Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut None).unwrap();
         assert_eq!(raster.width.max(raster.height), 128);
         assert!(raster.rgba.chunks_exact(4).any(|p| p[3] == 0));

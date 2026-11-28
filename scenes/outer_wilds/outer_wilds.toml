@@ -4,12 +4,12 @@ fps = 30
 loop_seconds = 600.0
 seed = 2407
 background = "#030710"
-effects = [{kind = "custom", shader = "../shaders/custom_vignette.wgsl", intensity = 0.18}]
+effects = [{kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.18}]
 
 [[layers]]
 name = "deep space"
 background = "#030710"
-effects = [{kind = "custom", static = true, shader = "../shaders/outer_wilds_sky.wgsl", intensity = 0.70}]
+effects = [{kind = "custom", static = true, shader = "assets/outer_wilds_sky.wgsl", intensity = 0.70}]
 
 [[layers]]
 name = "distant stars"
@@ -70,7 +70,7 @@ stops = [{position = 0.0,color = "#182c4980"},{position = 0.6,color = "#13234144
 
 [[layers]]
 name = "rotating world and campfire"
-effects = [{kind = "custom", shader = "../shaders/outer_wilds_campfire.wgsl", intensity = 0.9, offset = [1.0,1.0], spacing = 1.05, rotation = -90, period = 600.0}]
+effects = [{kind = "custom", shader = "../../materials/grass.wgsl", intensity = 0.82, offset = [1.0,1.0], spacing = 12.0, rotation = -90, period = 600.0, color = "#344847"}, {kind = "custom", shader = "assets/outer_wilds_campfire.wgsl", intensity = 0.9, offset = [1.0,1.0], spacing = 1.05, rotation = -90, period = 600.0}]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/outer_wilds_planet.svg"

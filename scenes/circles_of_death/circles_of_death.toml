@@ -4,17 +4,17 @@ loop_seconds = 120.0
 seed = 671
 background = "#14090d"
 effects = [
-    { kind = "custom", shader = "../shaders/snow_1.wgsl", intensity = 0.65, spacing = 48, rotation = -18, color = "#999093", period = 24.0 },
-    { kind = "custom", shader = "../shaders/custom_vignette.wgsl", intensity = 0.32 },
-    { kind = "custom", shader = "../shaders/crt.wgsl", intensity = 0.4, spacing = 6}
+    { kind = "custom", shader = "../../assets/shaders/snow_1.wgsl", intensity = 0.65, spacing = 48, rotation = -18, color = "#999093", period = 24.0 },
+    { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.32 },
+    { kind = "custom", shader = "../../assets/shaders/crt.wgsl", intensity = 0.4, spacing = 6}
 ]
 
 [[layers]]
 name = "crimson atmosphere"
 background = "#14090d"
 effects = [
-    { kind = "custom", shader = "../shaders/battle_sky.wgsl", period = 120.0 },
-    { kind = "custom", shader = "../shaders/fog_1.wgsl", intensity = 0.4, spacing = 200, period = 60}
+    { kind = "custom", shader = "assets/battle_sky.wgsl", period = 120.0 },
+    { kind = "custom", shader = "../../assets/shaders/fog_1.wgsl", intensity = 0.4, spacing = 200, period = 60}
 ]
 [[layers]]
 name = "eclipsed sun"
@@ -35,7 +35,7 @@ opacity = 0.32
 
 [[layers]]
 name = "distant weapons"
-effects = [{ kind = "custom", static = true, shader = "../shaders/material_ground.wgsl", intensity = 0.005, spacing = 85, rotation = -12, color = "#68505a" }]
+effects = [{ kind = "custom", static = true, shader = "../../materials/ground.wgsl", intensity = 0.005, spacing = 85, rotation = -12, color = "#68505a" }]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/battle_field_distant.svg"
@@ -47,7 +47,7 @@ raster_size = 2048
 
 [[layers]]
 name = "middle weapons"
-effects = [{ kind = "custom", static = true, shader = "../shaders/material_ground.wgsl", intensity = 0.05, spacing = 105, rotation = -12, color = "#68505a" }]
+effects = [{ kind = "custom", static = true, shader = "../../materials/ground.wgsl", intensity = 0.05, spacing = 105, rotation = -12, color = "#68505a" }]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/battle_field_middle.svg"
@@ -59,7 +59,7 @@ raster_size = 2048
 
 [[layers]]
 name = "foreground weapons"
-effects = [{ kind = "custom", static = true, shader = "../shaders/material_ground.wgsl", intensity = 0.15, spacing = 135, rotation = -12, color = "#68505a" }]
+effects = [{ kind = "custom", static = true, shader = "../../materials/ground.wgsl", intensity = 0.15, spacing = 135, rotation = -12, color = "#68505a" }]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/battle_field_foreground.svg"

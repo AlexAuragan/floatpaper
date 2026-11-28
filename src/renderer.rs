@@ -14,7 +14,7 @@ fn internal_bytes(format: wgpu::TextureFormat) -> u64 {
         _ => unreachable!("unsupported intermediate format"),
     }
 }
-const COMMON: &str = include_str!("../shaders/common.wgsl");
+const COMMON: &str = include_str!("../assets/shaders/common.wgsl");
 const MAX_PASSES: usize = 2200; // 64 layers * (16 double-pass effects + composite) + global + present
 const BLEND: wgpu::BlendState = wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING;
 const CUTOUT_BLEND: wgpu::BlendState = wgpu::BlendState {
@@ -628,7 +628,7 @@ impl SpriteGeometry {
         });
         let shader = d.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("sprite geometry"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("../shaders/sprite.wgsl"))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("../assets/shaders/sprite.wgsl"))),
         });
         let buffers = [wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<Instance>() as u64,
@@ -839,7 +839,7 @@ impl Renderer {
             let geo_shader = d.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("geometry"),
                 source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!(
-                    "../shaders/geometry.wgsl"
+                    "../assets/shaders/geometry.wgsl"
                 ))),
             });
             let geometry = pipeline(
@@ -873,7 +873,7 @@ impl Renderer {
                 d,
                 &layout,
                 "composite",
-                include_str!("../shaders/composite.wgsl"),
+                include_str!("../assets/shaders/composite.wgsl"),
                 internal_format,
                 Some(BLEND),
             );
@@ -881,7 +881,7 @@ impl Renderer {
                 d,
                 &layout,
                 "present",
-                include_str!("../shaders/present.wgsl"),
+                include_str!("../assets/shaders/present.wgsl"),
                 output_format,
                 None,
             );
@@ -1480,7 +1480,7 @@ fn fused_effect_label(kind: EffectKind) -> &'static str {
 
 fn fused_effect_body(body: &str, format: wgpu::TextureFormat) -> String {
     let effect = body.replacen("fn effect(", "fn final_effect(", 1);
-    let (present_helper, _) = include_str!("../shaders/present.wgsl")
+    let (present_helper, _) = include_str!("../assets/shaders/present.wgsl")
         .split_once("fn effect(")
         .expect("built-in presentation shader must define effect");
     // Bake the format choice into the shader instead of overloading strength:
@@ -1534,26 +1534,26 @@ fn compile_effects(
                 EffectKind::Noise => vec![(
                     "noise",
                     Cow::Borrowed(if std::env::var_os("FLOATPAPER_LEGACY_NOISE").is_some() {
-                        include_str!("../shaders/noise.wgsl")
+                        include_str!("../assets/shaders/noise.wgsl")
                     } else {
-                        include_str!("../shaders/noise_fast.wgsl")
+                        include_str!("../assets/shaders/noise_fast.wgsl")
                     }),
                 )],
                 EffectKind::Crt => {
-                    vec![("crt", Cow::Borrowed(include_str!("../shaders/crt.wgsl")))]
+                    vec![("crt", Cow::Borrowed(include_str!("../assets/shaders/crt.wgsl")))]
                 }
                 EffectKind::Glitch => vec![(
                     "glitch",
                     Cow::Owned(format!("const GLITCH_CONTINUOUS: bool = {};\n{}", e.continuous, match e.glitch_style {
-                        scene::GlitchStyle::Legacy => include_str!("../shaders/glitch.wgsl"),
-                        scene::GlitchStyle::Fine => include_str!("../shaders/glitch_fine.wgsl"),
+                        scene::GlitchStyle::Legacy => include_str!("../assets/shaders/glitch.wgsl"),
+                        scene::GlitchStyle::Fine => include_str!("../assets/shaders/glitch_fine.wgsl"),
                     })),
                 )],
                 EffectKind::Blur => {
-                    vec![("blur", Cow::Borrowed(include_str!("../shaders/blur.wgsl")))]
+                    vec![("blur", Cow::Borrowed(include_str!("../assets/shaders/blur.wgsl")))]
                 }
                 EffectKind::Grid => {
-                    vec![("grid", Cow::Borrowed(include_str!("../shaders/grid.wgsl")))]
+                    vec![("grid", Cow::Borrowed(include_str!("../assets/shaders/grid.wgsl")))]
                 }
                 EffectKind::Custom => {
                     let p = base.join(e.shader.as_ref().context("Custom effect missing shader")?);
@@ -1802,7 +1802,7 @@ static = true
 
     #[test]
     fn fused_shader_preserves_effect_and_selects_output_conversion() {
-        let crt = include_str!("../shaders/crt.wgsl");
+        let crt = include_str!("../assets/shaders/crt.wgsl");
         let srgb = fused_effect_body(crt, wgpu::TextureFormat::Bgra8UnormSrgb);
         assert!(srgb.contains("fn final_effect("));
         assert!(srgb.contains("return vec4<f32>(c.rgb, 1.0);"));
@@ -1813,7 +1813,7 @@ static = true
 
     #[test]
     fn layer_fusion_scales_premultiplied_rgba_without_changing_strength() {
-        let glitch = include_str!("../shaders/glitch.wgsl");
+        let glitch = include_str!("../assets/shaders/glitch.wgsl");
         for opacity in [0.0_f32, 0.375, 1.0] {
             let body = composite_effect_body(glitch, opacity);
             assert!(body.contains("fn layer_effect("));
