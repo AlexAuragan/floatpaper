@@ -3,7 +3,7 @@ fps = 30
 loop_seconds = 48.0
 seed = 302
 background = "#10131d"
-effects = [{ kind = "custom", shader = "../../assets/shaders/fog_1.wgsl", intensity = 0.35, spacing = 260, period = 16, rotation = -18, color = "#6f829f" }]
+effects = [{ kind = "fog", intensity = 0.35, spacing = 260, period = 16, rotation = -18, color = "#6f829f" }]
 
 [[layers]]
 name = "contrast target"

@@ -8,7 +8,7 @@ background = "#07080b"
 effects = [
   { kind = "crt", intensity = 0.22 },
   { kind = "noise", intensity = 0.024, period = 16.0 },
-  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.60 },
+  { kind = "vignette", intensity = 0.60 },
 ]
 
 [[layers]]
