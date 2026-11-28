@@ -106,14 +106,7 @@ impl Drop for Running {
 fn execute(command: &[String], base: &Path, timeout: Duration, cancelled: impl Fn() -> bool) -> Result<String> {
     if cancelled() { bail!("cancelled"); }
     let start = Instant::now();
-    // Explicit self invocation avoids relying on PATH or a particular build directory.
-    // The declared command is still subject to the normal scene trust checks.
-    let executable = if command[0] == "@floatpaper" {
-        std::env::current_exe().context("Resolve Floatpaper executable")?
-    } else {
-        std::path::PathBuf::from(&command[0])
-    };
-    let mut child = Running(Command::new(executable).args(&command[1..]).current_dir(base)
+    let mut child = Running(Command::new(&command[0]).args(&command[1..]).current_dir(base)
         .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null())
         .process_group(0).spawn().context("Spawn command")?);
     let mut stdout = child.0.stdout.take().context("Missing command stdout")?;

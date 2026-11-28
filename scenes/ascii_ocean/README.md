@@ -26,33 +26,29 @@ The reactive variant adds a native ASCII stereo and three drifting Unicode music
 
 ### Local day cycle (reactive variant)
 
-The reactive scene invokes the native Rust `solar-clock` command through the
-trusted command mechanism. It uses the offline `sunrise` crate. Set latitude
-and longitude in `assets/day_clock.toml`, separate from the scene TOML.
-No Python or network is required. The normal 120-second animation loop is
-independent of the solar clock. Sunrise and sunset use actual astronomical
-event times; the artistic orbit maps them to canonical 08:00 and 20:00 phases
-and interpolates independently across day and night. The moon remains exactly
-opposite the sun (not an astronomical lunar position).
+The reactive scene invokes an independent Rust clock through the ordinary trusted
+command mechanism. Location and test settings live in
+`assets/day_clock/config.toml`, owned by the helper. The helper prints one
+integer in 0..359 degrees: 0 sunrise, 90 daytime apex, 180 sunset, 270 nighttime
+apex. Actual sunrise/sunset are calculated offline; the moon remains opposite
+the sun. No Python, network, or astronomical dependency in Floatpaper itself.
 
 ```sh
+cargo build --release --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml
 cargo build --release
-./target/release/floatpaper solar-clock scenes/ascii_ocean/assets/day_clock.toml
 ./target/release/floatpaper trust scenes/ascii_ocean/ascii_ocean_reactive.toml
 ./target/release/floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
 ```
 
-Re-trust the scene because its command declaration changed. To test a full
-artistic day in two minutes starting at sunrise:
+Test the helper by running `sh scenes/ascii_ocean/assets/day_clock/run.sh`.
+For accelerated playback:
 
 ```sh
 FLOATPAPER_DAY_TEST_SECONDS=120 FLOATPAPER_DAY_TEST_EPOCH=$(date +%s) \
   ./target/release/floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
 ```
 
-The same test settings can be set in the standalone clock TOML.
-Clock updates are sampled every 250 ms. No clock runs during untrusted playback
-or export; the configured 14:00 fallback is used. Locations without alternating
-sunrise and sunset (polar day/night) currently report an error and use that
-fallback rather than inventing event times. Golden-hour colors remain artistic,
-not separately calculated twilight events.
+The helper is polled every 250 ms, not rebuilt at runtime. Its configuration
+can also set test speed and start angle. Untrusted or failed commands use the
+scene fallback (90 degrees). Polar day/night without alternating events is
+not supported; golden-hour colors remain artistic.

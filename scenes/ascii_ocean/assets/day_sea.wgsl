@@ -1,10 +1,10 @@
 // Palette values are linear RGB. Day phase comes from the trusted clock.
 fn daylight() -> f32 {
-    let a=(params.day_phase-8.0/24.0)*6.283185307;
+    let a=params.day_phase*6.283185307;
     return smoothstep(-0.12,0.32,sin(a));
 }
 fn golden_hour() -> f32 {
-    let a=(params.day_phase-8.0/24.0)*6.283185307;
+    let a=params.day_phase*6.283185307;
     return 1.0-smoothstep(0.02,0.34,abs(sin(a)));
 }
 // Procedural sea only. All scene objects are native TOML shapes.
@@ -57,7 +57,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     if (trough>0.55) { ch=select(0u,1u,n>0.55); }
     let intensity=(0.32+0.68*crest)*(0.52+0.48*depth);
     var ink=params.color.rgb*mix(0.18,1.0,crest)*intensity;
-    let a=(params.day_phase-8.0/24.0)*6.283185307;
+    let a=params.day_phase*6.283185307;
     let sun_x=-0.43*cos(a)*aspect;
     let moon_x=select(-sun_x,sun_x,sin(a)>=0.0);
     let refl=abs(p.x-moon_x-0.026*sin(z*3.0+t*4.0));

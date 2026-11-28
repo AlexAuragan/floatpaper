@@ -5,8 +5,8 @@ use serde::Deserialize;
 use std::{fs, path::Path, time::{SystemTime, UNIX_EPOCH}};
 use sunrise::{Coordinates, SolarDay, SolarEvent};
 
-const RISE: f64 = 8.0 / 24.0;
-const SET: f64 = 20.0 / 24.0;
+const RISE: f64 = 0.0;
+const SET: f64 = 0.5;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -18,9 +18,9 @@ struct Config {
     #[serde(default)]
     test_epoch_seconds: f64,
     #[serde(default = "default_start")]
-    test_start_hour: f64,
+    test_start_degrees: f64,
 }
-fn default_start() -> f64 { 8.0 }
+fn default_start() -> f64 { 0.0 }
 
 fn interpolate_phase(now: f64, before: (f64, bool), after: (f64, bool)) -> Result<f64> {
     if before.1 == after.1 || !(before.0 <= now && now < after.0) {
@@ -53,7 +53,7 @@ fn astronomical_phase(coords: Coordinates, now: f64) -> Result<f64> {
     interpolate_phase(now, before, after)
 }
 
-pub fn run(path: &Path) -> Result<()> {
+fn run(path: &Path) -> Result<()> {
     let c: Config = toml::from_str(&fs::read_to_string(path).with_context(|| format!("Read solar clock config {}", path.display()))?)
         .context("Parse solar clock config")?;
     let coords = Coordinates::new(c.latitude, c.longitude).context("Invalid solar coordinates")?;
@@ -68,19 +68,24 @@ pub fn run(path: &Path) -> Result<()> {
     };
     let cycle = override_number("FLOATPAPER_DAY_TEST_SECONDS", c.test_day_seconds)?;
     let epoch = override_number("FLOATPAPER_DAY_TEST_EPOCH", c.test_epoch_seconds)?;
-    let start = override_number("FLOATPAPER_DAY_START_HOUR", c.test_start_hour)?;
-    if !cycle.is_finite() || cycle < 0.0 || !epoch.is_finite() || !(0.0..24.0).contains(&start) {
+    let start = override_number("FLOATPAPER_DAY_START_DEGREES", c.test_start_degrees)?;
+    if !cycle.is_finite() || cycle < 0.0 || !epoch.is_finite() || !(0.0..360.0).contains(&start) {
         bail!("Invalid accelerated clock settings");
     }
     let phase = if cycle > 0.0 {
-        ((now - epoch) / cycle + start / 24.0).rem_euclid(1.0)
+        ((now - epoch) / cycle + start / 360.0).rem_euclid(1.0)
     } else {
         astronomical_phase(coords, now)?
     };
     if !phase.is_finite() { bail!("Non-finite solar phase"); }
-    // The renderer parses f32; keep a value near 1 from rounding outside [0,1).
-    println!("{}", (phase as f32).rem_euclid(1.0));
+    // Integer angle on stdout, with no other output.
+    println!("{}", (phase * 360.0).round() as u16 % 360);
     Ok(())
+}
+
+fn main() -> Result<()> {
+    let path = std::env::args_os().nth(1).context("Usage: day_clock <config.toml>")?;
+    run(Path::new(&path))
 }
 
 #[cfg(test)]
@@ -90,9 +95,9 @@ mod tests {
     #[test]
     fn unequal_day_and_night_map_to_opposite_half_orbits() {
         assert!((interpolate_phase(100.0, (100.0,true), (140.0,false)).unwrap()-RISE).abs()<1e-9);
-        assert!((interpolate_phase(120.0, (100.0,true), (140.0,false)).unwrap()-14.0/24.0).abs()<1e-9);
+        assert!((interpolate_phase(120.0, (100.0,true), (140.0,false)).unwrap()-0.25).abs()<1e-9);
         assert!((interpolate_phase(140.0, (140.0,false), (200.0,true)).unwrap()-SET).abs()<1e-9);
-        assert!((interpolate_phase(170.0, (140.0,false), (200.0,true)).unwrap()-2.0/24.0).abs()<1e-9);
+        assert!((interpolate_phase(170.0, (140.0,false), (200.0,true)).unwrap()-0.75).abs()<1e-9);
         assert!(interpolate_phase(150.0, (140.0,false), (200.0,false)).is_err());
     }
 

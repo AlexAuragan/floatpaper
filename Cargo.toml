@@ -28,8 +28,6 @@ notify = "6.1"
 ctrlc = "3.4"
 libc = "0.2"
 rustfft = "6.2"
-chrono = { version = "=0.4.42", default-features = false, features = ["std"] }
-sunrise = "=3.0.0"
 
 [profile.release]
 lto = "thin"

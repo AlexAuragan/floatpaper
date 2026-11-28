@@ -432,7 +432,8 @@ Preview `scenes/png_gradients/png_gradients.toml` for both features.
 ### Command-driven day clock
 
 A scene may set `day_clock = "local_day"` (top-level), referring to a trusted
-command text source whose stdout is a number in [0,1), where 0 is midnight.
+command text source whose stdout is an integer angle in degrees (0..359).
+The engine normalizes this angle to [0,1) for orbit and shader use.
 The source is polled even if no text shape references it. Its numeric default
 is used when unavailable, untrusted, paused or exported. A native shape with
 `motion = "orbit"` and `day_orbit = true` uses this phase plus its configured
@@ -442,11 +443,6 @@ spin, and pulses retain their normal clocks. Custom shaders can read
 trust model applies. Day-clock-dependent custom effects must not be declared
 static.
 
-The reserved command executable `@floatpaper` invokes the running Floatpaper
-binary, independent of PATH. It is subject to the same command trust rules
-as external programs. For example,
-`command = ["@floatpaper", "solar-clock", "assets/day_clock.toml"]` runs
-the offline solar clock using a separate configuration file (relative to
-the scene directory). Its output is a normalized artistic day phase, with
-actual sunrise mapped to 8/24 and sunset to 20/24. The solar clock CLI is also
-usable directly: `floatpaper solar-clock path/to/clock.toml`.
+For the ASCII ocean example, the external helper emits 0 at actual sunrise,
+90 at the daytime apex, 180 at sunset and 270 at the nighttime apex. Its
+astronomical calculations and standalone configuration are not part of the engine.

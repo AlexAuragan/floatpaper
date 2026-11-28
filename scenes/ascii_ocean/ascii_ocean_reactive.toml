@@ -18,16 +18,16 @@ center = [0.333333, 0.64]
 offset_unit = "height"
 
 # Horizon-centered ellipse. The clock maps actual sunrise/sunset to the
-# canonical 08:00/20:00 phases. Moon is exactly half an orbit away.
+# 0/180 degree phases. Moon is exactly half an orbit away.
 [anchors.celestial]
 center = [0.5, 0.43]
 
 [text_sources.local_day]
 kind = "command"
-command = ["@floatpaper", "solar-clock", "assets/day_clock.toml"]
+command = ["sh", "assets/day_clock/run.sh"]
 interval = 0.25
 timeout = 1.0
-default = "0.5833333333" # 14:00 for untrusted preview and export
+default = "90" # top of daytime orbit for untrusted preview and export
 
 [text_sources.sailor]
 kind = "sequence"
@@ -236,7 +236,7 @@ anchor = "celestial"
 motion = "orbit"
 day_orbit = true
 radius = [0.43, 0.32]
-phase = 0.16666666666666666
+phase = 0.5
 size = [0.3, 0.3]
 [layers.shapes.gradient]
 kind = "radial"
@@ -252,7 +252,7 @@ anchor = "celestial"
 motion = "orbit"
 day_orbit = true
 radius = [0.43, 0.32]
-phase = 0.6666666666666666
+phase = 0.0
 size = [0.45, 0.45]
 [layers.shapes.gradient]
 kind = "radial"
@@ -328,7 +328,7 @@ anchor = "celestial"
 motion = "orbit"
 day_orbit = true
 radius = [0.43, 0.32]
-phase = 0.6666666666666666
+phase = 0.0
 font_size = 48.0
 line_height = 1.0
 size = [0.185, 0.185]
@@ -352,7 +352,7 @@ anchor = "celestial"
 motion = "orbit"
 day_orbit = true
 radius = [0.43, 0.32]
-phase = 0.16666666666666666
+phase = 0.5
 font_size = 48.0
 line_height = 1.0
 size = [0.115, 0.115]

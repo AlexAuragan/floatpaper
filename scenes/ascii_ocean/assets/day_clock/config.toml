@@ -7,5 +7,5 @@ longitude = 2.3522
 test_day_seconds = 0.0
 # Absolute Unix epoch shared by all polling subprocesses (0 gives a running cycle).
 test_epoch_seconds = 0.0
-# Artistic clock phase at test epoch: 8 = sunrise, 20 = sunset.
-test_start_hour = 8.0
+# Artistic orbit angle at test epoch: 0 = sunrise, 180 = sunset.
+test_start_degrees = 0.0

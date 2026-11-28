@@ -448,7 +448,7 @@ impl Scene {
     pub fn day_phase(&self, value: Option<&str>) -> f32 {
         let Some(name) = &self.day_clock else { return 0.0; };
         let Some(TextSource::Command { default, .. }) = self.text_sources.get(name) else { return 0.0; };
-        let parse = |s: &str| s.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0 && *v < 1.0);
+        let parse = |s: &str| s.trim().parse::<u16>().ok().filter(|v| *v < 360).map(|v| f32::from(v) / 360.0);
         if let Some(value) = value {
             if let Some(phase) = parse(value) { return phase; }
         }
@@ -517,8 +517,8 @@ impl Scene {
         if let Some(name) = &self.day_clock {
             match self.text_sources.get(name) {
                 Some(TextSource::Command { default, .. }) => {
-                    let phase = default.trim().parse::<f32>().context("day_clock default must be a number")?;
-                    if !phase.is_finite() || !(0.0..1.0).contains(&phase) { bail!("day_clock default must be in [0,1)"); }
+                    let degrees = default.trim().parse::<u16>().context("day_clock default must be integer degrees")?;
+                    if degrees >= 360 { bail!("day_clock default must be in 0..360 degrees"); }
                 }
                 _ => bail!("day_clock must reference a command text source"),
             }
@@ -1342,10 +1342,10 @@ day_clock = "clock"
 loop_seconds = 120.0
 [text_sources.clock]
 kind = "command"
-command = ["printf", "0.5"]
+command = ["printf", "180"]
 interval = 1.0
 timeout = 1.0
-default = "0.25"
+default = "90"
 [[layers]]
 name = "orbit"
 [[layers.shapes]]
@@ -1362,7 +1362,9 @@ radius = [0.4, 0.3]
 phase = 0.5
 "#).unwrap();
         s.validate(Path::new(".")).unwrap();
-        assert_eq!(s.day_phase(Some("0.5")), 0.5);
+        assert_eq!(s.day_phase(Some("180")), 0.5);
+        assert_eq!(s.day_phase(Some("360")), 0.25);
+        assert_eq!(s.day_phase(Some("0")), 0.0);
         assert_eq!(s.day_phase(Some("NaN")), 0.25);
         assert_eq!(s.day_phase(None), 0.25);
         let a = s.instances_with_day(0.0, 1000.0, 1000.0, 1.0, &audio::Frame::default(), 0.25);
