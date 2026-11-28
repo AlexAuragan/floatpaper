@@ -188,14 +188,22 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
+    // A slow breathing glow, expressed entirely with Unicode shading glyphs.
+    // Twelve cycles per scene loop: one pulse every ten seconds.
     let moon=vec2(aspect*0.31,0.17);
+    let moon_glow=0.5+0.5*sin(t*12.0);
+    let moon_ink=ocean_linear(vec3(0.82,0.88,0.81));
     let md=length(p-moon);
     if (md<0.047) {
         ch=select(18u,19u,md<0.036);
-        ink=ocean_linear(vec3(0.70,0.77,0.71));
+        ink=moon_ink*mix(0.74,1.0,moon_glow);
     } else if (md<0.064) {
         ch=16u;
-        ink=ink_sky*0.65;
+        ink=moon_ink*mix(0.19,0.38,moon_glow);
+    } else if (md<0.090) {
+        ch=16u;
+        let fade=1.0-smoothstep(0.064,0.090,md);
+        ink=moon_ink*fade*mix(0.055,0.20,moon_glow);
     }
     // The sea is a perspective field of travelling, interfering wave crests.
     let depth=clamp((p.y-horizon)/(1.0-horizon),0.0,1.0);
@@ -218,7 +226,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let refl=abs(p.x-moon.x-0.026*sin(z*3.0+t*4.0));
         if (refl<0.022+depth*0.10 && crest>0.43) {
             ch=select(5u,7u,crest>0.78);
-            ink=mix(ink,ocean_linear(vec3(0.66,0.78,0.72)),0.36+0.35*crest);
+            ink=mix(ink,ocean_linear(vec3(0.66,0.78,0.72)),(0.36+0.35*crest)*mix(0.78,1.0,moon_glow));
         }
     }
     // The sea stays on the screen character grid; the boat does not.
