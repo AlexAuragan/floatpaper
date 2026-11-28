@@ -449,28 +449,28 @@ font_size = 48.0
 line_height = 1.0
 color = "#745738"
 text = '''
-              |                  
-              |                  
-              |                  
-             /|\                 
-            / | \                
-           /  |  \               
-          /   |   \              
-         /    |    \             
-        /     |     \            
-       /      |      \           
-      /       |       \          
-     /        |        \         
-    /         |         \        
-   /          |          \       
-  /___________|___________\      
-              |                  
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
+              |
+              |
+              |
+             /|\
+            / | \
+           /  |  \
+          /   |   \
+         /    |    \
+        /     |     \
+       /      |      \
+      /       |       \
+     /        |        \
+    /         |         \
+   /          |          \
+  /___________|___________\
+              |
+
+
+
+
+
+
                                  '''
 
 # Red pennant, independent of the mast.
@@ -483,28 +483,28 @@ font_size = 48.0
 line_height = 1.0
 color = "#D94841"
 text = '''
-               '--.              
-                  /              
-               --'               
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
+               '--.
+                  /
+               --'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                                  '''
 
 # Hull outline and portholes.
@@ -517,28 +517,28 @@ font_size = 48.0
 line_height = 1.0
 color = "#F1CB92"
 text = '''
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
-                                 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ______________|__________________
 \                               /
- \   o    o    o    o    o     / 
-  \                           /  
-   \-------------------------/   
-    \                       /    
+ \   o    o    o    o    o     /
+  \                           /
+   \-------------------------/
+    \                       /
      \_____________________/     '''
 
 [[layers.shapes]]
@@ -560,8 +560,8 @@ color = "#D4DFCA"
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
-anchor_offset = [-0.137, -0.063]
-size = [0.058, 0.027]
+anchor_offset = [-0.071, -0.063]
+size = [0.065, 0.036]
 color = "#325B60"
 
 # Compact stereo occupying only the left third of the deck.
