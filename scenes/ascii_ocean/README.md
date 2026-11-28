@@ -9,7 +9,7 @@ The scene is authored in `ascii_ocean.toml`. The moon, stars, seabirds, sailboat
 - `assets/buoyancy.wgsl` transforms and clips the already-rendered boat/sailor layer. It does not draw any glyphs.
 - The two effects share the same swell function. The loop remains 120 seconds.
 
-The native font rasterizer replaces the original custom bitmap font for all objects except waves. The native bird paths use sinusoidal altitude variation rather than the previous per-crossing random waypoints. The sail and hull are transparent between glyphs; this version has no opaque custom-drawn interior mask. Visual calibration of the font-dependent deck alignment and shader compilation requires a Floatpaper preview.
+The engine's default monospace font rasterizer replaces the original custom bitmap font for all objects except waves. The native bird paths use sinusoidal altitude variation rather than the previous per-crossing random waypoints. A native background-colored block-character text silhouette masks the sea inside the sail and hull; update it alongside the outline when changing the geometry. Visual calibration of the font-dependent deck alignment and shader compilation requires a Floatpaper preview.
 
 ```sh
 floatpaper preview scenes/ascii_ocean/ascii_ocean.toml

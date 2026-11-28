@@ -146,11 +146,30 @@ frames = [
                            / \ =''',
 ]
 
-[text_sources.twinkle]
+# Independent twinkle timings, all native text sequences.
+[text_sources.twinkle_1]
 kind = "sequence"
-frame_seconds = 2.0
+frame_seconds = 1.5
 default = "+"
 frames = ["+", "+", "x"]
+
+[text_sources.twinkle_2]
+kind = "sequence"
+frame_seconds = 1.25
+default = "+"
+frames = ["+", "x", "+"]
+
+[text_sources.twinkle_3]
+kind = "sequence"
+frame_seconds = 1.0
+default = "+"
+frames = ["x", "+", "+"]
+
+[text_sources.twinkle_4]
+kind = "sequence"
+frame_seconds = 1.6666667
+default = "+"
+frames = ["+", "x", "+"]
 
 [text_sources.bird]
 kind = "sequence"
@@ -201,9 +220,9 @@ pulse = 0.08
 [layers.shapes.gradient]
 kind = "radial"
 stops = [
-    { position = 0.0, color = "#DCE5C44D" },
-    { position = 0.35, color = "#DCE5C424" },
-    { position = 0.70, color = "#DCE5C40A" },
+    { position = 0.0, color = "#DCE5C40D" },
+    { position = 0.35, color = "#DCE5C407" },
+    { position = 0.70, color = "#DCE5C402" },
     { position = 1.0, color = "#DCE5C400" },
 ]
 
@@ -213,11 +232,10 @@ name = "Stars"
 [[layers.shapes]]
 kind = "text"
 text = "."
-font_family = "monospace"
 font_size = 24.0
 count = 70
 center = [0.5, 0.195]
-spread = [0.98, 0.38]
+spread = [0.49, 0.185]
 size = [0.006, 0.012]
 size_jitter = 0.25
 rotation_jitter = 0.0
@@ -226,43 +244,38 @@ opacity = 0.70
 [[layers.shapes]]
 kind = "text"
 text = "+"
-font_family = "monospace"
 font_size = 24.0
 count = 18
 center = [0.5, 0.195]
-spread = [0.98, 0.38]
+spread = [0.49, 0.185]
 size = [0.009, 0.014]
 rotation_jitter = 0.0
 color = "#7D9FA8"
 opacity = 0.75
 [[layers.shapes]]
 kind = "text"
-text_source = "twinkle"
-font_family = "monospace"
+text_source = "twinkle_1"
 font_size = 24.0
 center = [0.13, 0.12]
 size = [0.010, 0.016]
 color = "#A1C2C6"
 [[layers.shapes]]
 kind = "text"
-text_source = "twinkle"
-font_family = "monospace"
+text_source = "twinkle_2"
 font_size = 24.0
 center = [0.43, 0.085]
 size = [0.010, 0.016]
 color = "#A1C2C6"
 [[layers.shapes]]
 kind = "text"
-text_source = "twinkle"
-font_family = "monospace"
+text_source = "twinkle_3"
 font_size = 24.0
 center = [0.61, 0.24]
 size = [0.010, 0.016]
 color = "#A1C2C6"
 [[layers.shapes]]
 kind = "text"
-text_source = "twinkle"
-font_family = "monospace"
+text_source = "twinkle_4"
 font_size = 24.0
 center = [0.91, 0.11]
 size = [0.010, 0.016]
@@ -274,7 +287,6 @@ name = "Moon"
 [[layers.shapes]]
 kind = "text"
 anchor = "moon"
-font_family = "monospace"
 font_size = 48.0
 line_height = 1.0
 size = [0.185, 0.185]
@@ -308,7 +320,6 @@ name = "Seabirds"
 [[layers.shapes]]
 kind = "text"
 text_source = "bird"
-font_family = "monospace"
 font_size = 32.0
 center = [0.0, 0.19]
 size = [0.030, 0.015]
@@ -319,7 +330,6 @@ period = 20.0
 [[layers.shapes]]
 kind = "text"
 text_source = "bird_companion"
-font_family = "monospace"
 font_size = 32.0
 center = [-0.08, 0.265]
 size = [0.027, 0.014]
@@ -339,12 +349,47 @@ effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
 ]
 
+# Native text silhouette in the background color: hides the sea inside
+# the sail and hull. Edit alongside the boat outline if changing its geometry.
 [[layers.shapes]]
 kind = "text"
 anchor = "ship"
 anchor_offset = [0.0, -0.134]
 size = [0.35, 0.39]
-font_family = "monospace"
+font_size = 48.0
+line_height = 1.0
+color = "#091117"
+text = '''
+
+
+
+             ███
+            █████
+           ███████
+          █████████
+         ███████████
+        █████████████
+       ███████████████
+      █████████████████
+     ███████████████████
+    █████████████████████
+   ███████████████████████
+  █████████████████████████
+
+█████████████████████████████████
+█████████████████████████████████
+ ███████████████████████████████
+  █████████████████████████████
+   ███████████████████████████
+    █████████████████████████
+     ███████████████████████'''
+
+# Visible boat artwork.
+[[layers.shapes]]
+kind = "text"
+anchor = "ship"
+anchor_offset = [0.0, -0.134]
+size = [0.35, 0.39]
 font_size = 48.0
 line_height = 1.0
 color = "#D4DFCA"
@@ -380,7 +425,6 @@ anchor = "ship"
 anchor_offset = [0.0, -0.042]
 attachment = "bottom_center"
 size = [0.35, 0.068]
-font_family = "monospace"
 font_size = 48.0
 line_height = 1.0
 color = "#D4DFCA"
