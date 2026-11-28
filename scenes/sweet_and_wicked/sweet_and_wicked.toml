@@ -247,30 +247,27 @@ motion = "drift"
 radius = [0.008, 0.012]
 period = 24
 
-# Replace these central emblems with supplied character SVGs later.
 [[layers]]
-name = "central emblems"
+name = "central characters"
 [[layers.shapes]]
-kind = "svg"
-path = "assets/heart.svg"
+kind = "png"
+path = "assets/hello_kitty.png"
 center = [0.25, 0.5]
-size = [0.32, 0.32]
+size = [0.34, 0.34]
 rotation = 0
 preserve_color = true
-raster_size = 512
 opacity = 1
 motion = "drift"
 radius = [0.004, 0.006]
 period = 30
 
 [[layers.shapes]]
-kind = "svg"
-path = "assets/skull.svg"
+kind = "png"
+path = "assets/kuromi.png"
 center = [0.75, 0.5]
-size = [0.32, 0.32]
+size = [0.34, 0.3369]
 rotation = 0
 preserve_color = true
-raster_size = 512
 opacity = 1
 motion = "drift"
 radius = [0.004, 0.006]
