@@ -169,11 +169,23 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let bg=ocean_linear(vec3(0.035,0.067,0.090));
     var ink=ink_sky;
     var ch=0u;
-    // Fixed stars, plus a block-character moon.
+    // Quiet background stars; only four deliberately placed stars twinkle.
     let star=hash(cell+vec2(13.0,81.0));
     if (p.y<horizon-0.035 && star>0.982) {
         ch=select(1u,10u,star>0.997);
-        ink=ink_sky*(0.55+0.45*sin(t*5.0+star*400.0)*sin(t*5.0+star*400.0));
+        ink=ink_sky*0.75;
+    }
+    let twinkle_positions=array<vec2<f32>,4>(
+        vec2(0.13,0.12),vec2(0.43,0.085),vec2(0.61,0.24),vec2(0.91,0.11)
+    );
+    for (var i=0u; i<4u; i=i+1u) {
+        let star_cell=floor(twinkle_positions[i]*res/cell_size);
+        if (all(cell==star_cell)) {
+            // Integer cycles preserve the seamless 120-second loop.
+            let blink=fract(params.loop_phase*(24.0+f32(i)*4.0)+f32(i)*0.237);
+            ch=select(10u,9u,blink>0.72);
+            ink=ink_sky*select(0.85,1.25,blink>0.72);
+        }
     }
     let moon=vec2(aspect*0.31,0.17);
     let md=length(p-moon);
