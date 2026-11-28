@@ -161,10 +161,11 @@ pub enum ShapeKind {
     Ray,
     Spectrum,
     Svg,
+    Png,
     Text,
 }
 impl ShapeKind {
-    pub fn is_sprite(self) -> bool { matches!(self, Self::Svg | Self::Text) }
+    pub fn is_sprite(self) -> bool { matches!(self, Self::Svg | Self::Png | Self::Text) }
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -233,6 +234,8 @@ pub struct Shape {
     pub size_jitter: f32,
     #[serde(default = "white")]
     pub color: String,
+    #[serde(default)]
+    pub gradient: Option<Gradient>,
     #[serde(default = "one")]
     pub opacity: f32,
     /// Outline width as a fraction of shape radius; zero means filled.
@@ -351,12 +354,68 @@ pub enum GlitchStyle {
     Fine,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GradientKind { Linear, Radial }
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GradientStop {
+    pub position: f32,
+    pub color: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Gradient {
+    pub kind: GradientKind,
+    #[serde(default)]
+    pub rotation: f32,
+    pub stops: Vec<GradientStop>,
+}
+
+impl Gradient {
+    fn validate(&self) -> Result<()> {
+        if !(2..=4).contains(&self.stops.len()) { bail!("Gradient requires 2..=4 stops"); }
+        if !self.rotation.is_finite() { bail!("Gradient rotation must be finite"); }
+        let mut previous = -1.0;
+        for stop in &self.stops {
+            unit(stop.position, "gradient stop position")?;
+            if stop.position <= previous { bail!("Gradient stop positions must strictly increase"); }
+            parse_color(&stop.color)?;
+            previous = stop.position;
+        }
+        Ok(())
+    }
+
+    fn instance_data(&self) -> ([f32; 4], [f32; 4], [[f32; 4]; 4]) {
+        let mut colors = [[0.0; 4]; 4];
+        let mut positions = [1.0; 4];
+        for (i, stop) in self.stops.iter().enumerate() {
+            let mut color = parse_color(&stop.color).expect("validated gradient color");
+            for channel in 0..3 { color[channel] *= color[3]; }
+            colors[i] = color;
+            positions[i] = stop.position;
+        }
+        for i in self.stops.len()..4 {
+            colors[i] = colors[self.stops.len()-1];
+            positions[i] = positions[self.stops.len()-1];
+        }
+        let angle = self.rotation.to_radians();
+        ([match self.kind { GradientKind::Linear => 1.0, GradientKind::Radial => 2.0 },
+          angle.cos(), angle.sin(), self.stops.len() as f32], positions, colors)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Instance {
     pub center_size: [f32; 4],
     pub color: [f32; 4],
     pub params: [f32; 4], // radians, kind (0 circle / 1 box / 2 polygon / 3 sprite / 4 ray), kind-specific data
+    pub gradient: [f32; 4],
+    pub gradient_positions: [f32; 4],
+    pub gradient_colors: [[f32; 4]; 4],
 }
 
 #[derive(Debug, Clone, Default)]
@@ -440,6 +499,11 @@ impl Scene {
             validate_effects(&layer.effects, base)?;
             for shape in &layer.shapes {
                 parse_color(&shape.color)?;
+                if let Some(gradient) = &shape.gradient {
+                    if !matches!(shape.kind, ShapeKind::Circle | ShapeKind::Rectangle | ShapeKind::Triangle | ShapeKind::Polygon) { bail!("Gradient requires circle, rectangle, triangle or polygon"); }
+                    if shape.audio.as_ref().is_some_and(|a| a.color.is_some()) { bail!("Gradient does not support audio color modulation"); }
+                    gradient.validate()?;
+                }
                 if matches!(shape.kind, ShapeKind::Spectrum) {
                     if !(1..=64).contains(&shape.spectrum_bars()) { bail!("Spectrum bars must be 1..=64"); }
                     if !(0.0..=0.95).contains(&shape.gap.unwrap_or(0.25)) { bail!("Spectrum gap must be 0..=0.95"); }
@@ -458,6 +522,11 @@ impl Scene {
                     if let Some(color) = &a.color { parse_color(color)?; if shape.preserve_color { bail!("Audio color requires a tinted sprite or analytic shape"); } }
                 }
                 match shape.kind {
+                    ShapeKind::Png => {
+                        let path = base.join(shape.path.as_ref().context("PNG shape requires path")?);
+                        if !path.is_file() { bail!("PNG asset not found: {}", path.display()); }
+                        if shape.text.is_some() || shape.font_family.is_some() { bail!("PNG shape cannot use text fields"); }
+                    }
                     ShapeKind::Svg => {
                         let path = base.join(shape.path.as_ref().context("SVG shape requires path")?);
                         if !path.is_file() { bail!("SVG asset not found: {}", path.display()); }
@@ -473,7 +542,7 @@ impl Scene {
                         if !(8.0..=256.0).contains(&shape.font_size) || !(0.5..=3.0).contains(&shape.line_height) { bail!("Invalid text font_size or line_height"); }
                         if shape.path.is_some() || shape.preserve_color { bail!("Text shapes use a tinted glyph mask, not path or preserve_color"); }
                     }
-                    _ => if shape.path.is_some() || shape.text.is_some() || shape.font_family.is_some() || shape.preserve_color { bail!("Sprite fields require svg or text shape"); },
+                    _ => if shape.path.is_some() || shape.text.is_some() || shape.font_family.is_some() || shape.preserve_color { bail!("Sprite fields require svg, png or text shape"); },
                 }
                 if !matches!(shape.kind, ShapeKind::Text) && shape.text_source.is_some() { bail!("text_source requires text shape"); }
                 if shape.kind.is_sprite() && shape.outline != 0.0 { bail!("Sprite shapes do not support analytic outline"); }
@@ -567,6 +636,7 @@ impl Scene {
                 let mut out = LayerInstances::default();
                 for (si, shape) in layer.shapes.iter().enumerate() {
                     let mut color = parse_color(&shape.color).expect("validated color");
+                    let (gradient, gradient_positions, gradient_colors) = shape.gradient.as_ref().map_or(([0.0;4], [0.0;4], [[0.0;4];4]), Gradient::instance_data);
                     let modulation = shape.audio.as_ref().map_or(audio::Modulation::default(), |a| audio.get(a.response()));
                     let mut audio_size = 1.0;
                     let mut audio_opacity = shape.opacity;
@@ -614,6 +684,7 @@ impl Scene {
                                 center_size: [left+(i as f32+0.5)*pitch/aspect, bottom-h*0.5, bar_width, h],
                                 color: [color[0],color[1],color[2],color[3]*shape.opacity],
                                 params: [0.,1.,4.,shape.outline],
+                                gradient, gradient_positions, gradient_colors,
                             };
                             match shape.composite {
                                 ShapeComposite::Over => out.over.push(instance),
@@ -702,7 +773,7 @@ impl Scene {
                             ShapeKind::Polygon => (2., shape.sides as f32),
                             ShapeKind::Ray => (4., shape.fade),
                             // Shape index identifies the immutable texture within this layer.
-                            ShapeKind::Svg | ShapeKind::Text => (3., si as f32),
+                            ShapeKind::Svg | ShapeKind::Png | ShapeKind::Text => (3., si as f32),
                         };
                         let sx = size[0] * scale * audio_size;
                         let sy = size[1] * scale * audio_size;
@@ -716,7 +787,8 @@ impl Scene {
                         }
                         let instance = Instance {
                             center_size: [x, y, sx, sy],
-                            color: [color[0], color[1], color[2], alpha],
+                            color: [color[0], color[1], color[2], if shape.gradient.is_some() { audio_opacity * motion_alpha } else { alpha }],
+                            gradient, gradient_positions, gradient_colors,
                             params: [angle.rem_euclid(TAU) as f32, kind, sides, if matches!(shape.kind, ShapeKind::Ray) { shape.glow } else if shape.preserve_color { 1.0 } else { shape.outline }],
                         };
                         match shape.composite {
@@ -884,6 +956,22 @@ static = true
         assert!(!ordinary.static_shader);
     }
     #[test]
+    fn gradients_validate_and_pack_premultiplied_stops() {
+        let gradient: Gradient = toml::from_str(r##"
+kind = "radial"
+stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000000"}]
+"##).unwrap();
+        gradient.validate().unwrap();
+        let (meta, positions, colors) = gradient.instance_data();
+        assert_eq!(meta[0], 2.0);
+        assert_eq!(positions, [0.0, 1.0, 1.0, 1.0]);
+        assert_eq!(colors[0], [128.0/255.0; 4]);
+        assert_eq!(colors[1], [0.0; 4]);
+        let mut invalid = gradient;
+        invalid.stops[1].position = 0.0;
+        assert!(invalid.validate().is_err());
+    }
+    #[test]
     fn colors_are_linear() {
         assert!((parse_color("#80808080").unwrap()[0] - 0.21586).abs() < 0.0001);
         assert!(parse_color("#ééé").is_err());
@@ -897,7 +985,7 @@ static = true
     #[test]
     fn example_scenes_validate() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        for name in ["minimal.toml", "pure_black.toml", "cutout.toml", "audio_reactive.toml", "spaceship.toml", "spaceship_reactive.toml", "cutout_reactive.toml", "pure_black_reactive.toml", "circles_of_death.toml", "crystallized.toml", "shader_lab_glitch_1.toml", "shader_lab_glitch_2.toml", "shader_lab_snow_1.toml", "shader_lab_fog_1.toml", "shader_lab_film_grain_1.toml", "shader_lab_chromatic_aberration_1.toml"] {
+        for name in ["minimal.toml", "pure_black.toml", "cutout.toml", "audio_reactive.toml", "spaceship.toml", "spaceship_reactive.toml", "cutout_reactive.toml", "pure_black_reactive.toml", "circles_of_death.toml", "crystallized.toml", "shader_lab_glitch_1.toml", "shader_lab_glitch_2.toml", "shader_lab_snow_1.toml", "shader_lab_fog_1.toml", "shader_lab_film_grain_1.toml", "shader_lab_chromatic_aberration_1.toml", "png_gradients.toml"] {
             Scene::load(&root.join("scenes").join(name)).unwrap();
         }
     }

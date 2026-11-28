@@ -598,6 +598,7 @@ dependencies = [
  "ctrlc",
  "libc",
  "notify",
+ "png",
  "pollster",
  "raw-window-handle",
  "resvg",

@@ -53,6 +53,30 @@ impl Raster {
 
 pub fn rasterize(shape: &Shape, base: &Path, fonts: &mut Option<FontSystem>) -> Result<Raster> {
     match shape.kind {
+        ShapeKind::Png => {
+            let path = base.join(shape.path.as_ref().context("PNG requires path")?);
+            let file = fs::File::open(&path).with_context(|| format!("Open PNG {}", path.display()))?;
+            if !file.metadata()?.is_file() { bail!("PNG asset must be a regular file"); }
+            if file.metadata()?.len() > MAX_BYTES as u64 { bail!("PNG source exceeds 64 MiB"); }
+            let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+            decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+            decoder.set_limits(png::Limits { bytes: MAX_BYTES });
+            let mut reader = decoder.read_info().with_context(|| format!("Read PNG {}", path.display()))?;
+            let info = reader.info();
+            if info.animation_control.is_some() { bail!("Animated PNG is not supported"); }
+            let mut out = Raster::blank(info.width, info.height)?;
+            let mut data = vec![0; reader.output_buffer_size()];
+            let frame = reader.next_frame(&mut data).context("Decode PNG pixels")?;
+            let pixels = &data[..frame.buffer_size()];
+            match frame.color_type {
+                png::ColorType::Rgba => out.rgba.copy_from_slice(pixels),
+                png::ColorType::Rgb => for (src, dst) in pixels.chunks_exact(3).zip(out.rgba.chunks_exact_mut(4)) { dst[..3].copy_from_slice(src); dst[3] = 255; },
+                png::ColorType::Grayscale => for (src, dst) in pixels.iter().zip(out.rgba.chunks_exact_mut(4)) { dst[..3].fill(*src); dst[3] = 255; },
+                png::ColorType::GrayscaleAlpha => for (src, dst) in pixels.chunks_exact(2).zip(out.rgba.chunks_exact_mut(4)) { dst[..3].fill(src[0]); dst[3] = src[1]; },
+                _ => bail!("Unexpected PNG color format after expansion"),
+            }
+            Ok(out)
+        }
         ShapeKind::Svg => {
             let path = base.join(shape.path.as_ref().context("SVG requires path")?);
             let file = fs::File::open(&path).with_context(|| format!("Open SVG {}", path.display()))?;
@@ -153,7 +177,7 @@ pub fn rasterize(shape: &Shape, base: &Path, fonts: &mut Option<FontSystem>) -> 
             }
             Ok(trimmed)
         }
-        _ => bail!("Only SVG and text shapes can be rasterized"),
+        _ => bail!("Only SVG, PNG and text shapes can be rasterized"),
     }
 }
 
@@ -208,6 +232,16 @@ pub fn sequence_rasters(shape: &Shape, frames: &[&str], base: &Path, fonts: &mut
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn png_raster_preserves_straight_alpha() {
+        let shape: Shape = toml::from_str("kind = \"png\"\npath = \"assets/gradient_test.png\"").unwrap();
+        let mut raster = rasterize(&shape, &Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut None).unwrap();
+        assert_eq!((raster.width, raster.height), (64, 64));
+        assert!(raster.rgba.chunks_exact(4).any(|p| p[3] == 0));
+        assert!(raster.rgba.chunks_exact(4).any(|p| p[3] == 128));
+        raster.premultiplied_linear_srgb();
+        assert!(raster.rgba.chunks_exact(4).all(|p| p[3] != 0 || p[..3] == [0,0,0]));
+    }
     #[test]
     fn svg_raster_and_linear_premultiplication() {
         let shape: Shape = toml::from_str("kind = \"svg\"\npath = \"assets/ship.svg\"\nraster_size = 128").unwrap();

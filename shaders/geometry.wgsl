@@ -4,12 +4,24 @@ struct VertexIn {
     @location(0) center_size: vec4<f32>,
     @location(1) color: vec4<f32>,
     @location(2) params: vec4<f32>,
+    @location(3) gradient: vec4<f32>,
+    @location(4) stops: vec4<f32>,
+    @location(5) stop0: vec4<f32>,
+    @location(6) stop1: vec4<f32>,
+    @location(7) stop2: vec4<f32>,
+    @location(8) stop3: vec4<f32>,
 };
 struct VertexOut {
     @builtin(position) position: vec4<f32>,
     @location(0) local: vec2<f32>,
     @location(1) color: vec4<f32>,
     @location(2) @interpolate(flat) params: vec4<f32>,
+    @location(3) @interpolate(flat) gradient: vec4<f32>,
+    @location(4) @interpolate(flat) stops: vec4<f32>,
+    @location(5) @interpolate(flat) stop0: vec4<f32>,
+    @location(6) @interpolate(flat) stop1: vec4<f32>,
+    @location(7) @interpolate(flat) stop2: vec4<f32>,
+    @location(8) @interpolate(flat) stop3: vec4<f32>,
 };
 @vertex fn vs_main(input: VertexIn, @builtin(vertex_index) vertex: u32) -> VertexOut {
     var corners = array<vec2<f32>, 6>(vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(-1.,1.),vec2(1.,-1.),vec2(1.,1.));
@@ -24,6 +36,12 @@ struct VertexOut {
     out.local = p;
     out.color = input.color;
     out.params = input.params;
+    out.gradient = input.gradient;
+    out.stops = input.stops;
+    out.stop0 = input.stop0;
+    out.stop1 = input.stop1;
+    out.stop2 = input.stop2;
+    out.stop3 = input.stop3;
     return out;
 }
 @fragment fn fs_main(input: VertexOut) -> @location(0) vec4<f32> {
@@ -56,6 +74,21 @@ struct VertexOut {
     var coverage = 1.0-smoothstep(-aa,aa,d);
     if input.params.w > 0.0 {
         coverage *= smoothstep(-input.params.w-aa,-input.params.w+aa,d);
+    }
+    if input.gradient.x > 0.5 {
+        let axis = input.gradient.yz;
+        var t = 0.5 + 0.5 * dot(p, axis) / (abs(axis.x) + abs(axis.y));
+        if input.gradient.x > 1.5 { t = length(p); }
+        t = clamp(t, 0.0, 1.0);
+        let stops = input.stops;
+        var color = mix(input.stop0, input.stop1, clamp((t-stops.x)/max(stops.y-stops.x,0.000001),0.0,1.0));
+        if input.gradient.w > 2.5 && t > stops.y {
+            color = mix(input.stop1, input.stop2, clamp((t-stops.y)/max(stops.z-stops.y,0.000001),0.0,1.0));
+        }
+        if input.gradient.w > 3.5 && t > stops.z {
+            color = mix(input.stop2, input.stop3, clamp((t-stops.z)/max(stops.w-stops.z,0.000001),0.0,1.0));
+        }
+        return color * (input.color.a * coverage);
     }
     let a = input.color.a * coverage;
     return vec4(input.color.rgb*a,a);
