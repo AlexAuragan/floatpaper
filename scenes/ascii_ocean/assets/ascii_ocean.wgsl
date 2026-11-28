@@ -176,7 +176,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         ch=select(1u,10u,star>0.997);
         ink=ink_sky*0.75;
     }
-    let twinkle_positions=array<vec2<f32>,4>(
+    var twinkle_positions=array<vec2<f32>,4>(
         vec2(0.13,0.12),vec2(0.43,0.085),vec2(0.61,0.24),vec2(0.91,0.11)
     );
     for (var i=0u; i<4u; i=i+1u) {
