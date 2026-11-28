@@ -188,7 +188,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
-    // Stable moon and inner halo; only the outer fringe gently pulses.
+    // Stable lunar disk, fixed-size halo with a moderate pulse throughout.
     let moon=vec2(aspect*0.31,0.17);
     let moon_glow=0.5+0.5*sin(t*15.0);
     let moon_ink=ocean_linear(vec3(0.90,0.94,0.86));
@@ -202,11 +202,12 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         ink=moon_ink*0.85;
     } else if (md<0.094) {
         let halo=1.0-smoothstep(0.047,0.094,md);
-        let fringe=smoothstep(0.064,0.078,md);
-        let fullness=halo*mix(0.65, mix(0.40,0.85,moon_glow),fringe);
+        // Retain a visible baseline even at minimum brightness.
+        // The full annulus breathes, not just its faint outermost cells.
+        let fullness=halo*mix(0.50,0.82,moon_glow);
         ch=16u;
-        if (fullness>0.42) { ch=17u; }
-        ink=moon_ink*(0.08+0.38*fullness);
+        if (halo>0.58) { ch=17u; }
+        ink=moon_ink*(0.10+0.42*fullness+0.065*moon_glow);
     }
     // The sea is a perspective field of travelling, interfering wave crests.
     let depth=clamp((p.y-horizon)/(1.0-horizon),0.0,1.0);
