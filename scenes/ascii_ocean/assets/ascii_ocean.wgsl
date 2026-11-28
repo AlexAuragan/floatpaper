@@ -188,28 +188,23 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
-    // Fixed lunar disk and halo silhouette; animate the shading glyphs
-    // only across the outer quarter of the annulus, with staggered transitions per cell.
+    // Static ASCII moon and halo; only continuous moonlight breathes.
     let moon=vec2(aspect*0.31,0.17);
     let moon_ink=ocean_linear(vec3(0.90,0.94,0.86));
     let md=length(p-moon);
     let light_pos=vec2((uv.x-0.5)*aspect,uv.y);
     let light_dist=length(light_pos-moon);
     let sphere=exp(-pow(light_dist/0.145,2.0));
-    let lit_bg=bg+moon_ink*sphere*0.035;
+    let glow=0.5+0.5*sin(t*15.0);
+    let lit_bg=bg+moon_ink*sphere*mix(0.025,0.045,glow);
     if (md<0.047) {
         ch=select(18u,19u,md<0.036);
         ink=moon_ink*0.85;
     } else if (md<0.094) {
         let halo=1.0-smoothstep(0.047,0.094,md);
-        let pulse=0.5+0.5*sin(t*15.0+hash(cell+vec2(19.0,41.0))*1.4);
-        // Keep the inner three quarters steady; animate the outer quarter at full contrast.
-        // Do not attenuate the pulse by radial falloff.
-        let outer=md>=0.08225;
-        let density=0.20+0.35*halo+0.48*select(0.5,pulse,outer);
+        let density=0.44+0.35*halo;
         ch=16u;
         if (density>0.52) { ch=17u; }
-        if (density>0.88) { ch=18u; }
         ink=moon_ink*(0.18+0.29*halo);
     }
     // The sea is a perspective field of travelling, interfering wave crests.
