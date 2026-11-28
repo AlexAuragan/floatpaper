@@ -274,7 +274,18 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let u=age/17.0;
         let travel=mix(-0.57,0.57,u)*aspect;
         let direction=select(1.0,-1.0,flight_index==1);
-        let center=vec2(travel*direction,0.26+0.025*f32(bird)+0.018*sin(u*6.283185307+f32(bird)));
+        // Seeded altitude waypoints, smoothly interpolated over each crossing.
+        // Each bird and crossing has its own trajectory, with no frame jitter.
+        let flight_seed=f32(flight_index*2+bird);
+        let route=u*5.0;
+        let waypoint=floor(route);
+        let blend=smoothstep(0.0,1.0,fract(route));
+        let h0=hash(vec2(waypoint+11.0,flight_seed+73.0));
+        let h1=hash(vec2(waypoint+12.0,flight_seed+73.0));
+        let base_height=0.14+0.12*hash(vec2(f32(flight_index)+4.0,91.0));
+        let altitude=base_height+0.035*f32(bird)+0.13*(mix(h0,h1,blend)-0.5)
+                     +0.008*sin(age*2.1+flight_seed);
+        let center=vec2(travel*direction,altitude);
         let bird_cell=boat_cell*0.9;
         let bird_pos=(screen-center)/bird_cell+vec2(1.5,0.5);
         if (bird_pos.x>=-1.0 && bird_pos.x<4.0 && bird_pos.y>=-1.0 && bird_pos.y<2.0) {
