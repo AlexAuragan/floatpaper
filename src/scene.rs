@@ -657,6 +657,7 @@ impl Scene {
     pub fn instances_for_viewport(&self, t: f64, width: f32, height: f32, pixel_scale: f32) -> Vec<LayerInstances> {
         self.instances_with_audio(t,width,height,pixel_scale,&audio::Frame::default())
     }
+    #[cfg(test)]
     pub fn instances_with_audio(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame) -> Vec<LayerInstances> {
         self.instances_with_day(t, width, height, pixel_scale, audio, self.day_phase(None))
     }

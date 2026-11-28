@@ -409,6 +409,8 @@ phase = 0.0
 name = "Sailboat and sailor"
 effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+    # Minimum nighttime brightness in linear RGB; 0 = black.
+    { kind = "custom", shader = "assets/day_tint.wgsl", intensity = 0.025 },
 ]
 
 # Native geometric fills. Slightly inset from the ASCII outlines so
@@ -453,12 +455,21 @@ size = [0.08, 0.08]
 rotation = -60.0
 color = "#98603D"
 
-# Red pennant background — native rectangle beneath its text outline.
+# Red pennant background — rectangle plus tapered tip.
 [[layers.shapes]]
 kind = "rectangle"
 anchor = "ship"
 anchor_offset = [-0.001, -0.305]
 size = [0.027, 0.034]
+color = "#B52F36"
+
+# Flag tip; adjust independently to match the ASCII outline.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.020, -0.305]
+size = [0.038, 0.022]
+rotation = 90.0
 color = "#B52F36"
 
 # Sail rigging and mast.
@@ -601,6 +612,14 @@ text = '''
   _____
  |O[=]O|
  |_____|                         '''
+
+# Music notes retain their own luminosity at night and inherit the same
+# buoyancy transform without the boat's daylight tint.
+[[layers]]
+name = "Music notes"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
 
 # Notes rise from the stereo, fade out, and recycle invisibly.
 # Native linear travel is in viewport-height units. Negative Y rises.
