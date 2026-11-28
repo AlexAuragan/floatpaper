@@ -29,7 +29,11 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let illumination = exp(-distance2/(58.0*58.0))*flicker;
     let moon = 0.17 + 0.12*clamp(0.5-screen.y/params.spacing,0.0,1.0);
     let warm = vec3(1.0,0.32,0.075);
-    var rgb = c.rgb * (moon + 0.76*illumination)
+    // A black-to-transparent radial shadow, confined to the planet's own
+    // coverage. The interior disappears into night while the surface rim
+    // remains visible. Apply before firelight, so the fire can illuminate it.
+    let interior = 1.0 - 0.94*(1.0-smoothstep(95.0,255.0,length(p)));
+    var rgb = c.rgb * (moon*interior + 0.76*illumination)
         + warm*c.a*illumination*0.019*power;
     var a = c.a;
     // Avoid expensive smoke and spark calculations away from the campfire.
