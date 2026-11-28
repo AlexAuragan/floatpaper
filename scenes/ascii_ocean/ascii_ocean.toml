@@ -14,6 +14,7 @@ effects = [
 # Waterline pivot. Keep the two custom effect offsets in sync if moving it.
 [anchors.ship]
 center = [0.333333, 0.64]
+offset_unit = "height"
 
 [anchors.moon]
 center = [0.81, 0.17]
@@ -354,40 +355,60 @@ effects = [
     { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
 ]
 
-# Native text silhouette in the background color: hides the sea inside
-# the sail and hull. Edit alongside the boat outline if changing its geometry.
+# Native geometric silhouette, using the original night palette.
+# Offsets and sizes share viewport-height coordinates for every monitor.
+# Sail cloth — original background color.
 [[layers.shapes]]
-kind = "text"
+kind = "triangle"
 anchor = "ship"
-anchor_offset = [0.0, -0.134]
-size = [0.35, 0.39]
-font_size = 48.0
-line_height = 1.0
+anchor_offset = [-0.02, -0.149]
+size = [0.30, 0.278]
 color = "#091117"
-text = '''
 
+# Wooden hull — central rectangle and two tapered sides.
+# All three use the same color. Triangle rotations point outward.
+# Adjust offsets and dimensions independently to match the text outline.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [0, -0.011]
+size = [0.280, 0.070]
+color = "#091117"
 
+# Left side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [-0.14, -0.025]
+size = [0.08, 0.08]
+rotation = 60.0
+color = "#091117"
 
-             ███
-            █████
-           ███████
-          █████████
-         ███████████
-        █████████████
-       ███████████████
-      █████████████████
-     ███████████████████
-    █████████████████████
-   ███████████████████████
-  █████████████████████████
+# Right side.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.14, -0.025]
+size = [0.08, 0.08]
+rotation = -60.0
+color = "#091117"
 
-█████████████████████████████████
-█████████████████████████████████
- ███████████████████████████████
-  █████████████████████████████
-   ███████████████████████████
-    █████████████████████████
-     ███████████████████████'''
+# Pennant background — rectangle plus tapered tip.
+[[layers.shapes]]
+kind = "rectangle"
+anchor = "ship"
+anchor_offset = [-0.001, -0.305]
+size = [0.027, 0.034]
+color = "#091117"
+
+# Flag tip; adjust independently to match the ASCII outline.
+[[layers.shapes]]
+kind = "triangle"
+anchor = "ship"
+anchor_offset = [0.011, -0.3125]
+size = [0.038, 0.038]
+rotation = -60.0
+color = "#091117"
 
 # Visible boat artwork.
 [[layers.shapes]]
