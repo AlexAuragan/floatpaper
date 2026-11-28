@@ -38,7 +38,7 @@ pulse = 0.15
 
 Layers are painted in file order, back to front. Each shape declaration generates `count` instances with deterministic random offsets, size variation and phases; use separate declarations with `count=1` to control shapes individually. Coordinates use the top-left origin and normalized screen coordinates (x and y each 0..1). Sizes are full bounding-box dimensions relative to viewport **height**, so equal x/y sizes retain their aspect ratio on wide monitors. For consistent relative shape area on portrait and landscape screens, set scene-level `size_reference_aspect = 1.7777778` (16:9). Relative sizes are then multiplied by `sqrt((width / height) / size_reference_aspect)`; shapes retain their proportions, and pixel sizes, positions, counts and motion radii are unchanged. Omitting the setting preserves height-based sizing. Allowed reference aspects: 0.1..10. Motion radii are in normalized screen coordinates. Shapes can drift offscreen. `wrap` moves horizontally, drawing translated edge copies. Set `wrap_left = true` to reverse direction (default false); use `radius = [0, 0]` for straight horizontal travel. Colors accept `#RRGGBB` or `#RRGGBBAA`; layer and shape opacity multiply existing alpha. `outline=0` fills the shape; positive values produce a stroke. Shape rotation is in degrees, `spin` in signed turns per second, `phase` in cycles. `pulse` (0..1) modulates size.
 
-Shape types: `circle`, `rectangle`, `triangle`, `polygon` (3–32 `sides`), `ray`, `svg`, `text`, `spectrum`. Motion types: `static`, `orbit`, `drift` (combined harmonics), `wrap`, `radial`, `linear`.
+Shape types: `circle`, `rectangle`, `triangle`, `polygon` (3–32 `sides`), `ray`, `svg`, `png`, `text`, `spectrum`. Motion types: `static`, `orbit`, `drift` (combined harmonics), `wrap`, `radial`, `linear`.
 
 ### Rays, directional motion and anchors
 
@@ -401,3 +401,26 @@ The four intermediate render textures are reused on each output: two ping-pong t
 - No automatic video cache/hash invalidation, no hybrid mode, no automatic mode switching, no fractional-scale protocol, no keyframes, no lower-resolution blur. Static-layer caching combines one contiguous static layer run per output. All effects are full-resolution and intermediate textures cost roughly 32 bytes per pixel per output (plus swapchain and other buffers). Hot reload temporarily allocates another set.
 - Offline export uses synchronous CPU readback and software H.264 encoding, not a zero-copy hardware encoder. Export may be slower than real time. Playback uses an external player instead of libmpv integration.
 - Power, loop playback continuity, multi-monitor/hotplug, reload and GPU compatibility are not verified. First compile, then minimal preview, then live, then export; profile after correctness.
+
+## PNG sprites and native gradients
+
+PNG shapes use `kind = "png"` and a relative `path`. Set `preserve_color = true` to display the original image colors, or leave it false to tint the alpha mask using the shape color. PNGs are decoded at native resolution (1..4096 pixels per side, 64 MiB source limit), using the same linear-premultiplied texture path and 64 MiB combined sprite budget as SVG and text. `raster_size` applies to SVG only. PNG color bytes are treated as sRGB; embedded color profiles are not applied. APNG is not supported. PNG sprites inherit geometry transforms, motion, opacity, cutout, caching and hot reload.
+
+Analytic circles, rectangles, triangles and polygons support a `[layers.shapes.gradient]` table:
+
+```toml
+[[layers.shapes]]
+kind = "circle"
+size = [0.4, 0.4]
+[layers.shapes.gradient]
+kind = "radial"
+stops = [
+    { position = 0.0, color = "#80dfff" },
+    { position = 0.4, color = "#286ab480" },
+    { position = 1.0, color = "#286ab400" },
+]
+```
+
+Use 2..4 strictly increasing stops in [0,1]. Colors may include alpha; interpolation is linear-premultiplied. Outside the first/last stop the endpoint color is held. Radial gradients use normalized shape-local distance from the center to the ellipse edge. Linear gradients use `kind = "linear"` and optional `rotation` in degrees (0 = left to right, 90 = top to bottom); the direction spans the local bounding box. Gradients replace the solid shape color, respect shape opacity, audio opacity, outlines and cutouts, and move/rotate with the shape. Audio color modulation is rejected for gradient shapes. There are no extra render passes or textures, but instance data grows to carry the stops.
+
+Preview `scenes/png_gradients.toml` for both features.

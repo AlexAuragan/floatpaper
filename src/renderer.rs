@@ -852,7 +852,7 @@ impl Renderer {
                 &[wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<Instance>() as u64,
                     step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x4],
+                    attributes: &wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x4,3=>Float32x4,4=>Float32x4,5=>Float32x4,6=>Float32x4,7=>Float32x4,8=>Float32x4],
                 }],
             );
             let geometry_cutout = pipeline(
@@ -865,7 +865,7 @@ impl Renderer {
                 &[wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<Instance>() as u64,
                     step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x4],
+                    attributes: &wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x4,3=>Float32x4,4=>Float32x4,5=>Float32x4,6=>Float32x4,7=>Float32x4,8=>Float32x4],
                 }],
             );
             let sprites = SpriteGeometry::new(gpu, &scene, base, &geometry_uniform, &sampler, internal_format)?;
@@ -1830,6 +1830,7 @@ static = true
             center_size: [0.5, 0.5, 0.1, 0.1],
             color: [1.0; 4],
             params: [0.7853982, 1.0, 4.0, 0.0],
+            gradient: [0.0;4], gradient_positions: [0.0;4], gradient_colors: [[0.0;4];4],
         };
         let rect = glitch_scissor(&[shape], 1000, 1000, 1.0, scene::GlitchStyle::Legacy).unwrap();
         // Radius ~76.4 px, displacement/split 99 px, margin 4 px.
