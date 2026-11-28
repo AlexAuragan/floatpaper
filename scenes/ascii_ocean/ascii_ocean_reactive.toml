@@ -7,6 +7,12 @@ seed = 381
 background = "#091117"
 day_clock = "local_day"
 
+effects = [
+  { kind = "crt", intensity = 1, spacing=6},
+  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.60 },
+  { kind = "noise", intensity = 0.008, period = 2.0 },
+]
+
 # React to system playback; silence leaves the music notes invisible.
 [audio]
 enabled = true
