@@ -14,3 +14,11 @@ The engine's default monospace font rasterizer replaces the original custom bitm
 ```sh
 floatpaper preview scenes/ascii_ocean/ascii_ocean.toml
 ```
+
+## Reactive variant
+
+```sh
+floatpaper preview scenes/ascii_ocean/ascii_ocean_reactive.toml
+```
+
+The reactive variant adds a native ASCII stereo and three drifting Unicode music notes to the boat layer. Each note starts with zero opacity and uses native audio modulation (volume, mid or treble). Notes fade back out when playback stops. Edit the drawings, colors, drift, attack, decay and opacity directly in the reactive TOML. No additional shader or engine changes. Audio capture requires `parec` and a PulseAudio-compatible playback monitor; offline export has no live audio input. The original non-reactive scene is unchanged.
