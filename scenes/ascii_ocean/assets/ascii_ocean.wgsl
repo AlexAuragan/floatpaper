@@ -31,6 +31,7 @@ fn ocean_glyph(ch: u32, local: vec2<f32>) -> f32 {
         case 21u: { lo=71569473u; hi=1u; }
         case 22u: { lo=272699664u; hi=16u; }
         case 23u: { lo=588826158u; hi=14u; }
+        case 24u: { lo=340083712u; hi=17u; } // x
         default: {}
     }
     let bit=(y-1u)*5u+x;
@@ -183,7 +184,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         if (all(cell==star_cell)) {
             // Integer cycles preserve the seamless 120-second loop.
             let blink=fract(params.loop_phase*(24.0+f32(i)*4.0)+f32(i)*0.237);
-            ch=select(10u,9u,blink>0.72);
+            ch=select(10u,24u,blink>0.72);
             ink=ink_sky*select(0.85,1.25,blink>0.72);
         }
     }
