@@ -13,7 +13,7 @@ sensitivity = 1.0
 
 [text_sources.nav]
 kind = "command"
-command = ["bash", "scripts/spaceship_hud.sh", "nav"]
+command = ["bash", "assets/spaceship_hud.sh", "nav"]
 interval = 1.0
 timeout = 2.0
 default = "┌─ 01 / NAVIGATION          \n  CRUISE         AUTO       \n  HDG         125.04°       \n  UTC        --:--:--       \n└────────────────────────── "
@@ -21,7 +21,7 @@ layout = "┌─ 01 / NAVIGATION          \n  CRUISE         AUTO       \n  HDG 
 
 [text_sources.core]
 kind = "command"
-command = ["bash", "scripts/spaceship_hud.sh", "core"]
+command = ["bash", "assets/spaceship_hud.sh", "core"]
 interval = 5.0
 timeout = 2.0
 default = "┌─ 02 / SYSTEMS             \n  CPU             --%       \n  GPU             --%       \n  THERMAL        -- C       \n└────────────────────────── "
@@ -29,7 +29,7 @@ layout = "┌─ 02 / SYSTEMS             \n  CPU             --%       \n  GPU 
 
 [text_sources.uplink]
 kind = "command"
-command = ["bash", "scripts/spaceship_hud.sh", "uplink"]
+command = ["bash", "assets/spaceship_hud.sh", "uplink"]
 interval = 1.0
 timeout = 2.0
 default = "┌─ 03 / AUDIO LINK          \n  OUTPUT          --%       \n  ░░░░░░░░░░░░░░            \n  STANDBY                   \n└────────────────────────── "

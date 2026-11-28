@@ -940,7 +940,7 @@ mod tests {
         let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes");
         let valid: Effect = toml::from_str(r#"
 kind = "custom"
-shader = "../shaders/material_stone.wgsl"
+shader = "../materials/stone.wgsl"
 static = true
 "#).unwrap();
         assert!(valid.static_shader);
@@ -984,10 +984,20 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
     }
     #[test]
     fn example_scenes_validate() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        for name in ["minimal.toml", "pure_black.toml", "cutout.toml", "audio_reactive.toml", "spaceship.toml", "spaceship_reactive.toml", "cutout_reactive.toml", "pure_black_reactive.toml", "circles_of_death.toml", "crystallized.toml", "shader_lab_glitch_1.toml", "shader_lab_glitch_2.toml", "shader_lab_snow_1.toml", "shader_lab_fog_1.toml", "shader_lab_film_grain_1.toml", "shader_lab_chromatic_aberration_1.toml", "png_gradients.toml"] {
-            Scene::load(&root.join("scenes").join(name)).unwrap();
+        fn validate_directory(dir: &Path, count: &mut usize) {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    validate_directory(&path, count);
+                } else if path.extension().and_then(|e| e.to_str()) == Some("toml") {
+                    Scene::load(&path).unwrap_or_else(|error| panic!("{}: {error:#}", path.display()));
+                    *count += 1;
+                }
+            }
         }
+        let mut count = 0;
+        validate_directory(&Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut count);
+        assert!(count >= 19, "Expected all example scenes, found {count}");
     }
     #[test]
     fn relative_area_is_stable_across_aspects_when_enabled() {
@@ -1237,7 +1247,7 @@ size_unit = "px"
     }
     #[test]
     fn scene_repeats() {
-        let s: Scene = toml::from_str(include_str!("../scenes/pure_black.toml")).unwrap();
+        let s: Scene = toml::from_str(include_str!("../scenes/pure_black/pure_black.toml")).unwrap();
         let a = s.instances(0.0);
         let b = s.instances(s.loop_seconds.unwrap());
         for (a, b) in a.iter().zip(b.iter()) {

@@ -8,12 +8,8 @@ background = "#07080b"
 effects = [
   { kind = "crt", intensity = 0.22 },
   { kind = "noise", intensity = 0.024, period = 16.0 },
-  { kind = "custom", shader = "../shaders/custom_vignette.wgsl", intensity = 0.60 },
+  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.60 },
 ]
-
-[audio]
-enabled = true
-sensitivity = 1.0
 
 [[layers]]
 name = "distant-dust"
@@ -33,13 +29,6 @@ motion = "drift"
 radius = [0.09, 0.05]
 period = 80.0
 pulse = 0.35
-[layers.shapes.audio]
-signal = "bass"
-speed = 1.0
-size = 0.1
-attack = 0.005
-decay = 0.15
-
 
 [[layers.shapes]]
 kind = "polygon"
@@ -56,14 +45,6 @@ motion = "drift"
 radius = [0.08, 0.09]
 period = 120.0
 spin = 0.0083333333
-[layers.shapes.audio]
-signal = "bass"
-speed = 1.0
-size = 0.1
-spin = 0.025
-attack = 0.005
-decay = 0.15
-
 
 [[layers]]
 name = "middle-fragments"
@@ -85,14 +66,6 @@ radius = [0.14, 0.14]
 period = 60.0
 spin = -0.025
 pulse = 0.2
-[layers.shapes.audio]
-signal = "bass"
-speed = 3.0
-size = 0.3
-spin = -0.075
-attack = 0.005
-decay = 0.15
-
 
 [[layers.shapes]]
 kind = "rectangle"
@@ -107,18 +80,10 @@ motion = "wrap"
 radius = [0.0, 0.045]
 period = 240.0
 spin = 0.0125
-[layers.shapes.audio]
-signal = "bass"
-speed = 3.0
-size = 0.3
-spin = 0.0375
-attack = 0.005
-decay = 0.15
-
 
 [[layers]]
 name = "near-geometry"
-effects = [{ kind = "glitch", glitch_style = "fine", intensity = 0.35, period = 48.0, pulse = 0.6, audio = { signal = "kick_strength", intensity = 0.20, attack = 0.012, decay = 0.12 } }]
+effects = [{ kind = "glitch", intensity = 0.35, period = 48.0, pulse = 0.6 }]
 
 [[layers.shapes]]
 kind = "triangle"
@@ -134,14 +99,6 @@ motion = "drift"
 radius = [0.15, 0.14]
 period = 100.0
 spin = 0.0166666667
-[layers.shapes.audio]
-signal = "bass"
-speed = 3.0
-size = 0.3
-spin = 0.05
-attack = 0.005
-decay = 0.15
-
 
 [[layers.shapes]]
 kind = "rectangle"
@@ -157,14 +114,6 @@ motion = "orbit"
 radius = [0.09, 0.10]
 period = 150.0
 spin = -0.0125
-[layers.shapes.audio]
-signal = "bass"
-speed = 3.0
-size = 0.3
-spin = -0.0375
-attack = 0.005
-decay = 0.15
-
 
 [[layers]]
 name = "focal-outline"
@@ -181,14 +130,6 @@ motion = "orbit"
 radius = [0.055, 0.07]
 period = 120.0
 spin = 0.0083333333
-[layers.shapes.audio]
-signal = "bass"
-speed = 3.0
-size = 0.3
-spin = 0.025
-attack = 0.005
-decay = 0.15
-
 
 [[layers.shapes]]
 kind = "triangle"
@@ -202,10 +143,3 @@ radius = [0.055, 0.07]
 period = 120.0
 spin = -0.0083333333
 rotation = 30.0
-[layers.shapes.audio]
-signal = "bass"
-speed = 3.0
-size = 0.3
-spin = -0.025
-attack = 0.005
-decay = 0.15

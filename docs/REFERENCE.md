@@ -75,7 +75,7 @@ opacity = 0.46
 - Anchors are static named normalized-screen positions shared across layers. `anchor = "ship"` replaces the shape's center; optional `anchor_offset = [dx, dy]` adds a normalized-screen offset. Changing the anchor moves all dependent shapes. Anchors are not hierarchical or animated in this version. Individual shapes can animate relative to their anchor.
 - Existing orbit/drift/wrap coordinates and behavior are unchanged; only radial/linear distances use viewport-height units for aspect-correct direction.
 
-See `scenes/spaceship.toml` for a combined SVG spacecraft, multiline Unicode HUD, and native radial rays. 
+See `scenes/spaceship/spaceship.toml` for a combined SVG spacecraft, multiline Unicode HUD, and native radial rays. 
 
 ### Responsive HUD positioning
 
@@ -96,7 +96,7 @@ default = "STANDBY"
 
 [text_sources.telemetry]
 kind = "command"
-command = ["bash", "scripts/telemetry.sh"]
+command = ["bash", "../../assets/scripts/telemetry.sh"]
 interval = 5.0
 timeout = 2.0
 default = "CPU   --%\nGPU   --%\nTEMP  --°C"
@@ -120,9 +120,9 @@ Sequences preload their textures, support blank frames, and snap their cycle to 
 **Security:** command text is disabled until you explicitly run `floatpaper trust <scene>`. Authorization is stored under `$XDG_CONFIG_HOME/floatpaper/trusted-scenes.json` (default `~/.config/floatpaper/trusted-scenes.json`) in a private directory/file. Trust matches the canonical scene path and exact named command argument lists, including on hot reload; visual edits do not require reauthorization. New or changed command declarations disable command execution until trusted again and reloaded. Commands run with your user privileges, without a sandbox. Trust also requires trusting the scripts, executables and environment they use; script contents are not pinned. `floatpaper untrust <scene>` revokes authorization on next launch or reload, not immediately in an already running process. Manual pause displays defaults and stops polling; all-hidden suspension also stops polling. MP4 export never executes commands.
 
 ```sh
-bash scenes/scripts/telemetry.sh
-cargo run --release -- trust scenes/spaceship_reactive.toml
-cargo run --release -- preview scenes/spaceship_reactive.toml
+bash assets/scripts/telemetry.sh
+cargo run --release -- trust scenes/spaceship/spaceship_reactive.toml
+cargo run --release -- preview scenes/spaceship/spaceship_reactive.toml
 ```
 
 The demo script reads Linux procfs and sysfs. GPU utilization is the maximum available AMD GPU busy percentage, and temperature is the highest exposed Intel/AMD CPU package/control temperature. Missing sensors display `--`. The demo is separate from `spaceship_loading.toml`.
@@ -147,24 +147,25 @@ For an individual shape effect, give that shape its own layer. Effects process t
 Example:
 
 ```toml
-effects = [{ kind = "custom", shader = "../shaders/custom_vignette.wgsl", intensity = 0.5 }]
+effects = [{ kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.5 }]
 ```
 
-Paths are relative to the scene TOML file. A custom shader defines `fn effect(uv: vec2<f32>) -> vec4<f32>`; `shaders/common.wgsl` is prepended automatically. The provided `sample_source(uv)` samples the input texture; `params.resolution`, `params.phase`, `params.strength`, `params.loop_phase`, `params.time`, `params.rotation` (degrees), `params.spacing` (pixels), `params.offset` (pixels), and `params.color` (linear straight RGBA) are available. UV origin is top-left. Inputs/outputs are **linear premultiplied RGBA**. Keep RGB at zero for fully transparent pixels. For seamless effects, use cyclic `phase` or sine/cosine of `loop_phase` rather than using `time` directly. Custom effects are responsible for their own periodicity.
+Paths are relative to the scene TOML file. A custom shader defines `fn effect(uv: vec2<f32>) -> vec4<f32>`; `assets/shaders/common.wgsl` is prepended automatically. The provided `sample_source(uv)` samples the input texture; `params.resolution`, `params.phase`, `params.strength`, `params.loop_phase`, `params.time`, `params.rotation` (degrees), `params.spacing` (pixels), `params.offset` (pixels), and `params.color` (linear straight RGBA) are available. UV origin is top-left. Inputs/outputs are **linear premultiplied RGBA**. Keep RGB at zero for fully transparent pixels. For seamless effects, use cyclic `phase` or sine/cosine of `loop_phase` rather than using `time` directly. Custom effects are responsible for their own periodicity.
 
 During preview or live mode, the scene directory and initially referenced external shader directories are watched. Edits are debounced; a malformed config or shader should be rejected with diagnostics and the previous scene retained. The scene clock keeps running across reloads. Built-in WGSL files are embedded at compile time; copy one into a custom shader if you want to edit it live, or rebuild after editing built-ins. Adding a reference to a new external shader directory requires a restart for that directory to be watched. The watcher may react to unrelated file changes in watched directories; keep exports outside them where practical.
 
 ### Procedural materials
 
-The `scenes/crystallized.toml` example layers custom shaders on top of existing SVG geometry. No additional material syntax is needed.
+The `scenes/crystallized/crystallized.toml` example layers custom shaders on top of existing SVG geometry. No additional material syntax is needed.
 
 | Shader | Parameters |
 |---|---|
-| `material_stone.wgsl` | intensity = contrast (0..1), spacing = coarse grain size (pixels), rotation = light direction (degrees), color = reflected light tint, offset = light-center offset (pixels) |
-| `material_ground.wgsl` | intensity = soil contrast (0..1), spacing = coarse texture scale (pixels), rotation = wind direction (degrees), color = dust tint; luminance mask separates soil from subtle weathered metal shading |
-| `material_crystal.wgsl` | intensity = optical shading strength (0..1), spacing = optical variation scale (pixels), rotation = light direction (degrees), color = reflected light tint; preserves facet colors and alpha |
-| `material_contact_shadow.wgsl` | intensity = shadow amount (0..1), spacing = sample radius (pixels), rotation = direction (degrees); darkens the inside of alpha-mask edges, not other layers |
-| `material_atmosphere.wgsl` | intensity = haze opacity (0..1), spacing = cloud scale (pixels), color = tint, period = drift cycle (seconds) |
+| `materials/grass.wgsl` | intensity = texture strength, spacing = tuft size in reference-height pixels, color = exact source grass fill (linear RGB mask), offset = normalized rotation center, rotation = initial angle, period = rotation cycle; use a full matching revolution for rotating sprites (not static) |
+| `materials/stone.wgsl` | intensity = contrast (0..1), spacing = coarse grain size (pixels), rotation = light direction (degrees), color = reflected light tint, offset = light-center offset (pixels) |
+| `materials/ground.wgsl` | intensity = soil contrast (0..1), spacing = coarse texture scale (pixels), rotation = wind direction (degrees), color = dust tint; luminance mask separates soil from subtle weathered metal shading |
+| `materials/crystal.wgsl` | intensity = optical shading strength (0..1), spacing = optical variation scale (pixels), rotation = light direction (degrees), color = reflected light tint; preserves facet colors and alpha |
+| `materials/contact_shadow.wgsl` | intensity = shadow amount (0..1), spacing = sample radius (pixels), rotation = direction (degrees); darkens the inside of alpha-mask edges, not other layers |
+| `materials/atmosphere.wgsl` | intensity = haze opacity (0..1), spacing = cloud scale (pixels), color = tint, period = drift cycle (seconds) |
 
 Stone, crystal and edge-occlusion shaders preserve alpha. They operate in screen space, rather than object-local coordinates, and are best suited to static layers. The material layers in Crystallized and Circles of Death declare `static = true` so their static geometry and effects can be cached together. Atmosphere, animated backgrounds and global effects still run every frame.
 
@@ -179,7 +180,7 @@ sensitivity = 1.0
 ```
 
 ```sh
-floatpaper preview scenes/audio_reactive.toml
+floatpaper preview scenes/audio_reactive/audio_reactive.toml
 floatpaper audio-test --sensitivity 1.0
 ```
 
@@ -372,7 +373,7 @@ The render-minus-replay and replay-minus-hold differences are experimental indic
 Run with the optional timestamp profiler enabled:
 
 ```sh
-FLOATPAPER_PROFILE=1 cargo run --release -- live scenes/cutout.toml
+FLOATPAPER_PROFILE=1 cargo run --release -- live scenes/cutout/cutout.toml
 ```
 
 The adapter must support wgpu's TIMESTAMP_QUERY feature; otherwise startup reports an explicit error. Each output reports submitted frames per second, sample count, mean and p95 sum of measured GPU pass durations, and mean milliseconds per effect category every five seconds. One in fifteen submitted frames is sampled, with asynchronous readback; samples are skipped if the previous result is still pending. Frames with more than 512 passes are not profiled. This is not compositor presentation FPS or end-to-end latency. GPU timestamp instrumentation can itself affect scheduling, so compare utilization with profiling disabled for final benchmarks.
@@ -388,8 +389,10 @@ src/desktop.rs  raw Wayland protocols, output surfaces, frame pacing, reload
 src/export.rs   headless render, RGBA readback, FFmpeg encoding
 src/main.rs     CLI and mpvpaper playback
 src/audio.rs    playback capture, FFT, spectrum and modulation envelopes
-shaders/        WGSL geometry and built-in/custom effects
-scenes/         minimal smoke scene + original Pure Black-inspired demo
+assets/shaders/ shared WGSL geometry, built-in and custom effects
+assets/scripts/ shared telemetry and audio helpers
+materials/      reusable procedural material effects
+scenes/<name>/  scene TOML variants and local assets/
 ```
 
 The four intermediate render textures are reused on each output: two ping-pong textures for a layer, two for the composited scene/global effects. Geometry is instanced; colors are linear and intermediate textures use RGBA16Float with premultiplied-alpha blending. A single GPU device is shared across outputs. Frame callbacks plus an FPS cap pace the renderer; optional Hyprland IPC suspension is available for fullscreen and DPMS, not arbitrary occlusion. The initial desktop adapter is selected for the first output; mixed-GPU outputs may not work.
@@ -423,4 +426,4 @@ stops = [
 
 Use 2..4 strictly increasing stops in [0,1]. Colors may include alpha; interpolation is linear-premultiplied. Outside the first/last stop the endpoint color is held. Radial gradients use normalized shape-local distance from the center to the ellipse edge. Linear gradients use `kind = "linear"` and optional `rotation` in degrees (0 = left to right, 90 = top to bottom); the direction spans the local bounding box. Gradients replace the solid shape color, respect shape opacity, audio opacity, outlines and cutouts, and move/rotate with the shape. Audio color modulation is rejected for gradient shapes. There are no extra render passes or textures, but instance data grows to carry the stops.
 
-Preview `scenes/png_gradients.toml` for both features.
+Preview `scenes/png_gradients/png_gradients.toml` for both features.

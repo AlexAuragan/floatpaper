@@ -20,9 +20,9 @@ Install the Vulkan driver for your GPU (e.g. `vulkan-radeon` or `vulkan-intel`) 
 ## Run
 
 ```sh
-floatpaper preview scenes/spaceship.toml
-floatpaper live scenes/spaceship.toml
-floatpaper live scenes/spaceship.toml --output DP-1
+floatpaper preview scenes/spaceship/spaceship.toml
+floatpaper live scenes/spaceship/spaceship.toml
+floatpaper live scenes/spaceship/spaceship.toml --output DP-1
 ```
 
 Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`, `toggle` or `status` to control a live wallpaper.
@@ -31,24 +31,25 @@ Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`,
 
 | Scene | Demonstrates |
 |---|---|
-| [circles_of_death](scenes/circles_of_death.toml) | Crimson battlefield, rotating cog and procedural snowfall |
-| [png_gradients](scenes/png_gradients.toml) | Native PNG sprites and linear/radial gradients |
-| [crystallized](scenes/crystallized.toml) | Layered crystal cavern, procedural materials and floating diamond emblem |
-| [minimal](scenes/minimal.toml) | Basic shapes and animation |
-| [pure_black](scenes/pure_black.toml) | Layered effects |
-| [cutout](scenes/cutout.toml) | Cutouts, grids and glitch |
-| [cutout_reactive](scenes/cutout_reactive.toml) | Kick-driven glitch accents |
-| [pure_black_reactive](scenes/pure_black_reactive.toml) | Kick-driven glitch and bass-driven motion/rotation |
-| [spaceship](scenes/spaceship.toml) | Standalone sci-fi flight HUD; suitable for video export |
-| [spaceship_reactive](scenes/spaceship_reactive.toml) | Live ASCII telemetry, output volume and reactive orbital glow |
-| [audio_reactive](scenes/audio_reactive.toml) | Audio-driven glow, glitch, rotation and spectrum |
+| [circles_of_death](scenes/circles_of_death/circles_of_death.toml) | Crimson battlefield, rotating cog and procedural snowfall |
+| [outer_wilds](scenes/outer_wilds/outer_wilds.toml) | Quiet rotating planet, campfire, drifting smoke and stars |
+| [png_gradients](scenes/png_gradients/png_gradients.toml) | Native PNG sprites and linear/radial gradients |
+| [crystallized](scenes/crystallized/crystallized.toml) | Layered crystal cavern, procedural materials and floating diamond emblem |
+| [minimal](scenes/minimal/minimal.toml) | Basic shapes and animation |
+| [pure_black](scenes/pure_black/pure_black.toml) | Layered effects |
+| [cutout](scenes/cutout/cutout.toml) | Cutouts, grids and glitch |
+| [cutout_reactive](scenes/cutout/cutout_reactive.toml) | Kick-driven glitch accents |
+| [pure_black_reactive](scenes/pure_black/pure_black_reactive.toml) | Kick-driven glitch and bass-driven motion/rotation |
+| [spaceship](scenes/spaceship/spaceship.toml) | Standalone sci-fi flight HUD; suitable for video export |
+| [spaceship_reactive](scenes/spaceship/spaceship_reactive.toml) | Live ASCII telemetry, output volume and reactive orbital glow |
+| [audio_reactive](scenes/audio_reactive/audio_reactive.toml) | Audio-driven glow, glitch, rotation and spectrum |
 
 For the new reactive spacecraft, install `wireplumber` for `wpctl` (PipeWire output volume) and `libpulse` for audio capture:
 
 ```sh
-floatpaper trust scenes/spaceship_reactive.toml
-floatpaper preview scenes/spaceship_reactive.toml
-floatpaper live scenes/spaceship_reactive.toml
+floatpaper trust scenes/spaceship/spaceship_reactive.toml
+floatpaper preview scenes/spaceship/spaceship_reactive.toml
+floatpaper live scenes/spaceship/spaceship_reactive.toml
 ```
 
 The standalone `spaceship.toml` requires no command trust or audio capture and can be exported to MP4 for playback on other platforms. Floatpaper itself remains a Wayland application.
@@ -60,8 +61,8 @@ The standalone `spaceship.toml` requires no command trust or audio capture and c
 Install `libpulse` for `parec` and use a running PulseAudio-compatible server (such as PipeWire with pipewire-pulse).
 
 ```sh
-floatpaper preview scenes/audio_reactive.toml
-floatpaper live scenes/audio_reactive.toml
+floatpaper preview scenes/audio_reactive/audio_reactive.toml
+floatpaper live scenes/audio_reactive/audio_reactive.toml
 ```
 
 Playback audio is captured when the scene sets `[audio] enabled = true`. It is processed locally, not recorded to disk. Audio-reactive properties and spectrum bars are described in the reference.
@@ -71,11 +72,30 @@ Playback audio is captured when the scene sets `[audio] enabled = true`. It is p
 Install FFmpeg with libx264 and, for playback, mpvpaper (AUR).
 
 ```sh
-floatpaper export scenes/pure_black.toml -o wallpaper.mp4
+floatpaper export scenes/pure_black/pure_black.toml -o wallpaper.mp4
 floatpaper play wallpaper.mp4
 ```
 
 MP4 cannot display live command output or audio reactivity; export warns and uses base parameters and text defaults.
+
+## Repository layout
+
+```
+assets/
+  shaders/       Shared built-in and custom WGSL effects
+  scripts/       Shared telemetry and audio helpers
+materials/       Reusable surface/material effects
+scenes/
+  outer_wilds/
+    outer_wilds.toml
+    assets/      Planet artwork and scene-specific WGSL
+  spaceship/
+    spaceship.toml
+    spaceship_reactive.toml
+    assets/      Artwork and spacecraft HUD script
+```
+
+Each scene family owns its TOML variants and private assets. Relative paths resolve from the individual TOML file. If migrating an existing checkout, update wallpaper launch commands to the new paths and reauthorize moved command-enabled scenes after reviewing their scripts.
 
 ## Documentation
 

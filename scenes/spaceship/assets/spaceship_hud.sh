@@ -17,7 +17,7 @@ case "${1:-}" in
         ;;
     core)
         cpu=-- gpu=-- temp=--
-        if data=$(bash "$(dirname "$0")/telemetry.sh"); then
+        if data=$(bash "$(dirname "$0")/../../../assets/scripts/telemetry.sh"); then
             while read -r key value; do
                 case "$key" in
                     CPU) cpu=${value%%%} ;;

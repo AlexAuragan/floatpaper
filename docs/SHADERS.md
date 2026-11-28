@@ -15,12 +15,12 @@ All support the intensity uniform and a seamless phase cycle (except the time-in
 
 ## Examples
 
-Each `scenes/shader_lab_<name>.toml` uses the same geometry and one effect. This intentionally duplicates a tiny test fixture for isolated previews; the production scenes remain independent. The canonical `scenes/circles_of_death.toml` uses the preferred `snow_1` variant. The previous `battle_snow.wgsl` remains available for comparison by changing the effect configuration.
+Each `scenes/shader_lab/shader_lab_<name>.toml` uses the same geometry and one effect. This intentionally duplicates a tiny test fixture for isolated previews; the production scenes remain independent. The canonical `scenes/circles_of_death/circles_of_death.toml` uses the preferred `snow_1` variant. The previous `battle_snow.wgsl` remains available for comparison by changing the effect configuration.
 
 ```toml
 [[effects]]
 kind = "custom"
-shader = "../shaders/snow_1.wgsl"
+shader = "../../assets/shaders/snow_1.wgsl"
 intensity = 0.65
 spacing = 48
 rotation = -18

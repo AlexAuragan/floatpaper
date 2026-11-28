@@ -3,7 +3,7 @@ fps = 30
 loop_seconds = 48.0
 seed = 302
 background = "#10131d"
-effects = [{ kind = "custom", shader = "../shaders/glitch_2.wgsl", intensity = 0.8, spacing = 24, period = 8, rotation = -18, color = "#ffffff" }]
+effects = [{ kind = "custom", shader = "../../assets/shaders/snow_1.wgsl", intensity = 0.8, spacing = 48, period = 16, rotation = -18, color = "#b7c2d1" }]
 
 [[layers]]
 name = "contrast target"
