@@ -454,65 +454,73 @@ text = '''
  |O[=]O|                         
  |_____|                         '''
 
-# Notes drift independently above the stereo. Base alpha is zero.
-# Volume keeps the main note visible during sustained playback; mids
-# and treble bring out the smaller notes with different envelopes.
+# Notes rise from the stereo, fade out, and recycle invisibly.
+# Native linear travel is in viewport-height units. Negative Y rises.
+# recycle_fade multiplies the audio-controlled opacity at both endpoints.
+# Independent periods and phases stagger the emission; no shader needed.
 [[layers.shapes]]
 kind = "text"
 text = '''
     ♪                            '''
 anchor = "ship"
-anchor_offset = [0.0, -0.108]
+# Linear motion starts at center minus half travel; place its start at the stereo.
+anchor_offset = [0.0, -0.1380]
 size = [0.35, 0.018]
 font_size = 48.0
 line_height = 1.0
 color = "#D4DFCA"
 opacity = 0.0
-motion = "drift"
-radius = [0.006, 0.010]
-period = 6.0
+motion = "linear"
+travel = [-0.006, -0.090]
+period = 4.0
+phase = 0.00
+recycle_fade = 0.35
 [layers.shapes.audio]
 signal = "volume"
-opacity = 1.0
+opacity = 1.00
 attack = 0.06
 decay = 0.45
 
 [[layers.shapes]]
 kind = "text"
 text = '''
-        ♫                        '''
+     ♫                           '''
 anchor = "ship"
-anchor_offset = [0.0, -0.135]
+# Linear motion starts at center minus half travel; place its start at the stereo.
+anchor_offset = [0.0, -0.1505]
 size = [0.35, 0.020]
 font_size = 48.0
 line_height = 1.0
 color = "#A1C2C6"
 opacity = 0.0
-motion = "drift"
-radius = [0.008, 0.012]
-period = 8.0
+motion = "linear"
+travel = [0.009, -0.115]
+period = 5.0
 phase = 0.35
+recycle_fade = 0.35
 [layers.shapes.audio]
 signal = "mid"
-opacity = 1.0
+opacity = 1.00
 attack = 0.04
-decay = 0.30
+decay = 0.3
 
 [[layers.shapes]]
 kind = "text"
 text = '''
-  ♩                              '''
+   ♩                             '''
 anchor = "ship"
-anchor_offset = [0.0, -0.152]
+# Linear motion starts at center minus half travel; place its start at the stereo.
+anchor_offset = [0.0, -0.1305]
 size = [0.35, 0.016]
 font_size = 48.0
 line_height = 1.0
 color = "#A1C2C6"
 opacity = 0.0
-motion = "drift"
-radius = [0.007, 0.010]
-period = 10.0
+motion = "linear"
+travel = [-0.018, -0.075]
+period = 6.0
 phase = 0.65
+recycle_fade = 0.35
 [layers.shapes.audio]
 signal = "treble"
 opacity = 0.95
