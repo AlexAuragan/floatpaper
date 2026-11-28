@@ -404,13 +404,13 @@ phase = 0.0
 # then clips the immersed portion. It never draws the boat or sailor.
 # intensity controls the heave, rotation is the maximum roll in degrees.
 [[layers]]
-name = "Sailboat and sailor"
+name = "Boat background mask"
 effects = [
-    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+    { kind = "custom", shader = "assets/day_boat_mask.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
 ]
 
-# Native text silhouette in the background color: hides the sea inside
-# the sail and hull. Edit alongside the boat outline if changing its geometry.
+# Native text silhouette. Its alpha is the mask; the effect supplies the
+# current sky/water background at the transformed screen position.
 [[layers.shapes]]
 kind = "text"
 anchor = "ship"
@@ -418,7 +418,7 @@ anchor_offset = [0.0, -0.134]
 size = [0.35, 0.39]
 font_size = 48.0
 line_height = 1.0
-color = "#091117"
+color = "#FFFFFF"
 text = '''
 
 
@@ -443,6 +443,12 @@ text = '''
    ███████████████████████████
     █████████████████████████
      ███████████████████████'''
+
+[[layers]]
+name = "Sailboat and sailor"
+effects = [
+    { kind = "custom", shader = "assets/buoyancy.wgsl", offset = [0.333333, 0.64], intensity = 1.0, rotation = 10.0 },
+]
 
 # Visible boat artwork.
 [[layers.shapes]]
