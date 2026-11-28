@@ -9,6 +9,55 @@ fn camp_noise(p: vec2<f32>) -> f32 {
     return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),w.x),
                mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),w.x),w.y);
 }
+// The river's unique SVG fill is a water-only material mask. The centerline
+// follows the original meander in SVG coordinates, with distance measured
+// along the stream rather than along a fixed screen axis.
+fn river_coordinates(p: vec2<f32>) -> vec2<f32> {
+    var points = array<vec2<f32>, 24>(vec2(-218.0,-187.0), vec2(-177.0,-168.0), vec2(-144.0,-146.0), vec2(-124.0,-124.0), vec2(-124.0,-105.0), vec2(-137.0,-83.0), vec2(-157.0,-56.0), vec2(-164.0,-32.0), vec2(-154.0,-7.0), vec2(-132.0,8.0), vec2(-96.0,16.0), vec2(-60.0,24.0), vec2(-30.0,39.0), vec2(-11.0,61.0), vec2(-8.0,80.0), vec2(-20.0,103.0), vec2(-32.0,128.0), vec2(-31.0,150.0), vec2(-12.0,172.0), vec2(20.0,191.0), vec2(65.0,205.0), vec2(111.0,222.0), vec2(143.0,243.0), vec2(171.0,267.0));
+    var best = 1e9;
+    var result = vec2(0.0);
+    var along = 0.0;
+    for (var i = 0; i < 23; i = i+1) {
+        let start = points[i];
+        let segment = points[i+1]-start;
+        let len = length(segment);
+        let dir = segment/len;
+        let u = clamp(dot(p-start,dir),0.0,len);
+        let delta = p-start-dir*u;
+        let d = dot(delta,delta);
+        if d < best {
+            best = d;
+            result = vec2(along+u,dot(delta,vec2(-dir.y,dir.x)));
+        }
+        along += len;
+    }
+    return result;
+}
+
+// Periodic noise in downstream distance. Wrap the hash lattice, not the
+// interpolated value, so advection remains continuous at the loop seam.
+fn river_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let w = f*f*(vec2(3.0)-2.0*f);
+    let x0 = i.x-floor(i.x/32.0)*32.0;
+    let x1 = x0+1.0-floor((x0+1.0)/32.0)*32.0;
+    return mix(mix(hash(vec2(x0,i.y)),hash(vec2(x1,i.y)),w.x),
+               mix(hash(vec2(x0,i.y+1.0)),hash(vec2(x1,i.y+1.0)),w.x),w.y);
+}
+
+fn river_current(p: vec2<f32>, phase: f32) -> f32 {
+    let st = river_coordinates(p);
+    let travel = phase*32.0*9.0;
+    let advected = st.x/20.0-travel;
+    let across = st.y/5.5;
+    let drift = sin(st.x*0.035+phase*6.283185307*13.0)*0.24;
+    let n = river_noise(vec2(advected,across+drift));
+    let glints = smoothstep(0.62,0.88,n);
+    let ripple = 0.5+0.5*sin(6.283185307*(st.x/31.0-phase*186.0)+st.y*0.12);
+    return 0.80+0.28*n+0.60*glints*(0.60+0.40*ripple);
+}
+
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample_source(uv);
     let aspect = params.resolution.x / params.resolution.y;
@@ -35,6 +84,17 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let interior = 1.0 - 0.94*(1.0-smoothstep(95.0,255.0,length(p)));
     var rgb = c.rgb * (moon*interior + 0.76*illumination)
         + warm*c.a*illumination*0.019*power;
+    // Only the original river fill receives the moving material. Foreground
+    // trees, stones and banks already cover the water in the sprite.
+    let water_rgb = vec3(0.0666259,0.1980693,0.2158605);
+    let water_distance = length(c.rgb/max(c.a,0.00001)-water_rgb);
+    let water = (1.0-smoothstep(0.010,0.045,water_distance))*smoothstep(0.65,0.98,c.a);
+    if water > 0.001 && length(p) < 272.0 {
+        let current = river_current(p,params.loop_phase);
+        rgb *= mix(1.0,current,water*power);
+        // Small cool reflections are suppressed in the deliberately dark interior.
+        rgb += vec3(0.012,0.030,0.037)*max(current-1.0,0.0)*water*c.a*interior*power;
+    }
     var a = c.a;
     // Avoid expensive smoke and spark calculations away from the campfire.
     // This branch contains no texture sampling or implicit derivatives.
