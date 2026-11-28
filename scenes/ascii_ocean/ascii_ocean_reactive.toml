@@ -419,8 +419,8 @@ effects = [
 [[layers.shapes]]
 kind = "triangle"
 anchor = "ship"
-anchor_offset = [-0.023, -0.151]
-size = [0.270, 0.218]
+anchor_offset = [-0.012, -0.149]
+size = [0.30, 0.278]
 color = "#D8C9A3"
 
 # Wooden hull — upper section, inset from the sloping sides.
