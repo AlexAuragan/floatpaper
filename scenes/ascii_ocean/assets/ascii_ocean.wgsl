@@ -121,17 +121,20 @@ fn ocean_sailor(x: i32, y: i32, phase: f32) -> u32 {
     }
     return 0u;
 }
-fn ocean_boat_sample(b: vec2<f32>, phase: f32) -> vec2<f32> {
-    // A finer local grid keeps the person proportional to the ship.
-    let sailor=(b-vec2(32.0,13.0))*1.4;
-    let sx=i32(floor(sailor.x)); let sy=i32(floor(sailor.y));
-    if (sx>=0 && sx<8 && sy>=0 && sy<4) {
-        let person=ocean_sailor(sx,sy,phase);
-        if (person!=0u) {
-            let mask=ocean_glyph(person,fract(sailor));
-            if (mask>0.0) { return vec2(mask,mask); }
-        }
-    }
+// Independent sailor sprite, attached to the deck in boat-local coordinates.
+fn ocean_sailor_sample(b: vec2<f32>, phase: f32) -> f32 {
+    // The deck underscore occupies y=16+7/9 through 16+8/9.
+    // The bottom pixels of the sailor's legs reach local y=3+8/9.
+    // Align those pixel edges, not the character cell boundaries.
+    let deck_y=16.0+7.0/9.0;
+    let scale=1.0;
+    let sailor=(b-vec2(31.0,deck_y-(3.0+8.0/9.0)*scale))/scale;
+    let sx=i32(floor(sailor.x));
+    let sy=i32(floor(sailor.y));
+    if (sx<0 || sx>=8 || sy<0 || sy>=4) { return 0.0; }
+    return ocean_glyph(ocean_sailor(sx,sy,phase),fract(sailor));
+}
+fn ocean_boat_sample(b: vec2<f32>) -> vec2<f32> {
     let ix=i32(floor(b.x));
     let iy=i32(floor(b.y));
     if (ix<0 || ix>=38 || iy<0 || iy>=23) { return vec2(0.0); }
@@ -222,10 +225,20 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     if (b.x>=-1.0 && b.x<39.0 && b.y>=-1.0 && b.y<24.0) {
         let dx=rotate_point(vec2(0.25/res.y,0.0),-roll)/boat_cell;
         let dy=rotate_point(vec2(0.0,0.25/res.y),-roll)/boat_cell;
-        boat=(ocean_boat_sample(b-dx-dy,params.loop_phase)+ocean_boat_sample(b+dx-dy,params.loop_phase)
-             +ocean_boat_sample(b-dx+dy,params.loop_phase)+ocean_boat_sample(b+dx+dy,params.loop_phase))*0.25;
+        boat=(ocean_boat_sample(b-dx-dy)+ocean_boat_sample(b+dx-dy)
+             +ocean_boat_sample(b-dx+dy)+ocean_boat_sample(b+dx+dy))*0.25;
     }
     var rgb=sea*(1.0-boat.y)+bg*(boat.y-boat.x)+ink_boat*boat.x;
+    // Composite the sailor independently over the boat, sharing its transform.
+    if (b.x>=30.0 && b.x<40.0 && b.y>=11.0 && b.y<18.0) {
+        let dx=rotate_point(vec2(0.25/res.y,0.0),-roll)/boat_cell;
+        let dy=rotate_point(vec2(0.0,0.25/res.y),-roll)/boat_cell;
+        let sailor=(ocean_sailor_sample(b-dx-dy,params.loop_phase)
+                  +ocean_sailor_sample(b+dx-dy,params.loop_phase)
+                  +ocean_sailor_sample(b-dx+dy,params.loop_phase)
+                  +ocean_sailor_sample(b+dx+dy,params.loop_phase))*0.25;
+        rgb=mix(rgb,ink_boat,sailor);
+    }
     // Foreground water is a true occluder, including the empty spaces
     // between its ASCII glyphs. A nearer swell can rise above the keel.
     let near_swell=ocean_swell(screen.x+0.045,t+0.13);
