@@ -73,6 +73,7 @@ struct App {
     output: String,
     saved: Settings,
     allow_non_loop: bool,
+    pending_live: Option<Vec<std::ffi::OsString>>,
 }
 
 impl App {
@@ -80,7 +81,7 @@ impl App {
         let (tx, rx) = mpsc::sync_channel(256);
         let mut app = Self { root: PathBuf::new(), cli: PathBuf::new(), families: vec![], family: 0, variant: 0,
             texture: None, preview_error: String::new(), status: String::new(), log: String::new(), tx, rx,
-            jobs: vec![], width: 3840, height: 2160, fps: 30, duration: String::new(), output: String::new(), saved: Settings::default(), allow_non_loop: false };
+            jobs: vec![], width: 3840, height: 2160, fps: 30, duration: String::new(), output: String::new(), saved: Settings::default(), allow_non_loop: false, pending_live: None };
         match locate().and_then(|(root, cli)| {
             let families = discover(&root).map_err(|e| format!("Discover scenes: {e}"))?;
             Ok((root, cli, families))
@@ -174,11 +175,22 @@ impl App {
                 Ok(Some(code)) => {
                     let job = self.jobs.remove(i);
                     self.status = format!("{} exited: {}", job.kind, code);
+                    if job.kind == "stop" && !code.success() { self.pending_live = None; }
                 }
                 Ok(None) => i += 1,
                 Err(e) => { self.status = format!("Process status: {e}"); i += 1; }
             }
         }
+    }
+
+    fn set_live(&mut self, scene: &Path) {
+        let mut args = vec!["live".into(), scene.as_os_str().to_owned()];
+        if !self.output.trim().is_empty() { args.extend(["--output".into(), self.output.trim().into()]); }
+        if self.jobs.iter().any(|j| j.kind == "live") {
+            self.pending_live = Some(args);
+            self.start("stop", vec!["stop".into()]);
+            if !self.jobs.iter().any(|j| j.kind == "stop") { self.pending_live = None; }
+        } else { self.start("live", args); }
     }
 
     fn export(&mut self, scene: &Path, video: bool) {
@@ -201,6 +213,9 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.poll();
+        if !self.jobs.iter().any(|j| j.kind == "live" || j.kind == "stop") {
+            if let Some(args) = self.pending_live.take() { self.start("live", args); }
+        }
         if !self.jobs.is_empty() { ctx.request_repaint_after(Duration::from_millis(150)); }
         egui::SidePanel::left("families").default_width(200.0).show(ctx, |ui| {
             ui.heading("Wallpapers");
@@ -236,18 +251,13 @@ impl eframe::App for App {
                         if mode == "Specific display" { ui.text_edit_singleline(&mut self.output); }
                     });
                     ui.horizontal_wrapped(|ui| {
-                        if ui.add_enabled(!self.jobs.iter().any(|j| j.kind == "live"), egui::Button::new("Set live wallpaper")).clicked() {
-                            let mut args = vec!["live".into(), scene.as_os_str().to_owned()];
-                            if !self.output.trim().is_empty() { args.extend(["--output".into(), self.output.trim().into()]); }
-                            self.start("live", args);
-                        }
+                        if ui.add_enabled(!self.jobs.iter().any(|j| j.kind == "stop"), egui::Button::new("Set live wallpaper")).clicked() { self.set_live(&scene); }
                         if ui.button("Preview").clicked() { self.start("preview", vec!["preview".into(), scene.as_os_str().to_owned()]); }
                         if ui.button("Pause / resume").clicked() { self.start("toggle", vec!["toggle".into()]); }
                         if ui.button("Status").clicked() { self.start("status", vec!["status".into()]); }
-                        if ui.button("Stop GUI-started live").clicked() {
-                            if let Some(job) = self.jobs.iter_mut().find(|j| j.kind == "live") {
-                                self.status = match job.child.kill() { Ok(()) => "Stop requested".into(), Err(e) => format!("Stop failed: {e}") };
-                            }
+                        if ui.add_enabled(!self.jobs.iter().any(|j| j.kind == "stop"), egui::Button::new("Stop wallpaper")).clicked() {
+                            self.pending_live = None;
+                            self.start("stop", vec!["stop".into()]);
                         }
                     });
                     ui.separator();

@@ -8,6 +8,7 @@ pub enum Command {
     Resume,
     Toggle,
     Status,
+    Stop,
 }
 
 impl Command {
@@ -17,6 +18,7 @@ impl Command {
             Self::Resume => "resume",
             Self::Toggle => "toggle",
             Self::Status => "status",
+            Self::Stop => "stop",
         }
     }
 
@@ -26,6 +28,7 @@ impl Command {
             "resume" => Ok(Self::Resume),
             "toggle" => Ok(Self::Toggle),
             "status" => Ok(Self::Status),
+            "stop" => Ok(Self::Stop),
             _ => bail!("Unknown control command"),
         }
     }
@@ -62,7 +65,7 @@ impl Clock {
             Command::Pause => true,
             Command::Resume => false,
             Command::Toggle => !self.paused(),
-            Command::Status => return,
+            Command::Status | Command::Stop => return,
         };
         if pause && !self.paused() {
             self.paused_at = Some(now);
@@ -119,6 +122,7 @@ mod tests {
             Command::Resume,
             Command::Toggle,
             Command::Status,
+            Command::Stop,
         ] {
             assert_eq!(Command::parse(command.wire()).unwrap(), command);
         }

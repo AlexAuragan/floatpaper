@@ -691,6 +691,13 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
             .handle()
             .insert_source(rx, |event, _, state| {
                 if let channel::Event::Msg(request) = event {
+                    if request.command == crate::control::Command::Stop {
+                        if request.reply.send("stopping").is_ok() {
+                            if let Err(e) = request.delivered.recv_timeout(Duration::from_secs(2)) { eprintln!("Stop acknowledgement: {e}"); }
+                        }
+                        state.quit = true;
+                        return;
+                    }
                     let was_paused = state.clock.paused();
                     state.clock.apply(request.command, Instant::now());
                     if was_paused != state.clock.paused() {

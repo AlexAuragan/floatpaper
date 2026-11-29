@@ -69,6 +69,7 @@ pub struct Server {
     pipe: Handle,
     connected: Option<Instant>,
     replied: bool,
+    stopping: bool,
 }
 
 impl Server {
@@ -97,7 +98,7 @@ impl Server {
             return Err(std::io::Error::last_os_error()).context("Bind private control pipe (another live instance may be running)");
         }
         eprintln!("Runtime control: {}", String::from_utf16_lossy(&name[..name.len()-1]));
-        Ok(Self { pipe: Handle(pipe), connected: None, replied: false })
+        Ok(Self { pipe: Handle(pipe), connected: None, replied: false, stopping: false })
     }
 
     fn disconnect(&mut self) -> Result<()> {
@@ -111,6 +112,8 @@ impl Server {
         self.replied = false;
         Ok(())
     }
+
+    pub fn stopped(&self) -> bool { self.stopping && self.connected.is_none() }
 
     pub fn poll(&mut self, apply: impl FnOnce(Command) -> &'static str) -> Result<()> {
         if self.connected.is_none() {
@@ -144,7 +147,11 @@ impl Server {
         if read == 0 || self.replied { self.disconnect()?; return Ok(()); }
         let status = match std::str::from_utf8(&bytes[..read as usize]) {
             Ok(line) if line.ends_with('\n') => match Command::parse(line.trim_end()) {
-                Ok(command) => apply(command),
+                Ok(command) => {
+                    let reply = apply(command);
+                    if command == Command::Stop { self.stopping = true; }
+                    reply
+                },
                 Err(e) => { eprintln!("Control command: {e:#}"); "error" }
             },
             _ => { eprintln!("Invalid control message"); "error" }
@@ -194,7 +201,7 @@ pub fn send(command: Command) -> Result<()> {
         if unsafe { ReadFile(pipe.0, bytes.as_mut_ptr(), bytes.len() as u32, &mut read, null_mut()) } != 0 {
             let line = std::str::from_utf8(&bytes[..read as usize])?;
             match line {
-                "paused\n" | "running\n" => { print!("{line}"); return Ok(()); }
+                "paused\n" | "running\n" | "stopping\n" => { print!("{line}"); return Ok(()); }
                 _ => bail!("Control command failed: {}", line.trim_end()),
             }
         }

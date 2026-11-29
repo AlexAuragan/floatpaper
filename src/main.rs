@@ -56,6 +56,8 @@ enum Action {
     Toggle,
     /// Print the running live wallpaper's manual pause state.
     Status,
+    /// Gracefully stop the controlled live wallpaper.
+    Stop,
     /// Render a single deterministic PNG frame (no FFmpeg required).
     Screenshot {
         scene: PathBuf,
@@ -131,6 +133,7 @@ fn main() -> Result<()> {
         Action::Resume => control::send(control::Command::Resume),
         Action::Toggle => control::send(control::Command::Toggle),
         Action::Status => control::send(control::Command::Status),
+        Action::Stop => control::send(control::Command::Stop),
         Action::Screenshot { scene, output, width, height, time, overwrite } =>
             export::screenshot(&scene, &output, width, height, time, overwrite),
         Action::Export {

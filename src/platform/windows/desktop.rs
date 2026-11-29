@@ -271,6 +271,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         let now = Instant::now();
         if let Some(server) = &mut control {
             server.poll(|command| {
+                if command == crate::control::Command::Stop { return "stopping"; }
                 let was_paused = clock.paused();
                 clock.apply(command, Instant::now());
                 if was_paused != clock.paused() {
@@ -285,6 +286,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                 }
                 clock.status()
             })?;
+            if server.stopped() { break; }
         }
         if let Some(host) = &desktop_host {
             if now >= check_host_at {

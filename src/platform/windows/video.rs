@@ -295,11 +295,13 @@ pub fn run(path: &Path, output: &str, hwdec: &str) -> Result<()> {
         }
         let now = Instant::now();
         server.poll(|command| {
+                if command == crate::control::Command::Stop { return "stopping"; }
             let was_paused = clock.paused();
             clock.apply(command, Instant::now());
             if was_paused != clock.paused() { eprintln!("Video wallpaper {}", clock.status()); }
             clock.status()
         })?;
+        if server.stopped() { break; }
         if now >= check_host {
             check_host = now + Duration::from_secs(1);
             let selected = wallpaper::selected(&wallpaper::monitors()?, Some(output));

@@ -18,6 +18,7 @@ use std::{
 pub struct Request {
     pub command: Command,
     pub reply: mpsc::Sender<&'static str>,
+    pub delivered: mpsc::Receiver<()>,
 }
 
 fn socket_path() -> Result<PathBuf> {
@@ -142,12 +143,15 @@ fn handle(stream: &mut UnixStream, tx: &Sender<Request>) -> Result<()> {
     }
     let command = Command::parse(line.trim_end())?;
     let (reply, response) = mpsc::channel();
-    tx.send(Request { command, reply })
+    let (done, delivered) = mpsc::channel();
+    tx.send(Request { command, reply, delivered })
         .map_err(|_| anyhow::anyhow!("Render loop has stopped"))?;
     let status = response
         .recv_timeout(Duration::from_secs(2))
         .context("Render loop did not acknowledge command")?;
-    writeln!(stream, "{status}")?;
+    let result = writeln!(stream, "{status}");
+    if let Err(e) = done.send(()) { if command == Command::Stop { eprintln!("Stop acknowledgement receiver closed: {e}"); } }
+    result?;
     Ok(())
 }
 
@@ -165,7 +169,7 @@ pub fn send(command: Command) -> Result<()> {
     let mut line = String::new();
     BufReader::new(stream).take(64).read_line(&mut line)?;
     match line.as_str() {
-        "paused\n" | "running\n" => print!("{line}"),
+        "paused\n" | "running\n" | "stopping\n" => print!("{line}"),
         _ => bail!("Control command failed: {}", line.trim_end()),
     }
     Ok(())
