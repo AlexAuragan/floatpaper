@@ -3,7 +3,7 @@ name = "floatpaper"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Layered procedural Wayland wallpapers and deterministic video export"
+description = "Layered procedural wallpapers and deterministic video export"
 
 [dependencies]
 anyhow = "1.0"
@@ -18,6 +18,10 @@ toml = "0.8"
 wgpu = "0.19.4"
 pollster = "0.3"
 raw-window-handle = "0.6"
+ctrlc = "3.4"
+rustfft = "6.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-protocols = { version = "0.32", features = ["client"] }
@@ -25,9 +29,7 @@ wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 calloop = "0.13"
 calloop-wayland-source = "0.3"
 notify = "6.1"
-ctrlc = "3.4"
 libc = "0.2"
-rustfft = "6.2"
 
 [profile.release]
 lto = "thin"

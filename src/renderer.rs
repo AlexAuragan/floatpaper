@@ -55,12 +55,13 @@ impl Gpu {
             compatible_surface: surface,
             force_fallback_adapter: false,
         }))
-        .context("No compatible GPU adapter. Check Vulkan/Mesa drivers")?;
+        .context("No compatible GPU adapter. Check graphics drivers (Vulkan, DirectX 12 or other supported backend)")?;
         Self::from_adapter(adapter)
     }
 
     // wgpu 0.19 exposes vendor/device IDs but not a DRM render-node identity.
     // Restrict to Vulkan, for which these are PCI IDs, and reject ambiguity.
+    #[cfg(target_os = "linux")]
     pub fn matching_pci_adapter(
         instance: &wgpu::Instance,
         surface: &wgpu::Surface<'_>,

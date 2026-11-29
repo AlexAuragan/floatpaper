@@ -37,10 +37,7 @@ use wayland_protocols::wp::linux_dmabuf::zv1::client::{
 use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
 use wayland_protocols_wlr::layer_shell::v1::client::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 
-pub enum Mode {
-    Preview { width: u32, height: u32 },
-    Live { output: Option<String> },
-}
+pub use crate::platform::Mode;
 #[derive(Default)]
 struct Output {
     proxy: Option<wl_output::WlOutput>,
