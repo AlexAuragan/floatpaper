@@ -105,3 +105,10 @@ The existing cross-platform `export` command renders deterministic frames with W
 ```
 
 The smoke test intentionally permits a partial loop; omit `--duration` and `--allow-non-loop` for a complete scene loop. Check the resulting MP4 before testing `play`. Live audio and command sources are not recorded: export uses deterministic defaults. Windows export remains runtime-unverified.
+
+## Windows installer checklist (future install script)
+
+- Install or detect FFmpeg on PATH, including the `libx264` encoder, for MP4 export. Suggested WinGet command: `winget install --id Gyan.FFmpeg -e`. Refresh PATH for the current process or instruct the user to reopen their terminal. Verify with `ffmpeg -version` and `ffmpeg -encoders` (look for `libx264`). Missing FFmpeg was observed during the Windows export smoke test after successful GPU initialization.
+- For source builds, detect Rust stable MSVC and Visual Studio C++ Build Tools; prebuilt releases should not require these. Build or package the ASCII Ocean day-clock executable if distributing that reactive scene.
+- Native playback uses Media Foundation; Windows N may require the Media Feature Pack. Do not change system-wide PowerShell execution policy or automatically authorize scene commands.
+- Prefer idempotent dependency checks and explicit errors. The installer itself is not implemented yet; MP4 export and playback still require runtime validation.
