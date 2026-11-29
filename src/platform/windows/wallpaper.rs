@@ -3,7 +3,7 @@
 use anyhow::{bail, Context, Result};
 use std::{ptr::{null, null_mut}, time::{Duration, Instant}};
 use windows_sys::Win32::{
-    Foundation::{BOOL, HWND, LPARAM, POINT, RECT},
+    Foundation::{GetLastError, SetLastError, BOOL, HWND, LPARAM, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY, ScreenToClient},
     UI::WindowsAndMessaging::*,
 };
@@ -116,14 +116,32 @@ impl Host {
     // Modern Explorer uses a nonredirected Progman and layered children.
     // Our own window must be a sibling between DefView and WorkerW.
     pub fn attach(&self, window: HWND, rect: &Placement) -> Result<()> {
-        self.verify(window)?;
         if self.layered() {
             unsafe {
+                // Configure opacity while still a top-level layered HWND.
                 if SetLayeredWindowAttributes(window, 0, 255, LWA_ALPHA) == 0 {
                     return Err(std::io::Error::last_os_error()).context("Set opaque layered wallpaper");
                 }
+                let style = GetWindowLongW(window, GWL_STYLE) as u32;
+                SetLastError(0);
+                let old = SetWindowLongW(window, GWL_STYLE, ((style & !WS_POPUP) | WS_CHILD) as i32);
+                let error = GetLastError();
+                if old == 0 && error != 0 {
+                    bail!("Set wallpaper child style failed (Win32 error {error})");
+                }
+                SetLastError(0);
+                let previous = SetParent(window, self.hwnd());
+                let error = GetLastError();
+                if previous.is_null() && error != 0 {
+                    bail!("SetParent(Progman) failed (Win32 error {error})");
+                }
+                if GetParent(window) != self.hwnd() {
+                    bail!("SetParent(Progman) did not attach wallpaper (Win32 error {error})");
+                }
+                eprintln!("Layered wallpaper created and reparented to Progman");
             }
         }
+        self.verify(window)?;
         self.place(window, rect)?;
         eprintln!("Wallpaper window positioned ({:?}, {}x{}, layered={})",
             self.layout, rect.width, rect.height, self.layered());

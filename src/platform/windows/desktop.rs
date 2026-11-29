@@ -6,7 +6,7 @@ use notify::{RecursiveMode, Watcher};
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
 use std::{sync::{Arc, atomic::{AtomicBool, Ordering}}, num::NonZeroIsize, path::Path, ptr::{null, null_mut}, sync::mpsc, time::{Duration, Instant}};
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
+    Foundation::{GetLastError, SetLastError, HWND, LPARAM, LRESULT, RECT, WPARAM},
     System::LibraryLoader::GetModuleHandleW,
     UI::{HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow},
         WindowsAndMessaging::*},
@@ -71,16 +71,22 @@ fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32, layered:
             return Err(std::io::Error::last_os_error()).context("Register preview window class");
         }
         let live = !parent.is_null();
-        let style = if live { WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN } else { WS_OVERLAPPEDWINDOW };
+        // Create the modern layered window as a hidden top-level popup first.
+        // The child style and Explorer parent are applied in Host::attach.
+        let style = if layered { WS_POPUP | WS_CLIPSIBLINGS | WS_CLIPCHILDREN } else if live { WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN } else { WS_OVERLAPPEDWINDOW };
         let mut rect = RECT { left: 0, top: 0, right: w, bottom: h };
         if !live && AdjustWindowRectEx(&mut rect, style, 0, 0) == 0 {
             return Err(std::io::Error::last_os_error()).context("Adjust preview window size");
         }
         let ex_style = if live { WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | if layered { WS_EX_LAYERED | WS_EX_TRANSPARENT } else { 0 } } else { 0 };
+        SetLastError(0);
         let hwnd = CreateWindowExW(ex_style, class.as_ptr(), title.as_ptr(), style,
             if live { x } else { CW_USEDEFAULT }, if live { y } else { CW_USEDEFAULT }, rect.right - rect.left, rect.bottom - rect.top,
-            parent, null_mut(), module, null());
-        if hwnd.is_null() { return Err(std::io::Error::last_os_error()).context("Create preview window"); }
+            if layered { null_mut() } else { parent }, null_mut(), module, null());
+        if hwnd.is_null() {
+            let error = GetLastError();
+            bail!("CreateWindowExW failed (live={live}, layered={layered}, style={style:#x}, ex_style={ex_style:#x}, Win32 error={error})");
+        }
         if !live { ShowWindow(hwnd, SW_SHOW); }
         Ok(Window(hwnd))
     }
