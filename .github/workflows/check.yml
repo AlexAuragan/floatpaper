@@ -23,6 +23,8 @@ jobs:
         run: cargo test --locked
       - name: Release build
         run: cargo build --release --locked
+      - name: Test GUI
+        run: cargo test --manifest-path gui/Cargo.toml --target-dir target
       - name: Build GUI
         run: cargo build --release --manifest-path gui/Cargo.toml --target-dir target
       - name: Build Windows scene helper
@@ -39,6 +41,9 @@ jobs:
           if ($archive.Count -ne 1) { throw 'Expected one versioned bundle' }
           Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $bundle
           & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          if (-not (Test-Path (Join-Path $installed 'floatpaper-gui.exe'))) { throw 'Missing installed GUI' }
+          if (-not (Test-Path (Join-Path $installed 'scenes/sistine/preview.png'))) { throw 'Missing installed preview' }
+          if (-not (Test-Path (Join-Path $installed 'wallpapers/sistine.png'))) { throw 'Missing installed wallpaper' }
           & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/ascii_ocean/ascii_ocean_reactive_windows.toml')
           if ($LASTEXITCODE -ne 0) { throw 'Packaged ASCII Ocean validation failed' }
           & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/spaceship/spaceship_reactive_windows.toml')
@@ -56,6 +61,7 @@ jobs:
           & (Join-Path $installed 'scripts/uninstall-windows.ps1') -WhatIf
           if (-not (Test-Path (Join-Path $installed 'floatpaper.exe')) -or -not (Test-Path (Join-Path $installed '.floatpaper-install.json'))) { throw 'Dry run removed managed files' }
           & (Join-Path $installed 'scripts/uninstall-windows.ps1')
+          if (Test-Path (Join-Path $installed 'floatpaper-gui.exe')) { throw 'Uninstall left GUI' }
           if (Test-Path (Join-Path $installed 'floatpaper.exe')) { throw 'Uninstall left executable' }
           if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash -or -not (Test-Path $extra)) { throw 'Uninstall lost user data' }
       - name: Upload Windows bundle

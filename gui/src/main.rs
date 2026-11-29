@@ -1,6 +1,8 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod settings;
 use eframe::egui;
+use settings::Settings;
 use std::{fs, io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, sync::mpsc, thread, time::Duration};
 
 struct Family {
@@ -69,6 +71,8 @@ struct App {
     fps: u32,
     duration: String,
     output: String,
+    saved: Settings,
+    allow_non_loop: bool,
 }
 
 impl App {
@@ -76,15 +80,40 @@ impl App {
         let (tx, rx) = mpsc::sync_channel(256);
         let mut app = Self { root: PathBuf::new(), cli: PathBuf::new(), families: vec![], family: 0, variant: 0,
             texture: None, preview_error: String::new(), status: String::new(), log: String::new(), tx, rx,
-            jobs: vec![], width: 3840, height: 2160, fps: 30, duration: String::new(), output: String::new() };
+            jobs: vec![], width: 3840, height: 2160, fps: 30, duration: String::new(), output: String::new(), saved: Settings::default(), allow_non_loop: false };
         match locate().and_then(|(root, cli)| {
             let families = discover(&root).map_err(|e| format!("Discover scenes: {e}"))?;
             Ok((root, cli, families))
         }) {
-            Ok((root, cli, families)) => { app.root = root; app.cli = cli; app.families = families; app.select(ctx, 0); }
+            Ok((root, cli, families)) => { app.root = root; app.cli = cli; app.families = families; app.select(ctx, 0); app.restore(ctx); }
             Err(e) => app.status = e,
         }
         app
+    }
+
+    fn restore(&mut self, ctx: &egui::Context) {
+        match Settings::load() {
+            Ok(saved) => {
+                if let Some(i) = self.families.iter().position(|f| f.name == saved.family) { self.select(ctx, i); }
+                if let Some(f) = self.families.get(self.family) {
+                    if let Some(i) = f.variants.iter().position(|p| p.file_stem().and_then(|s| s.to_str()) == Some(saved.variant.as_str())) { self.variant = i; }
+                }
+                self.width = saved.width.clamp(1, 8192); self.height = saved.height.clamp(1, 8192);
+                self.fps = saved.fps.clamp(1, 240); self.output = saved.output.clone(); self.duration = saved.duration.clone();
+                self.allow_non_loop = saved.allow_non_loop;
+                self.saved = saved;
+            }
+            Err(e) => self.status = format!("Settings: {e}"),
+        }
+    }
+
+    fn persist(&mut self) {
+        let Some(f) = self.families.get(self.family) else { return; };
+        let next = Settings { family: f.name.clone(), variant: f.variants[self.variant].file_stem().unwrap_or_default().to_string_lossy().into_owned(), width: self.width, height: self.height, fps: self.fps, output: self.output.clone(), duration: self.duration.clone(), allow_non_loop: self.allow_non_loop };
+        if next != self.saved {
+            if let Err(e) = next.save() { self.status = format!("Save settings: {e}"); }
+            self.saved = next;
+        }
     }
 
     fn select(&mut self, ctx: &egui::Context, index: usize) {
@@ -159,6 +188,7 @@ impl App {
         let mut args = vec![if video { "export" } else { "screenshot" }.into(), scene.as_os_str().to_owned(), "-o".into(), path.into_os_string(),
             "--width".into(), self.width.to_string().into(), "--height".into(), self.height.to_string().into()];
         if video {
+            if self.allow_non_loop { args.push("--allow-non-loop".into()); }
             args.extend(["--fps".into(), self.fps.to_string().into()]);
             if !self.duration.trim().is_empty() {
                 args.extend(["--duration".into(), self.duration.trim().into()]);
@@ -195,7 +225,16 @@ impl eframe::App for App {
                         });
                     let scene = family.variants[self.variant].clone();
                     let static_png = self.root.join("wallpapers").join(format!("{}.png", family.name));
-                    ui.horizontal(|ui| { ui.label("Output (blank = all)"); ui.text_edit_singleline(&mut self.output); });
+                    ui.horizontal(|ui| {
+                        ui.label("Output");
+                        let mode = if self.output.is_empty() { "All monitors" } else if self.output == "PRIMARY" { "Primary" } else { "Specific display" };
+                        egui::ComboBox::from_id_salt("output").selected_text(mode).show_ui(ui, |ui| {
+                            if ui.selectable_label(mode == "All monitors", "All monitors").clicked() { self.output.clear(); }
+                            if cfg!(windows) && ui.selectable_label(mode == "Primary", "Primary").clicked() { self.output = "PRIMARY".into(); }
+                            if ui.selectable_label(mode == "Specific display", "Specific display").clicked() { self.output = if cfg!(windows) { "DISPLAY1".into() } else { "DP-1".into() }; }
+                        });
+                        if mode == "Specific display" { ui.text_edit_singleline(&mut self.output); }
+                    });
                     ui.horizontal_wrapped(|ui| {
                         if ui.add_enabled(!self.jobs.iter().any(|j| j.kind == "live"), egui::Button::new("Set live wallpaper")).clicked() {
                             let mut args = vec!["live".into(), scene.as_os_str().to_owned()];
@@ -218,6 +257,7 @@ impl eframe::App for App {
                         ui.label("FPS"); ui.add(egui::DragValue::new(&mut self.fps).range(1..=240));
                     });
                     ui.horizontal(|ui| { ui.label("MP4 duration (blank = full loop)"); ui.text_edit_singleline(&mut self.duration); });
+                    ui.checkbox(&mut self.allow_non_loop, "Allow partial (non-seamless) video loop");
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Export PNG").clicked() { self.export(&scene, false); }
                         if ui.button("Export MP4").clicked() { self.export(&scene, true); }
@@ -238,6 +278,7 @@ impl eframe::App for App {
                 });
             });
         });
+        self.persist();
     }
 }
 
