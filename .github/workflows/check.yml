@@ -28,8 +28,31 @@ jobs:
       - name: Check Linux launcher syntax
         if: runner.os == 'Linux'
         run: bash -n scripts/install-linux-launcher.sh
+
+      - name: Verify CLI commands
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe=target/release/floatpaper
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          "$exe" screenshot --help
+          "$exe" stop --help
       - name: Build GUI
         run: cargo build --release --manifest-path gui/Cargo.toml --target-dir target
+      - name: Smoke-test Linux launcher
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$(mktemp -d)"
+          trap 'rm -rf "$XDG_DATA_HOME"' EXIT
+          bash scripts/install-linux-launcher.sh
+          test -f "$XDG_DATA_HOME/applications/floatpaper.desktop"
+          grep -F 'floatpaper-gui"' "$XDG_DATA_HOME/applications/floatpaper.desktop"
+          if bash scripts/install-linux-launcher.sh; then
+            echo "Existing launcher should be preserved" >&2
+            exit 1
+          fi
       - name: Upload resolved GUI lockfile
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v6

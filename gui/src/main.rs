@@ -297,3 +297,27 @@ impl eframe::App for App {
 fn main() -> eframe::Result<()> {
     eframe::run_native("Floatpaper", eframe::NativeOptions::default(), Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx)))))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bundled_gallery_has_shared_images_and_platform_variants() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let families = discover(root).unwrap();
+        assert!(!families.is_empty());
+        for family in &families {
+            let preview = image::open(&family.preview).unwrap_or_else(|e| panic!("{}: {e}", family.preview.display()));
+            assert_eq!((preview.width(), preview.height()), (640, 360));
+            let wallpaper = root.join("wallpapers").join(format!("{}.png", family.name));
+            let dimensions = image::image_dimensions(&wallpaper).unwrap_or_else(|e| panic!("{}: {e}", wallpaper.display()));
+            assert_eq!(dimensions, (3840, 2160));
+        }
+        let spaceship = families.iter().find(|f| f.name == "spaceship").unwrap();
+        assert!(spaceship.variants.iter().any(|p| p.ends_with("spaceship.toml")));
+        let reactive = if cfg!(windows) { "spaceship_reactive_windows.toml" } else { "spaceship_reactive.toml" };
+        assert!(spaceship.variants.iter().any(|p| p.ends_with(reactive)));
+        assert_eq!(spaceship.variants.len(), 2);
+    }
+}
