@@ -534,8 +534,8 @@ pub enum EffectKind {
     FilmGrain,
     #[serde(rename = "fog")]
     Fog,
-    #[serde(rename = "glitch_1")]
-    Glitch1,
+    #[serde(rename = "glitch_3")]
+    Glitch3,
     #[serde(rename = "glitch_2")]
     Glitch2,
     #[serde(rename = "snow")]
@@ -613,7 +613,7 @@ impl EffectKind {
                 | Self::ChromaticAberration
                 | Self::FilmGrain
                 | Self::Fog
-                | Self::Glitch1
+                | Self::Glitch3
                 | Self::Glitch2
                 | Self::Snow
                 | Self::Atmosphere
@@ -1627,7 +1627,7 @@ mod tests {
         let invalid: Effect = toml::from_str("kind = \"glitch\"\nspacing = 0.0").unwrap();
         assert!(validate_effects(&[invalid], Path::new(".")).is_err());
         assert!(EffectKind::Noise.supports_spacing());
-        assert!(EffectKind::Glitch1.supports_spacing());
+        assert!(EffectKind::Glitch3.supports_spacing());
         assert!(EffectKind::Glitch2.supports_spacing());
         assert!(!EffectKind::Blur.supports_spacing());
         assert!(!EffectKind::Vignette.supports_color());

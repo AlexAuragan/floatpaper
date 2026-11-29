@@ -1780,7 +1780,7 @@ fn effect_label(kind: EffectKind) -> &'static str {
         EffectKind::ChromaticAberration => "chromatic_aberration",
         EffectKind::FilmGrain => "film_grain",
         EffectKind::Fog => "fog",
-        EffectKind::Glitch1 => "glitch_1",
+        EffectKind::Glitch3 => "glitch_3",
         EffectKind::Glitch2 => "glitch_2",
         EffectKind::Snow => "snow",
         EffectKind::Atmosphere => "atmosphere",
@@ -1821,7 +1821,7 @@ fn fused_effect_label(kind: EffectKind) -> &'static str {
         | EffectKind::ChromaticAberration
         | EffectKind::FilmGrain
         | EffectKind::Fog
-        | EffectKind::Glitch1
+        | EffectKind::Glitch3
         | EffectKind::Glitch2
         | EffectKind::Snow
         | EffectKind::Atmosphere
@@ -1868,7 +1868,7 @@ fn composite_effect_label(kind: EffectKind) -> &'static str {
         | EffectKind::ChromaticAberration
         | EffectKind::FilmGrain
         | EffectKind::Fog
-        | EffectKind::Glitch1
+        | EffectKind::Glitch3
         | EffectKind::Glitch2
         | EffectKind::Snow
         | EffectKind::Atmosphere
@@ -1945,25 +1945,25 @@ fn compile_effects(
                 }
                 EffectKind::Vignette => vec![(
                     "vignette",
-                    Cow::Borrowed(include_str!("../assets/shaders/custom_vignette.wgsl")),
+                    Cow::Borrowed(include_str!("../assets/shaders/vignette.wgsl")),
                 )],
                 EffectKind::ChromaticAberration => vec![(
                     "chromatic_aberration",
                     Cow::Borrowed(include_str!(
-                        "../assets/shaders/chromatic_aberration_1.wgsl"
+                        "../assets/shaders/chromatic_aberration.wgsl"
                     )),
                 )],
                 EffectKind::FilmGrain => vec![(
                     "film_grain",
-                    Cow::Borrowed(include_str!("../assets/shaders/film_grain_1.wgsl")),
+                    Cow::Borrowed(include_str!("../assets/shaders/film_grain.wgsl")),
                 )],
                 EffectKind::Fog => vec![(
                     "fog",
-                    Cow::Borrowed(include_str!("../assets/shaders/fog_1.wgsl")),
+                    Cow::Borrowed(include_str!("../assets/shaders/fog.wgsl")),
                 )],
-                EffectKind::Glitch1 => vec![(
-                    "glitch_1",
-                    Cow::Borrowed(include_str!("../assets/shaders/glitch_1.wgsl")),
+                EffectKind::Glitch3 => vec![(
+                    "glitch_3",
+                    Cow::Borrowed(include_str!("../assets/shaders/glitch_3.wgsl")),
                 )],
                 EffectKind::Glitch2 => vec![(
                     "glitch_2",
@@ -1971,7 +1971,7 @@ fn compile_effects(
                 )],
                 EffectKind::Snow => vec![(
                     "snow",
-                    Cow::Borrowed(include_str!("../assets/shaders/snow_1.wgsl")),
+                    Cow::Borrowed(include_str!("../assets/shaders/snow.wgsl")),
                 )],
                 EffectKind::Atmosphere => vec![(
                     "atmosphere",

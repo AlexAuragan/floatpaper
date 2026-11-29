@@ -128,7 +128,7 @@ period = 30.0
 name = "sistine_hands"
 background = "#00000000"
 effects = [
-    { kind = "glitch_1", intensity = 0.0375, period = 48.0, pulse = 0.6, spacing = 8, audio = { signal = "volume", intensity = 0.35, attack = 0.0, decay = 0 } },
+    { kind = "glitch_3", intensity = 0.0375, period = 48.0, pulse = 0.6, spacing = 8, audio = { signal = "volume", intensity = 0.35, attack = 0.0, decay = 0 } },
     { kind = "chromatic_aberration", intensity = 0.0, offset = [10, 1000], audio = { signal = "volume", intensity = 0.85, attack = 0.0, decay = 0 } }
 ]
 

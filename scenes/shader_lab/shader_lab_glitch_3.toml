@@ -3,7 +3,7 @@ fps = 30
 loop_seconds = 48.0
 seed = 302
 background = "#10131d"
-effects = [{ kind = "glitch_1", intensity = 0.7, spacing = 2, period = 8, rotation = -18, color = "#ffffff" }]
+effects = [{ kind = "glitch_3", intensity = 0.7, spacing = 2, period = 8, rotation = -18, color = "#ffffff" }]
 
 [[layers]]
 name = "contrast target"

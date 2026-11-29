@@ -84,7 +84,7 @@ MP4 cannot display live command output or audio reactivity; export warns and use
 assets/
   shaders/       Shared built-in and custom WGSL effects
   scripts/       Shared telemetry and audio helpers
-materials/       Reusable surface/material effects
+assets/materials/ Reusable surface/material effects
 scenes/
   outer_wilds/
     outer_wilds.toml
@@ -100,7 +100,7 @@ Each scene family owns its TOML variants and private assets. Relative paths reso
 ## Documentation
 
 - [Scene format, shaders, runtime controls and performance options](docs/REFERENCE.md)
-- [Shader library, variant previews and technique references](docs/SHADERS.md)
+- [Shader library, variant previews and technique references](docs/shaders.md)
 - `floatpaper --help` and `floatpaper <command> --help`
 
 License: [MIT](LICENSE).

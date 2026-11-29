@@ -124,7 +124,7 @@ period = 30.0
 name = "sistine_hands"
 background = "#00000000"
 effects = [
-    { kind = "glitch_1", intensity = 0.15, period = 48.0, pulse = 0.6, spacing = 8 },
+    { kind = "glitch_3", intensity = 0.15, period = 48.0, pulse = 0.6, spacing = 8 },
     { kind = "chromatic_aberration", intensity = 1, offset = [10, 600]}
 ]
 

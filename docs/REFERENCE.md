@@ -151,7 +151,7 @@ Effect arguments: all effects accept `intensity`, `period`, `pulse` and audio in
 | chromatic_aberration | — | — | Center (px) | — |
 | film_grain | Grain scale | — | — | — |
 | fog / snow | Pattern scale | Direction | — | Tint |
-| glitch_1 / glitch_2 | Pattern scale | — | — | — |
+| glitch_3 / glitch_2 | Pattern scale | — | — | — |
 | atmosphere | Cloud scale | — | — | Tint |
 | contact_shadow | Sample radius | Direction | — | — |
 | crystal / ground | Texture scale | Direction | — | Tint |
@@ -167,7 +167,7 @@ For an individual shape effect, give that shape its own layer. Effects process t
 Example:
 
 ```toml
-effects = [{ kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.5 }]
+effects = [{ kind = "custom", shader = "../../assets/shaders/vignette.wgsl", intensity = 0.5 }]
 ```
 
 Paths are relative to the scene TOML file. A custom shader defines `fn effect(uv: vec2<f32>) -> vec4<f32>`; `assets/shaders/common.wgsl` is prepended automatically. The provided `sample_source(uv)` samples the input texture; `params.resolution`, `params.phase`, `params.strength`, `params.loop_phase`, `params.time`, `params.rotation` (degrees), `params.spacing` (pixels), `params.offset` (pixels), and `params.color` (linear straight RGBA) are available. UV origin is top-left. Inputs/outputs are **linear premultiplied RGBA**. Keep RGB at zero for fully transparent pixels. For seamless effects, use cyclic `phase` or sine/cosine of `loop_phase` rather than using `time` directly. Custom effects are responsible for their own periodicity.
@@ -180,12 +180,12 @@ The `scenes/crystallized/crystallized.toml` example layers custom shaders on top
 
 | Shader | Parameters |
 |---|---|
-| `materials/grass.wgsl` | intensity = texture strength, spacing = tuft size in reference-height pixels, color = exact source grass fill (linear RGB mask), offset = normalized rotation center, rotation = initial angle, period = rotation cycle; use a full matching revolution for rotating sprites (not static) |
-| `materials/stone.wgsl` | intensity = contrast (0..1), spacing = coarse grain size (pixels), rotation = light direction (degrees), color = reflected light tint, offset = light-center offset (pixels) |
-| `materials/ground.wgsl` | intensity = soil contrast (0..1), spacing = coarse texture scale (pixels), rotation = wind direction (degrees), color = dust tint; luminance mask separates soil from subtle weathered metal shading |
-| `materials/crystal.wgsl` | intensity = optical shading strength (0..1), spacing = optical variation scale (pixels), rotation = light direction (degrees), color = reflected light tint; preserves facet colors and alpha |
-| `materials/contact_shadow.wgsl` | intensity = shadow amount (0..1), spacing = sample radius (pixels), rotation = direction (degrees); darkens the inside of alpha-mask edges, not other layers |
-| `materials/atmosphere.wgsl` | intensity = haze opacity (0..1), spacing = cloud scale (pixels), color = tint, period = drift cycle (seconds) |
+| `assets/materials/grass.wgsl` | intensity = texture strength, spacing = tuft size in reference-height pixels, color = exact source grass fill (linear RGB mask), offset = normalized rotation center, rotation = initial angle, period = rotation cycle; use a full matching revolution for rotating sprites (not static) |
+| `assets/materials/stone.wgsl` | intensity = contrast (0..1), spacing = coarse grain size (pixels), rotation = light direction (degrees), color = reflected light tint, offset = light-center offset (pixels) |
+| `assets/materials/ground.wgsl` | intensity = soil contrast (0..1), spacing = coarse texture scale (pixels), rotation = wind direction (degrees), color = dust tint; luminance mask separates soil from subtle weathered metal shading |
+| `assets/materials/crystal.wgsl` | intensity = optical shading strength (0..1), spacing = optical variation scale (pixels), rotation = light direction (degrees), color = reflected light tint; preserves facet colors and alpha |
+| `assets/materials/contact_shadow.wgsl` | intensity = shadow amount (0..1), spacing = sample radius (pixels), rotation = direction (degrees); darkens the inside of alpha-mask edges, not other layers |
+| `assets/materials/atmosphere.wgsl` | intensity = haze opacity (0..1), spacing = cloud scale (pixels), color = tint, period = drift cycle (seconds) |
 
 Stone, crystal and edge-occlusion shaders preserve alpha. They operate in screen space, rather than object-local coordinates, and are best suited to static layers. The material layers in Crystallized and Circles of Death declare `static = true` so their static geometry and effects can be cached together. Atmosphere, animated backgrounds and global effects still run every frame.
 
@@ -411,7 +411,7 @@ src/main.rs     CLI and mpvpaper playback
 src/audio.rs    playback capture, FFT, spectrum and modulation envelopes
 assets/shaders/ shared WGSL geometry, built-in and custom effects
 assets/scripts/ shared telemetry and audio helpers
-materials/      reusable procedural material effects
+assets/materials/ reusable procedural material effects
 scenes/<name>/  scene TOML variants and local assets/
 ```
 
@@ -469,4 +469,4 @@ astronomical calculations and standalone configuration are not part of the engin
 
 ### Bundled shader effects and materials
 
-Use `kind` directly (no `shader` path) for `vignette`, `chromatic_aberration`, `film_grain`, `fog`, `glitch_1`, `glitch_2`, `snow`, `atmosphere`, `contact_shadow`, `crystal`, `grass`, `ground`, `stone`. Sources are embedded at build time from `assets/shaders` and `assets/materials`. These effects retain the original custom shader parameter semantics, including explicit `static = true` where appropriate, and the original non-fused rendering path. Scene-specific shaders may still use `kind = "custom"`.
+Use `kind` directly (no `shader` path) for `vignette`, `chromatic_aberration`, `film_grain`, `fog`, `glitch_3`, `glitch_2`, `snow`, `atmosphere`, `contact_shadow`, `crystal`, `grass`, `ground`, `stone`. Sources are embedded at build time from `assets/shaders` and `assets/materials`. These effects retain the original custom shader parameter semantics, including explicit `static = true` where appropriate, and the original non-fused rendering path. Scene-specific shaders may still use `kind = "custom"`.
