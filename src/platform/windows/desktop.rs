@@ -3,6 +3,7 @@ pub use crate::platform::Mode;
 use crate::{audio::{Frame, LiveAudio}, renderer::{Gpu, Renderer}, scene::Scene};
 use anyhow::{bail, Context, Result};
 use super::wallpaper::{self, Host, Monitor};
+use crate::control::{Clock, Command};
 use notify::{RecursiveMode, Watcher};
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
 use std::{sync::{Arc, atomic::{AtomicBool, Ordering}}, num::NonZeroIsize, path::Path, ptr::{null, null_mut}, sync::mpsc, time::{Duration, Instant}};
@@ -202,6 +203,10 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let stop = running.clone();
     ctrlc::set_handler(move || stop.store(false, Ordering::Release)).context("Install Ctrl-C handler")?;
     if desktop_host.is_some() { eprintln!("Windows live wallpaper: press Ctrl-C to stop"); }
+    // Bind before GPU initialization so a second live instance fails explicitly.
+    let mut control = if desktop_host.is_some() {
+        Some(super::control::Server::bind()?)
+    } else { None };
     // Explicit backend selection for Windows presentation diagnostics.
     // Do not silently fall back when the user requests a specific backend.
     let instance = match std::env::var("WGPU_BACKEND") {
@@ -246,8 +251,9 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let mut audio = Frame::default();
     let mut responses = scene.audio_responses();
     let mut audio_last = Instant::now();
-    let mut start = Instant::now();
-    let mut next_frame = start;
+    let mut clock = Clock::new(Instant::now());
+    let mut next_frame = Instant::now();
+    let mut paused_redraw = false;
     let mut reload_at = None;
     let mut check_host_at = Instant::now();
     while running.load(Ordering::Acquire) {
@@ -257,6 +263,22 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             unsafe { TranslateMessage(&msg); DispatchMessageW(&msg); }
         }
         let now = Instant::now();
+        if let Some(server) = &mut control {
+            server.poll(|command| {
+                let was_paused = clock.paused();
+                clock.apply(command, Instant::now());
+                if was_paused != clock.paused() {
+                    eprintln!("Wallpaper {}", clock.status());
+                    if clock.paused() {
+                        capture.set_active(false, scene.audio.sensitivity);
+                    } else {
+                        audio_last = Instant::now();
+                        next_frame = audio_last;
+                    }
+                }
+                clock.status()
+            })?;
+        }
         if let Some(host) = &desktop_host {
             if now >= check_host_at {
                 check_host_at = now + Duration::from_secs(1);
@@ -272,6 +294,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                         let window = desktop_window(host, &monitor)?;
                         let surface = make_surface(&instance, &window)?;
                         screens.push(new_screen(&gpu, &scene, base, window, surface, Some(monitor))?);
+                        paused_redraw = true;
                     }
                 }
             }
@@ -299,8 +322,10 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                 screen.surface.configure(&gpu.device, &replacement);
                 screen.config = replacement;
                 screen.renderer = renderer;
+                paused_redraw = true;
             } else if screen.dpi != dpi {
                 screen.renderer.set_pixel_scale(((dpi.max(96) + 48) / 96).max(1));
+                paused_redraw = true;
             }
             screen.dpi = dpi;
         }
@@ -326,8 +351,12 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                     }
                     events = new_events;
                     watcher = new_watcher;
-                    start = Instant::now();
-                    next_frame = start;
+                    let paused = clock.paused();
+                    let now = Instant::now();
+                    clock = Clock::new(now);
+                    if paused { clock.apply(Command::Pause, now); }
+                    next_frame = now;
+                    paused_redraw = true;
                     eprintln!("Reloaded {}", path.display());
                     if scene.has_commands() { eprintln!("Windows: command sources use configured defaults"); }
                 }
@@ -342,25 +371,33 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             std::thread::sleep(Duration::from_millis(30));
             continue;
         }
+        if clock.paused() && !paused_redraw {
+            std::thread::sleep(Duration::from_millis(30));
+            continue;
+        }
         if Instant::now() < next_frame {
             std::thread::sleep(next_frame.saturating_duration_since(Instant::now()).min(Duration::from_millis(5)));
             continue;
         }
         next_frame = Instant::now() + Duration::from_secs_f64(1.0 / f64::from(scene.fps));
-        capture.set_active(scene.audio.enabled, scene.audio.sensitivity);
+        capture.set_active(scene.audio.enabled && !clock.paused(), scene.audio.sensitivity);
         let audio_now = Instant::now();
         let dt = audio_now.saturating_duration_since(audio_last).as_secs_f64().min(0.1);
         audio_last = audio_now;
-        audio.advance(capture.snapshot(), &responses, dt, scene.audio.enabled);
-        let t = start.elapsed().as_secs_f64();
+        if !clock.paused() {
+            audio.advance(capture.snapshot(), &responses, dt, scene.audio.enabled);
+        }
+        let t = clock.elapsed(Instant::now()).as_secs_f64();
+        paused_redraw = false;
         for screen in screens.iter_mut().filter(|s| s.visible) {
             let frame = match screen.surface.get_current_texture() {
                 Ok(frame) => frame,
                 Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
                     screen.surface.configure(&gpu.device, &screen.config);
+                    paused_redraw = true;
                     continue;
                 }
-                Err(wgpu::SurfaceError::Timeout) => { eprintln!("Windows surface timed out"); continue; }
+                Err(wgpu::SurfaceError::Timeout) => { eprintln!("Windows surface timed out"); paused_redraw = true; continue; }
                 Err(wgpu::SurfaceError::OutOfMemory) => bail!("Windows GPU out of memory"),
             };
             let view = frame.texture.create_view(&Default::default());
