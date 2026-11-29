@@ -56,6 +56,20 @@ enum Action {
     Toggle,
     /// Print the running live wallpaper's manual pause state.
     Status,
+    /// Render a single deterministic PNG frame (no FFmpeg required).
+    Screenshot {
+        scene: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long, default_value_t = 1920)]
+        width: u32,
+        #[arg(long, default_value_t = 1080)]
+        height: u32,
+        #[arg(long, default_value_t = 0.0)]
+        time: f64,
+        #[arg(long)]
+        overwrite: bool,
+    },
     /// Render a deterministic H.264 video using FFmpeg.
     Export {
         scene: PathBuf,
@@ -117,6 +131,8 @@ fn main() -> Result<()> {
         Action::Resume => control::send(control::Command::Resume),
         Action::Toggle => control::send(control::Command::Toggle),
         Action::Status => control::send(control::Command::Status),
+        Action::Screenshot { scene, output, width, height, time, overwrite } =>
+            export::screenshot(&scene, &output, width, height, time, overwrite),
         Action::Export {
             scene,
             output,
