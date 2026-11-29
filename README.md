@@ -36,7 +36,7 @@ cargo build --release --locked
 cargo build --release --manifest-path gui/Cargo.toml --target-dir target
 ```
 
-Launch `target/release/floatpaper-gui` (or `floatpaper-gui.exe` on Windows). The Windows installer and release bundles include both executables. The browser discovers one entry per scene family, shares the family preview, selects a variant, and delegates playback and exports to the existing CLI. Generate missing gallery images using `python scripts/generate-wallpapers.py`. The GUI does not automatically authorize scene commands. Stop GUI-owned live playback before closing the GUI if you want to stop it; externally started instances are not killed.
+Launch `target/release/floatpaper-gui` (or `floatpaper-gui.exe` on Windows). The Windows installer and release bundles include both executables. The browser discovers one entry per scene family, shares the family preview, selects a variant, and delegates playback and exports to the existing CLI. Generate missing gallery images using the Bash commands in [wallpapers/README.md](wallpapers/README.md). The GUI does not automatically authorize scene commands. Stop GUI-owned live playback before closing the GUI if you want to stop it; externally started instances are not killed.
 
 ## Run
 
