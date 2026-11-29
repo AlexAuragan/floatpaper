@@ -37,7 +37,7 @@ jobs:
       - name: Release build
         run: cargo build --release --locked
       - name: Test GUI
-        run: cargo test --manifest-path gui/Cargo.toml --target-dir target
+        run: cargo test --locked --manifest-path gui/Cargo.toml --target-dir target
       - name: Check Linux launcher syntax
         if: runner.os == 'Linux'
         run: bash -n scripts/install-linux-launcher.sh
@@ -51,7 +51,7 @@ jobs:
           "$exe" screenshot --help
           "$exe" stop --help
       - name: Build GUI
-        run: cargo build --release --manifest-path gui/Cargo.toml --target-dir target
+        run: cargo build --release --locked --manifest-path gui/Cargo.toml --target-dir target
       - name: Smoke-test Linux launcher
         if: runner.os == 'Linux'
         shell: bash
@@ -66,13 +66,6 @@ jobs:
             echo "Existing launcher should be preserved" >&2
             exit 1
           fi
-      - name: Upload resolved GUI lockfile
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v6
-        with:
-          name: gui-cargo-lock
-          path: gui/Cargo.lock
-          if-no-files-found: error
       - name: Build Windows scene helper
         if: runner.os == 'Windows'
         run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target

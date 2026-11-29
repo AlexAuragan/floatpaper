@@ -70,7 +70,7 @@ if ($FromSource) {
     Push-Location $root
     try {
         Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--locked')
-        Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--manifest-path','gui/Cargo.toml','--target-dir','target')
+        Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--locked','--manifest-path','gui/Cargo.toml','--target-dir','target')
         Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--locked','--manifest-path','scenes/ascii_ocean/assets/day_clock/Cargo.toml','--target-dir','scenes/ascii_ocean/assets/day_clock/target')
     } finally { Pop-Location }
     $exe = Join-Path $root 'target\release\floatpaper.exe'
