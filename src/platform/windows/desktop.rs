@@ -146,7 +146,24 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     if desktop_host.is_some() {
         eprintln!("Windows live wallpaper: primary monitor; press Ctrl-C to stop");
     }
-    let instance = Gpu::instance();
+    // Explicit backend selection for Windows presentation diagnostics.
+    // Do not silently fall back when the user requests a specific backend.
+    let instance = match std::env::var("WGPU_BACKEND") {
+        Ok(value) => {
+            let backends = match value.trim().to_ascii_lowercase().as_str() {
+                "dx12" => wgpu::Backends::DX12,
+                "vulkan" => wgpu::Backends::VULKAN,
+                _ => bail!("Unsupported WGPU_BACKEND={value:?}; use dx12 or vulkan on Windows"),
+            };
+            eprintln!("Requested WGPU backend: {backends:?}");
+            wgpu::Instance::new(wgpu::InstanceDescriptor {
+                backends,
+                ..Default::default()
+            })
+        }
+        Err(std::env::VarError::NotPresent) => Gpu::instance(),
+        Err(e) => return Err(e).context("Read WGPU_BACKEND"),
+    };
     // The Window guard outlives surface (reverse declaration order).
     let handle = Win32WindowHandle::new(NonZeroIsize::new(window.0 as isize).context("Null HWND")?);
     let surface = unsafe { instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
