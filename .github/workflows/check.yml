@@ -23,3 +23,26 @@ jobs:
         run: cargo test --locked
       - name: Release build
         run: cargo build --release --locked
+      - name: Build Windows scene helper
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+      - name: Package and smoke-test Windows installation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/package-windows.ps1
+          $bundle = Join-Path $env:RUNNER_TEMP 'floatpaper-bundle'
+          $installed = Join-Path $env:RUNNER_TEMP 'floatpaper-installed'
+          Expand-Archive -LiteralPath dist/floatpaper-windows-x64.zip -DestinationPath $bundle
+          & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/ascii_ocean/ascii_ocean_reactive_windows.toml')
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged ASCII Ocean validation failed' }
+          & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/spaceship/spaceship_reactive_windows.toml')
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged Spaceship validation failed' }
+      - name: Upload Windows bundle
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: floatpaper-windows-x64
+          path: dist/floatpaper-windows-x64.zip
+          if-no-files-found: error

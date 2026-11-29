@@ -1,6 +1,6 @@
 # Floatpaper
 
-A lightweight, programmable animated wallpaper engine for Wayland (Hyprland), written in Rust and WGSL.
+A lightweight, programmable animated wallpaper engine for Wayland (Hyprland) and Windows, written in Rust and WGSL.
 
 Build layered scenes from TOML: geometric shapes, SVGs, animated text, live system information, audio-reactive visuals and custom shaders. Run them directly on your desktop or export seamless MP4 loops.
 
@@ -16,6 +16,16 @@ cargo install --path .
 ```
 
 Install the Vulkan driver for your GPU (e.g. `vulkan-radeon` or `vulkan-intel`) if needed. Ensure `~/.cargo/bin` is on your PATH.
+
+## Install (Windows x64)
+
+From a reviewed source checkout, in PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/install-windows.ps1 -FromSource
+```
+
+For a prebuilt Windows ZIP, extract the complete archive and run the same command without `-FromSource`. The installer defaults to `%LOCALAPPDATA%\Floatpaper`, adds it to the user PATH, and checks FFmpeg with libx264 (optional `-SkipFFmpeg`). Source builds also need Rust MSVC and C++ Build Tools; the installer detects or installs them through WinGet. Reopen your terminal after installation. See [Windows documentation](docs/windows.md).
 
 ## Run
 
@@ -52,7 +62,7 @@ floatpaper preview scenes/spaceship/spaceship_reactive.toml
 floatpaper live scenes/spaceship/spaceship_reactive.toml
 ```
 
-The standalone `spaceship.toml` requires no command trust or audio capture and can be exported to MP4 for playback on other platforms. Floatpaper itself remains a Wayland application.
+The standalone `spaceship.toml` requires no command trust or audio capture and can be exported to MP4 for playback on other platforms. Floatpaper also supports native Windows desktop playback.
 
 **Only trust scenes and scripts you have reviewed.** Commands run with your user permissions. Trust is stored per canonical scene path and exact command names/arguments; changed declarations require reauthorization. Scripts and programs invoked by an approved command are not pinned or sandboxed. Use `floatpaper untrust <scene>` to revoke approval, then restart or reload the running scene. Without trust, command text uses defaults.
 
@@ -107,4 +117,4 @@ License: [MIT](LICENSE).
 
 ## Platform development
 
-Linux remains the complete desktop backend. Windows support is under development: the shared scene validator, offline exporter and native preview are the first targets, while Windows live wallpaper, runtime control and trusted commands are not implemented yet. See [Windows port plan](docs/windows.md).
+Windows supports native preview, desktop wallpaper, audio reactivity, runtime controls, trusted commands, MP4 export and native video playback. See [Windows documentation](docs/windows.md) for validation details and limitations.
