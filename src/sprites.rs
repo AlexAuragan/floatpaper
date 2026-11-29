@@ -337,7 +337,7 @@ mod tests {
                 .unwrap();
         let mut raster = rasterize(
             &shape,
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"),
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("examples"),
             &mut None,
         )
         .unwrap();

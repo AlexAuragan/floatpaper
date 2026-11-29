@@ -1706,12 +1706,12 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
                 }
             }
         }
-        let mut count = 0;
-        validate_directory(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"),
-            &mut count,
-        );
-        assert!(count >= 19, "Expected all example scenes, found {count}");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        for (directory, expected) in [("scenes", 16), ("examples", 10)] {
+            let mut count = 0;
+            validate_directory(&root.join(directory), &mut count);
+            assert!(count >= expected, "Expected at least {expected} scenes in {directory}, found {count}");
+        }
     }
     #[test]
     fn height_anchor_offsets_match_shape_dimensions_across_aspects() {
