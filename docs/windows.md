@@ -129,3 +129,5 @@ Windows PowerShell 5.1 compatibility: manifest replacement now uses a unique rea
 ## Tagged releases
 
 The tagged-release workflow builds and tests Linux and Windows, verifies that the version tag matches the executable version, packages both x64 distributions, smoke-tests Windows installation and uninstall, and publishes both archives and SHA256SUMS.txt only after both matrix jobs succeed. To publish, update Cargo package version and lockfile, merge the reviewed changes into main, and push the matching v-prefixed tag. No tag has been created as part of this change. Linux binaries require compatible system libraries; clean-machine compatibility remains unverified.
+
+The first cross-platform release is designated v1.0.0. User confirmed the post-cleanup tests pass; the version bump itself still needs CI. Tagging and publishing are deferred until the branch is merged and checks pass.
