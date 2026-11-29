@@ -13,7 +13,7 @@ mod windows;
 #[cfg(target_os = "linux")]
 pub(crate) use linux::{audio_test, capture, control, desktop, imp_change_trust, play, process};
 #[cfg(target_os = "windows")]
-pub(crate) use windows::{audio_test, desktop, imp_change_trust, play, process};
+pub(crate) use windows::{audio_test, capture, desktop, imp_change_trust, play, process};
 
 pub enum Mode {
     Preview { width: u32, height: u32 },

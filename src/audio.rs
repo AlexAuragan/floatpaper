@@ -1,9 +1,7 @@
 //! Low-cost streaming audio analysis; no renderer or GPU dependencies.
 use anyhow::{bail, Result};
-#[cfg(target_os = "linux")]
 use crate::platform::capture::capture;
 use std::sync::Arc;
-#[cfg(target_os = "linux")]
 use std::{
     sync::{atomic::{AtomicBool, Ordering}, Mutex},
     thread,
@@ -446,13 +444,11 @@ impl Frame {
     }
 }
 // Live capture owns one worker per desktop, not per renderer/output.
-#[cfg(target_os = "linux")]
 pub struct LiveAudio {
     running: Arc<AtomicBool>,
     values: Arc<Mutex<Signals>>,
     worker: Option<thread::JoinHandle<()>>,
 }
-#[cfg(target_os = "linux")]
 impl LiveAudio {
     pub fn new() -> Self {
         Self {
@@ -506,14 +502,12 @@ impl LiveAudio {
         }
     }
 }
-#[cfg(target_os = "linux")]
 impl Drop for LiveAudio {
     fn drop(&mut self) {
         self.set_active(false, 1.0);
     }
 }
 
-#[cfg(target_os = "linux")]
 pub fn diagnose(target: Option<String>, sensitivity: f32) -> Result<()> {
     if !sensitivity.is_finite() || !(0.25..=4.0).contains(&sensitivity) {
         bail!("Sensitivity must be 0.25..=4");

@@ -1,6 +1,6 @@
 //! Native Win32 preview; rendering and scene interpretation stay in the shared engine.
 pub use crate::platform::Mode;
-use crate::{audio::Frame, renderer::{Gpu, Renderer}, scene::Scene};
+use crate::{audio::{Frame, LiveAudio}, renderer::{Gpu, Renderer}, scene::Scene};
 use anyhow::{bail, Context, Result};
 use notify::{RecursiveMode, Watcher};
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
@@ -116,9 +116,6 @@ fn preview(path: &Path, width: u32, height: u32) -> Result<()> {
     let base = path.parent().context("Missing scene directory")?;
     let mut scene = Scene::load(&path)?;
     if scene.has_commands() { eprintln!("Windows preview: command sources use configured defaults"); }
-    if scene.audio.enabled || !scene.audio_responses().is_empty() {
-        eprintln!("Windows preview: live audio capture is not implemented; using base parameters");
-    }
     let window = create_window(width, height)?;
     let instance = Gpu::instance();
     // The Window guard outlives surface (reverse declaration order).
@@ -138,7 +135,10 @@ fn preview(path: &Path, width: u32, height: u32) -> Result<()> {
     let mut dpi = unsafe { GetDpiForWindow(window.0) };
     let mut renderer = build_renderer(&gpu, &scene, base, &config, dpi)?;
     let (mut events, mut watcher) = watch(&path, &scene).context("Watch preview scene")?;
-    let audio = Frame::default();
+    let mut capture = LiveAudio::new();
+    let mut audio = Frame::default();
+    let mut responses = scene.audio_responses();
+    let mut audio_last = Instant::now();
     let mut start = Instant::now();
     let mut next_frame = start;
     let mut reload_at = None;
@@ -160,6 +160,9 @@ fn preview(path: &Path, width: u32, height: u32) -> Result<()> {
         }
         let (w, h) = client_size(window.0)?;
         if w == 0 || h == 0 || unsafe { IsIconic(window.0) } != 0 {
+            capture.set_active(false, scene.audio.sensitivity);
+            audio.advance(capture.snapshot(), &responses, 0.0, false);
+            audio_last = Instant::now();
             std::thread::sleep(Duration::from_millis(30));
             continue;
         }
@@ -188,7 +191,11 @@ fn preview(path: &Path, width: u32, height: u32) -> Result<()> {
             })();
             match result {
                 Ok((new_scene, new_renderer, (new_events, new_watcher))) => {
+                    capture.set_active(false, scene.audio.sensitivity);
                     scene = new_scene;
+                    audio = Frame::default();
+                    responses = scene.audio_responses();
+                    audio_last = Instant::now();
                     renderer = new_renderer;
                     events = new_events;
                     watcher = new_watcher;
@@ -196,7 +203,6 @@ fn preview(path: &Path, width: u32, height: u32) -> Result<()> {
                     next_frame = start;
                     eprintln!("Reloaded {}", path.display());
                     if scene.has_commands() { eprintln!("Windows preview: command sources use configured defaults"); }
-                    if scene.audio.enabled || !scene.audio_responses().is_empty() { eprintln!("Windows preview: live audio capture is not implemented; using base parameters"); }
                 }
                 Err(e) => eprintln!("Preview reload rejected, keeping previous scene: {e:#}"),
             }
@@ -208,6 +214,11 @@ fn preview(path: &Path, width: u32, height: u32) -> Result<()> {
             continue;
         }
         next_frame = Instant::now() + Duration::from_secs_f64(1.0 / f64::from(scene.fps));
+        capture.set_active(scene.audio.enabled, scene.audio.sensitivity);
+        let audio_now = Instant::now();
+        let dt = audio_now.saturating_duration_since(audio_last).as_secs_f64().min(0.1);
+        audio_last = audio_now;
+        audio.advance(capture.snapshot(), &responses, dt, scene.audio.enabled);
         let frame = match surface.get_current_texture() {
             Ok(frame) => frame,
             Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {

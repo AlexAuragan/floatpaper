@@ -14,7 +14,7 @@ The Linux implementations are moved, not replaced: Wayland desktop, PulseAudio-c
 | export | existing implementation | shared implementation; FFmpeg on PATH and a suitable GPU required; runtime not yet tested |
 | preview | existing Wayland backend | native Win32/WGPU preview, pending runtime verification |
 | live | existing Wayland backend | explicit unsupported error |
-| audio-test | parec | explicit unsupported error |
+| audio-test | parec | WASAPI loopback, pending runtime verification |
 | pause/resume/toggle/status | Unix IPC | explicit unsupported error |
 | trust/untrust | private POSIX store | explicit unsupported error; no authorization granted |
 | play | mpvpaper | explicit unsupported error |
@@ -39,7 +39,7 @@ cargo build --release --locked
 .\target\release\floatpaper.exe validate scenes/sistine/sistine.toml
 ```
 
-Windows preview (audio and command text use defaults until their native backends are implemented):
+Windows preview (command text uses defaults; audio-reactive scenes use WASAPI loopback):
 ```powershell
 .\target\release\floatpaper.exe preview scenes/sistine/sistine.toml
 ```
@@ -55,7 +55,7 @@ CI compilation does not prove GPU compatibility or Windows desktop integration.
 
 1. Get both CI targets green and verify Linux preview/live regressions.
 2. Verify native Win32 preview, resizing, DPI, close events, frame pacing and scene reload. DPI currently rounds to the shared renderer's integer scale.
-3. Add WASAPI loopback capture feeding the existing 48 kHz mono analyzer (format conversion/resampling when needed).
+3. Verify WASAPI loopback capture feeding the existing 48 kHz mono analyzer; Windows performs format conversion. Run audio-test while playing music, then preview Sistine Reactive.
 4. Implement Windows desktop attachment, testing Explorer restart, multi-monitor layouts and Windows 11 shell variations.
 5. Implement current-user-only IPC, secure command trust storage and cancellable process trees using Windows Job Objects. Do not enable command execution before those protections exist.
 6. Add visibility suspension and native video playback; port optional shell-script helpers separately.
