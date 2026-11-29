@@ -112,3 +112,7 @@ The smoke test intentionally permits a partial loop; omit `--duration` and `--al
 - For source builds, detect Rust stable MSVC and Visual Studio C++ Build Tools; prebuilt releases should not require these. Build or package the ASCII Ocean day-clock executable if distributing that reactive scene.
 - Native playback uses Media Foundation; Windows N may require the Media Feature Pack. Do not change system-wide PowerShell execution policy or automatically authorize scene commands.
 - Prefer idempotent dependency checks and explicit errors. The installer itself is not implemented yet; MP4 export and playback still require runtime validation.
+
+### Windows video validation results
+
+User-confirmed: MP4 generation using FFmpeg after installation, and native Media Foundation playback of `smoke.mp4` on both monitors, work on Windows. Both players reported ready; maximized-window suspension and visibility transitions were observed. Manual video IPC controls, hotplug during playback, hardware decoder utilization and gapless looping have not been independently verified. The Windows installer remains pending.
