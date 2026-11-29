@@ -40,6 +40,19 @@ function Read-InstallManifest {
     }
     return $manifest
 }
+# Read-only hashing must also work when the caller uses -WhatIf.
+# Use the literal filesystem path directly rather than the PS 5.1
+# Get-FileHash provider resolution, which inherits WhatIfPreference.
+function Get-ManagedFileHash {
+    param([string]$Path)
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','')
+        } finally { $sha.Dispose() }
+    } finally { $stream.Dispose() }
+}
 function Save-InstallManifest {
     param([string]$Root, $Manifest)
     $path = Get-ManagedPath $Root '.floatpaper-install.json'
@@ -47,7 +60,11 @@ function Save-InstallManifest {
     try {
         $Manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temp -Encoding UTF8
         if (Test-Path -LiteralPath $path) {
-            [IO.File]::Replace($temp,$path,$null)
+            # Windows PowerShell 5.1 marshals a null string argument as
+            # an empty path. Supply a real, unique backup path instead.
+            $backup = Join-Path $Root ('.manifest-' + [Guid]::NewGuid().ToString('N') + '.bak')
+            [IO.File]::Replace($temp,$path,$backup)
+            Remove-Item -LiteralPath $backup -Force
         } else {
             [IO.File]::Move($temp,$path)
         }

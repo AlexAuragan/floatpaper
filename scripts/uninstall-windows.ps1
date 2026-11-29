@@ -11,7 +11,7 @@ $remove = @()
 foreach ($entry in $manifest.files) {
     $target = Get-ManagedPath $destination $entry.path
     if (-not (Test-Path -LiteralPath $target)) { continue }
-    if ((Get-FileHash -LiteralPath $target).Hash -eq $entry.sha256) {
+    if ((Get-ManagedFileHash $target) -eq $entry.sha256) {
         $remove += $target
     } else { Write-Warning "Preserving modified file: $target" }
 }

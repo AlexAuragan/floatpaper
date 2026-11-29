@@ -51,6 +51,8 @@ jobs:
           & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
           if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash) { throw 'Upgrade overwrote user scene' }
           if ((Get-FileHash -LiteralPath (Join-Path $installed 'README.md')).Hash -ne (Get-FileHash -LiteralPath $readme).Hash) { throw 'Upgrade did not update unchanged file' }
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1') -WhatIf
+          if (-not (Test-Path (Join-Path $installed 'floatpaper.exe')) -or -not (Test-Path (Join-Path $installed '.floatpaper-install.json'))) { throw 'Dry run removed managed files' }
           & (Join-Path $installed 'scripts/uninstall-windows.ps1')
           if (Test-Path (Join-Path $installed 'floatpaper.exe')) { throw 'Uninstall left executable' }
           if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash -or -not (Test-Path $extra)) { throw 'Uninstall lost user data' }
