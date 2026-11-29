@@ -161,7 +161,19 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                 ..Default::default()
             })
         }
-        Err(std::env::VarError::NotPresent) => Gpu::instance(),
+        Err(std::env::VarError::NotPresent) => {
+            // Vulkan can initialize and present without visibly compositing
+            // into the raised Explorer desktop's layered child window.
+            if desktop_host.as_ref().is_some_and(|host| host.layered()) {
+                eprintln!("Windows layered desktop: selecting DirectX 12");
+                wgpu::Instance::new(wgpu::InstanceDescriptor {
+                    backends: wgpu::Backends::DX12,
+                    ..Default::default()
+                })
+            } else {
+                Gpu::instance()
+            }
+        },
         Err(e) => return Err(e).context("Read WGPU_BACKEND"),
     };
     // The Window guard outlives surface (reverse declaration order).
