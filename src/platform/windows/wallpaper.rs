@@ -64,6 +64,7 @@ pub struct Monitor {
     pub name: String,
     pub primary: bool,
     pub bounds: (i32, i32, i32, i32),
+    pub work_area: (i32, i32, i32, i32),
 }
 
 pub fn monitors() -> Result<Vec<Monitor>> {
@@ -81,10 +82,12 @@ pub fn monitors() -> Result<Vec<Monitor>> {
         }
         let end = info.szDevice.iter().position(|&c| c == 0).unwrap_or(info.szDevice.len());
         let rect = info.monitorInfo.rcMonitor;
+        let work = info.monitorInfo.rcWork;
         state.monitors.push(Monitor {
             name: String::from_utf16_lossy(&info.szDevice[..end]),
             primary: info.monitorInfo.dwFlags & 1 != 0,
             bounds: (rect.left, rect.top, rect.right, rect.bottom),
+            work_area: (work.left, work.top, work.right, work.bottom),
         });
         1
     }

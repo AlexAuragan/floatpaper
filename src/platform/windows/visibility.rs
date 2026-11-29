@@ -1,6 +1,6 @@
-//! Conservative fullscreen detection for the current interactive desktop.
-//! A visible, non-cloaked, opaque, borderless top-level window must cover
-//! the entire monitor. Ordinary maximized windows retain their caption.
+//! Conservative fullscreen and maximized-window detection.
+//! Borderless fullscreen covers the monitor; a maximized window covers
+//! its work area (excluding the taskbar).
 use anyhow::{Context, Result};
 use windows_sys::Win32::{
     Foundation::{BOOL, HWND, LPARAM, RECT},
@@ -23,7 +23,39 @@ pub fn covers(window: Bounds, monitor: Bounds) -> bool {
         i64::from(b) >= i64::from(mb) - 1
 }
 
-unsafe fn candidate(hwnd: HWND, own_pid: u32) -> Option<Bounds> {
+#[derive(Clone, Copy)]
+pub struct Candidate {
+    bounds: Bounds,
+    borderless: bool,
+    maximized: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reason {
+    Fullscreen,
+    Maximized,
+}
+
+impl Reason {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Fullscreen => "fullscreen",
+            Self::Maximized => "maximized",
+        }
+    }
+}
+
+pub fn reason(windows: &[Candidate], monitor: Bounds, work_area: Bounds, suspend_on_maximize: bool) -> Option<Reason> {
+    if windows.iter().any(|w| w.borderless && covers(w.bounds, monitor)) {
+        Some(Reason::Fullscreen)
+    } else if suspend_on_maximize && windows.iter().any(|w| w.maximized && covers(w.bounds, work_area)) {
+        Some(Reason::Maximized)
+    } else {
+        None
+    }
+}
+
+unsafe fn candidate(hwnd: HWND, own_pid: u32) -> Option<Candidate> {
     if IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 { return None; }
     let mut pid = 0;
     GetWindowThreadProcessId(hwnd, &mut pid);
@@ -31,9 +63,11 @@ unsafe fn candidate(hwnd: HWND, own_pid: u32) -> Option<Bounds> {
 
     let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
     let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-    // Captioned/maximized apps and tool/transparent/layered overlays are
-    // intentionally ignored: coverage cannot establish their opacity.
-    if style & WS_CHILD != 0 || style & WS_CAPTION == WS_CAPTION ||
+    let borderless = style & WS_CAPTION != WS_CAPTION;
+    let maximized = IsZoomed(hwnd) != 0;
+    // Keep excluding tool/transparent/layered overlays: geometry alone
+    // cannot establish their opacity.
+    if style & WS_CHILD != 0 || (!borderless && !maximized) ||
         ex_style & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE) != 0 {
         return None;
     }
@@ -55,11 +89,11 @@ unsafe fn candidate(hwnd: HWND, own_pid: u32) -> Option<Bounds> {
     let hr = DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS as u32,
         (&mut rect as *mut RECT).cast(), std::mem::size_of::<RECT>() as u32);
     if hr < 0 { return None; }
-    Some((rect.left, rect.top, rect.right, rect.bottom))
+    Some(Candidate { bounds: (rect.left, rect.top, rect.right, rect.bottom), borderless, maximized })
 }
 
-pub fn fullscreen_windows() -> Result<Vec<Bounds>> {
-    struct Snapshot { pid: u32, windows: Vec<Bounds> }
+pub fn candidate_windows() -> Result<Vec<Candidate>> {
+    struct Snapshot { pid: u32, windows: Vec<Candidate> }
     unsafe extern "system" fn visit(hwnd: HWND, param: LPARAM) -> BOOL {
         let state = &mut *(param as *mut Snapshot);
         if let Some(bounds) = candidate(hwnd, state.pid) { state.windows.push(bounds); }
@@ -92,6 +126,34 @@ mod tests {
         assert!(covers((1, 1, 1919, 1079), monitor));
         assert!(!covers((0, 0, 0, 0), monitor));
     }
+    #[test]
+    fn maximized_covers_work_area_only_and_is_configurable() {
+        let monitor = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1040);
+        let window = Candidate { bounds: work, borderless: false, maximized: true };
+        assert_eq!(reason(&[window], monitor, work, true), Some(Reason::Maximized));
+        assert_eq!(reason(&[window], monitor, work, false), None);
+        assert_eq!(reason(&[window], (-1920, 0, 0, 1080), (-1920, 0, 0, 1040), true), None);
+    }
+
+    #[test]
+    fn snapped_and_normal_windows_do_not_suspend() {
+        let monitor = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1040);
+        let snapped = Candidate { bounds: (0, 0, 960, 1040), borderless: false, maximized: false };
+        let normal = Candidate { bounds: work, borderless: false, maximized: false };
+        assert_eq!(reason(&[snapped, normal], monitor, work, true), None);
+        let partial = Candidate { maximized: true, ..snapped };
+        assert_eq!(reason(&[partial], monitor, work, true), None);
+    }
+
+    #[test]
+    fn fullscreen_remains_enabled_without_maximized_policy() {
+        let monitor = (0, 0, 1920, 1080);
+        let window = Candidate { bounds: monitor, borderless: true, maximized: false };
+        assert_eq!(reason(&[window], monitor, (0, 0, 1920, 1040), false), Some(Reason::Fullscreen));
+    }
+
     #[test]
     fn spanning_window_covers_both_monitors() {
         let window = (-1920, 0, 2560, 1440);

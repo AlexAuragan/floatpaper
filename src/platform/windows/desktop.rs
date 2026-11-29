@@ -260,7 +260,8 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let mut check_visibility_at = Instant::now();
     let mut visibility_error = false;
     let fullscreen_enabled = desktop_host.is_some() && std::env::var_os("FLOATPAPER_DISABLE_FULLSCREEN_PAUSE").is_none();
-    if fullscreen_enabled { eprintln!("Windows fullscreen suspension enabled"); }
+    let suspend_on_maximize = std::env::var_os("FLOATPAPER_SUSPEND_ON_MAXIMIZE").as_deref() != Some(std::ffi::OsStr::new("0"));
+    if fullscreen_enabled { eprintln!("Windows visibility suspension enabled (fullscreen, maximized={suspend_on_maximize})"); }
     while running.load(Ordering::Acquire) {
         let mut msg: MSG = unsafe { std::mem::zeroed() };
         while unsafe { PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) } != 0 {
@@ -307,7 +308,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         if fullscreen_enabled && now >= check_visibility_at {
             check_visibility_at = now + Duration::from_millis(250);
             // A single desktop snapshot is shared by every monitor.
-            let candidates = match super::visibility::fullscreen_windows() {
+            let candidates = match super::visibility::candidate_windows() {
                 Ok(windows) => { visibility_error = false; windows }
                 Err(e) => {
                     if !visibility_error {
@@ -319,12 +320,15 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             };
             for screen in &mut screens {
                 let Some(monitor) = &screen.monitor else { continue; };
-                let fullscreen = candidates.iter().any(|bounds|
-                    super::visibility::covers(*bounds, monitor.bounds));
+                let reason = super::visibility::reason(&candidates, monitor.bounds, monitor.work_area, suspend_on_maximize);
+                let fullscreen = reason.is_some();
                 if screen.fullscreen != fullscreen {
                     screen.fullscreen = fullscreen;
-                    eprintln!("Output {}: {}", monitor.name,
-                        if fullscreen { "suspended (fullscreen)" } else { "visible" });
+                    if let Some(reason) = reason {
+                        eprintln!("Output {}: suspended ({})", monitor.name, reason.label());
+                    } else {
+                        eprintln!("Output {}: visible", monitor.name);
+                    }
                     if !fullscreen {
                         paused_redraw = true;
                         next_frame = now;
