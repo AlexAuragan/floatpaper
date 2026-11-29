@@ -17,7 +17,7 @@ The Linux implementations are moved, not replaced: Wayland desktop, PulseAudio-c
 | audio-test | parec | WASAPI loopback, pending runtime verification |
 | pause/resume/toggle/status | Unix IPC | private named pipe, pending runtime verification |
 | trust/untrust | private POSIX store | current-user registry authorization, pending runtime verification |
-| play | mpvpaper | explicit unsupported error |
+| play | mpvpaper | native Media Foundation Media Engine (pending runtime verification) |
 
 Windows executes explicitly authorized scene commands in preview/live only; export remains deterministic. Export retains the existing deterministic defaults for command text and silence for audio. No security checks are relaxed.
 
@@ -58,7 +58,7 @@ CI compilation does not prove GPU compatibility or Windows desktop integration.
 3. Verify WASAPI loopback capture feeding the existing 48 kHz mono analyzer; Windows performs format conversion. Run audio-test while playing music, then preview Sistine Reactive.
 4. Verify multi-monitor WorkerW attachment, mixed DPI and display hotplug. Single-monitor modern Explorer attachment and automatic DX12 are verified; Explorer restart currently requires restarting Floatpaper.
 5. Verify Windows command trust and Job Object cancellation; runtime controls are verified.
-6. Verify Windows maximized-window suspension (F11 fullscreen verified); add native video playback and port optional shell-script helpers separately.
+6. Fullscreen and maximized suspension verified; validate native video playback on Windows.
 
 Keep the Linux native backend and performance optimizations intact. Share platform-independent behavior rather than forcing both desktop implementations through identical window-system assumptions.
 
@@ -85,3 +85,13 @@ Windows command diagnostics capture stdout and stderr separately. Stderr is drai
 PowerShell can reject scripts resolved through a verbatim (`\\?\`) local working directory under RemoteSigned even when the normal local path succeeds. The Windows process backend now passes ordinary local drive paths to child processes where conversion is safe, retaining canonical paths for authorization and preserving UNC, long and normalization-sensitive paths. The original execution policy is retained. Runtime verification pending.
 
 Spaceship Windows runtime verification: navigation clock, endpoint volume, CPU and GPU counters work after the working-directory normalization. CPU package temperature remains intentionally unsupported. The stderr regression test uses PowerShell inline commands rather than cmd.exe compound-command quoting; production execution is unchanged. ASCII Ocean runtime verification is still pending.
+
+## Native Windows video wallpaper
+
+```powershell
+.\target\release\floatpaper.exe play C:\Videos\wallpaper.mp4 --output primary
+```
+
+`play` uses the Windows Media Foundation Media Engine in HWND rendering mode, reusing the Explorer host and monitor selection from `live`. Videos are muted, loop through the native engine, and use centered aspect-ratio-preserving crop to fill each monitor. Use `--output all`, `primary`, or a printed `DISPLAYn` name. `pause`, `resume`, `toggle`, and `status` use the same private IPC endpoint as procedural live mode; only one controlled instance is allowed per session. Covered displays pause independently, including maximized windows by default; the existing visibility environment overrides apply. Display topology is reconciled once a second. Decoder selection is managed by Windows; only `--hwdec auto-safe` (default) or `auto` are accepted on Windows. Hardware decoding is possible but not guaranteed and may depend on installed codecs, GPU drivers and the file. Windows N may require the Media Feature Pack. Unlike procedural rendering, each monitor uses an independent player, so positions can diverge after per-monitor suspension or hotplug. Native repeat is enabled but gapless playback has not been measured or guaranteed. Layered Explorer compositing, codec compatibility, loop behavior and power usage need runtime verification. No external mpv or FFmpeg installation is required for playback. Linux `play` remains unchanged.
+
+ASCII Ocean reactive and Spaceship reactive have been verified on Windows; the Windows unit tests passed before introducing the new video backend (53 tests).

@@ -35,14 +35,14 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
     }
 }
 
-struct Window(HWND);
+pub(super) struct Window(pub(super) HWND);
 impl Drop for Window {
     fn drop(&mut self) {
         unsafe { DestroyWindow(self.0); }
     }
 }
 
-fn client_size(hwnd: HWND) -> Result<(u32, u32)> {
+pub(super) fn client_size(hwnd: HWND) -> Result<(u32, u32)> {
     let mut rect: RECT = unsafe { std::mem::zeroed() };
     if unsafe { GetClientRect(hwnd, &mut rect) } == 0 {
         return Err(std::io::Error::last_os_error()).context("Get preview client size");
@@ -50,7 +50,7 @@ fn client_size(hwnd: HWND) -> Result<(u32, u32)> {
     Ok(((rect.right - rect.left).max(0) as u32, (rect.bottom - rect.top).max(0) as u32))
 }
 
-fn initialize_windows() -> Result<()> {
+pub(super) fn initialize_windows() -> Result<()> {
     unsafe {
         // Failure can mean DPI awareness was already set by the process.
         if SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) == 0 {
@@ -166,7 +166,7 @@ fn new_screen(gpu: &Gpu, scene: &Scene, base: &Path, window: Window,
     Ok(Screen { renderer, surface, config, dpi, window, monitor, visible: true, fullscreen: false })
 }
 
-fn desktop_window(host: &Host, monitor: &Monitor) -> Result<Window> {
+pub(super) fn desktop_window(host: &Host, monitor: &Monitor) -> Result<Window> {
     let rect = host.monitor_rect(monitor)?;
     let window = create_window(rect.width, rect.height, host.hwnd(), rect.x, rect.y, host.layered())?;
     host.attach(window.0, &rect)?;

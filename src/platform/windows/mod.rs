@@ -5,9 +5,10 @@ pub(crate) mod desktop;
 mod wallpaper;
 mod visibility;
 mod trust;
+mod video;
 pub(crate) mod process;
 
-use anyhow::{bail, Result};
+use anyhow::Result;
 use std::path::Path;
 
 pub fn audio_test(target: Option<String>, sensitivity: f32) -> Result<()> {
@@ -16,6 +17,6 @@ pub fn audio_test(target: Option<String>, sensitivity: f32) -> Result<()> {
 pub fn imp_change_trust(path: &Path, grant: bool) -> Result<()> {
     trust::change(path, grant)
 }
-pub fn play(_video: &Path, _output: String, _hwdec: String) -> Result<()> {
-    bail!("Windows desktop video playback is not implemented yet")
+pub fn play(path: &Path, output: String, hwdec: String) -> Result<()> {
+    video::run(path, &output, &hwdec)
 }
