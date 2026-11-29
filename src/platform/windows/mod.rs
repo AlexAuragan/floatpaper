@@ -3,6 +3,7 @@ pub(crate) mod capture;
 pub(crate) mod control;
 pub(crate) mod desktop;
 mod wallpaper;
+mod visibility;
 pub(crate) mod process;
 
 use anyhow::{bail, Result};

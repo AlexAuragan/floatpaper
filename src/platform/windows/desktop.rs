@@ -139,6 +139,7 @@ struct Screen {
     window: Window,
     monitor: Option<Monitor>,
     visible: bool,
+    fullscreen: bool,
 }
 
 fn make_surface(instance: &wgpu::Instance, window: &Window) -> Result<wgpu::Surface<'static>> {
@@ -162,7 +163,7 @@ fn new_screen(gpu: &Gpu, scene: &Scene, base: &Path, window: Window,
     surface.configure(&gpu.device, &config);
     let dpi = unsafe { GetDpiForWindow(window.0) };
     let renderer = build_renderer(gpu, scene, base, &config, dpi)?;
-    Ok(Screen { renderer, surface, config, dpi, window, monitor, visible: true })
+    Ok(Screen { renderer, surface, config, dpi, window, monitor, visible: true, fullscreen: false })
 }
 
 fn desktop_window(host: &Host, monitor: &Monitor) -> Result<Window> {
@@ -256,6 +257,10 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let mut paused_redraw = false;
     let mut reload_at = None;
     let mut check_host_at = Instant::now();
+    let mut check_visibility_at = Instant::now();
+    let mut visibility_error = false;
+    let fullscreen_enabled = desktop_host.is_some() && std::env::var_os("FLOATPAPER_DISABLE_FULLSCREEN_PAUSE").is_none();
+    if fullscreen_enabled { eprintln!("Windows fullscreen suspension enabled"); }
     while running.load(Ordering::Acquire) {
         let mut msg: MSG = unsafe { std::mem::zeroed() };
         while unsafe { PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) } != 0 {
@@ -295,6 +300,34 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                         let surface = make_surface(&instance, &window)?;
                         screens.push(new_screen(&gpu, &scene, base, window, surface, Some(monitor))?);
                         paused_redraw = true;
+                    }
+                }
+            }
+        }
+        if fullscreen_enabled && now >= check_visibility_at {
+            check_visibility_at = now + Duration::from_millis(250);
+            // A single desktop snapshot is shared by every monitor.
+            let candidates = match super::visibility::fullscreen_windows() {
+                Ok(windows) => { visibility_error = false; windows }
+                Err(e) => {
+                    if !visibility_error {
+                        eprintln!("Fullscreen detection failed: {e:#}; rendering all outputs");
+                        visibility_error = true;
+                    }
+                    Vec::new()
+                }
+            };
+            for screen in &mut screens {
+                let Some(monitor) = &screen.monitor else { continue; };
+                let fullscreen = candidates.iter().any(|bounds|
+                    super::visibility::covers(*bounds, monitor.bounds));
+                if screen.fullscreen != fullscreen {
+                    screen.fullscreen = fullscreen;
+                    eprintln!("Output {}: {}", monitor.name,
+                        if fullscreen { "suspended (fullscreen)" } else { "visible" });
+                    if !fullscreen {
+                        paused_redraw = true;
+                        next_frame = now;
                     }
                 }
             }
@@ -364,9 +397,9 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             }
         }
         let _ = &watcher;
-        if !screens.iter().any(|s| s.visible) {
+        if !screens.iter().any(|s| s.visible && !s.fullscreen) {
             capture.set_active(false, scene.audio.sensitivity);
-            audio.advance(capture.snapshot(), &responses, 0.0, false);
+            if !clock.paused() { audio.advance(capture.snapshot(), &responses, 0.0, false); }
             audio_last = Instant::now();
             std::thread::sleep(Duration::from_millis(30));
             continue;
@@ -389,7 +422,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         }
         let t = clock.elapsed(Instant::now()).as_secs_f64();
         paused_redraw = false;
-        for screen in screens.iter_mut().filter(|s| s.visible) {
+        for screen in screens.iter_mut().filter(|s| s.visible && !s.fullscreen) {
             let frame = match screen.surface.get_current_texture() {
                 Ok(frame) => frame,
                 Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
