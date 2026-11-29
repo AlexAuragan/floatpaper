@@ -54,7 +54,7 @@ Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`,
 | [spaceship_reactive](scenes/spaceship/spaceship_reactive.toml) | Live ASCII telemetry, output volume and reactive orbital glow |
 | [audio_reactive](scenes/audio_reactive/audio_reactive.toml) | Audio-driven glow, glitch, rotation and spectrum |
 
-For the new reactive spacecraft, install `wireplumber` for `wpctl` (PipeWire output volume) and `libpulse` for audio capture:
+On Linux, for the reactive spacecraft, install `wireplumber` for `wpctl` (PipeWire output volume) and `libpulse` for audio capture:
 
 ```sh
 floatpaper trust scenes/spaceship/spaceship_reactive.toml
@@ -68,7 +68,7 @@ The standalone `spaceship.toml` requires no command trust or audio capture and c
 
 ## Audio reactivity (optional)
 
-Install `libpulse` for `parec` and use a running PulseAudio-compatible server (such as PipeWire with pipewire-pulse).
+On Linux, install `libpulse` for `parec` and use a running PulseAudio-compatible server (such as PipeWire with pipewire-pulse).
 
 ```sh
 floatpaper preview scenes/audio_reactive/audio_reactive.toml
@@ -79,7 +79,7 @@ Playback audio is captured when the scene sets `[audio] enabled = true`. It is p
 
 ## Video export (optional)
 
-Install FFmpeg with libx264 and, for playback, mpvpaper (AUR).
+Install FFmpeg with libx264 for export. Linux playback requires mpvpaper (AUR); Windows playback uses native Media Foundation. Windows native repeat may exhibit a small loop-boundary stutter.
 
 ```sh
 floatpaper export scenes/pure_black/pure_black.toml -o wallpaper.mp4

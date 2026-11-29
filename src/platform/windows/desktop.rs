@@ -444,6 +444,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             };
             let view = frame.texture.create_view(&Default::default());
             let mut encoder = gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Windows render") });
+            screen.renderer.set_text_paused(clock.paused());
             if !clock.paused() { screen.renderer.update_command_text(&gpu, &command_values); }
             screen.renderer.render(&gpu, &mut encoder, &view, t, &audio);
             gpu.queue.submit(Some(encoder.finish()));

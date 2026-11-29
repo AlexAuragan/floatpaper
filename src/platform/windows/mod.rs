@@ -1,4 +1,4 @@
-//! Windows bring-up: offline scene validation/export work without a desktop backend.
+//! Native Windows desktop, audio, trusted commands and video playback.
 pub(crate) mod capture;
 pub(crate) mod control;
 pub(crate) mod desktop;
