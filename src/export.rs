@@ -269,3 +269,120 @@ mod tests {
         assert!(frame_count(0.123, 30).is_err());
     }
 }
+
+/// Render a still with the same GPU pipeline and color format as video export.
+pub fn screenshot(scene_path: &Path, output: &Path, width: u32, height: u32, time: f64, overwrite: bool) -> Result<()> {
+    if width == 0 || height == 0 || width > 8192 || height > 8192 {
+        bail!("PNG dimensions must be in 1..=8192");
+    }
+    if !time.is_finite() || time < 0.0 {
+        bail!("Screenshot time must be finite and nonnegative");
+    }
+    if output.extension().and_then(|s| s.to_str()) != Some("png") {
+        bail!("Output must have .png extension");
+    }
+    if output.exists() && !overwrite {
+        bail!("Output already exists; use --overwrite");
+    }
+    let scene = Scene::load(scene_path)?;
+    if scene.has_commands() {
+        eprintln!("WARNING: PNG uses configured text defaults; no commands will execute.");
+    }
+    if scene.audio.enabled || !scene.audio_responses().is_empty() {
+        eprintln!("WARNING: PNG disables live audio modulation; rendering base parameters.");
+    }
+    let audio = crate::audio::Frame::default();
+    let base = scene_path.parent().unwrap_or(Path::new("."));
+    let instance = Gpu::instance();
+    let gpu = Gpu::new(&instance, None)?;
+    if width > gpu.device.limits().max_texture_dimension_2d || height > gpu.device.limits().max_texture_dimension_2d {
+        bail!("PNG dimensions exceed GPU limits");
+    }
+    let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+    let mut renderer = Renderer::new(&gpu, scene, base, width, height, format)?;
+    let texture = gpu.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("export frame"),
+        size: renderer::extent(width, height),
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = texture.create_view(&Default::default());
+    let row_bytes = width as usize * 4;
+    let padded = renderer::align_up(row_bytes, wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize);
+    let readback = gpu.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("export readback"),
+        size: (padded * height as usize) as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = gpu
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("export frame"),
+        });
+    renderer.render(&gpu, &mut encoder, &view, time, &audio);
+    encoder.copy_texture_to_buffer(
+        wgpu::ImageCopyTexture {
+            texture: &texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::ImageCopyBuffer {
+            buffer: &readback,
+            layout: wgpu::ImageDataLayout {
+                offset: 0,
+                bytes_per_row: Some(padded as u32),
+                rows_per_image: Some(height),
+            },
+        },
+        renderer::extent(width, height),
+    );
+    gpu.queue.submit(Some(encoder.finish()));
+    let slice = readback.slice(..);
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    slice.map_async(wgpu::MapMode::Read, move |result| {
+        let _ = tx.send(result);
+    });
+    gpu.device.poll(wgpu::Maintain::Wait);
+    rx.recv()
+        .context("GPU readback callback lost")?
+        .context("GPU readback failed")?;
+    let data = slice.get_mapped_range();
+    let name = output.file_name().context("Missing output filename")?.to_string_lossy();
+    let temporary = output.with_file_name(format!(".{name}.{}.partial.png", std::process::id()));
+    let file = fs::OpenOptions::new().write(true).create_new(true).open(&temporary)
+        .context("Create temporary PNG")?;
+    let result = (|| -> Result<()> {
+        let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
+        let mut writer = encoder.write_header()?;
+        let mut stream = writer.stream_writer()?;
+        for row in data.chunks_exact(padded) {
+            stream.write_all(&row[..row_bytes])?;
+        }
+        stream.finish()?;
+        writer.finish()?;
+        Ok(())
+    })();
+    drop(data);
+    readback.unmap();
+    if let Err(error) = result {
+        fs::remove_file(&temporary).context("Remove failed PNG export")?;
+        return Err(error);
+    }
+    if overwrite {
+        fs::rename(&temporary, output).with_context(|| format!("PNG complete at {}; could not publish", temporary.display()))?;
+    } else {
+        fs::hard_link(&temporary, output).with_context(|| format!("PNG complete at {}; could not publish without overwriting", temporary.display()))?;
+        fs::remove_file(&temporary)?;
+    }
+    eprintln!("Saved {}", output.display());
+    Ok(())
+}

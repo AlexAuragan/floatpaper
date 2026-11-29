@@ -1,3 +1,5 @@
 /target/
 *.mp4
 *.partial.mp4
+
+/dist/

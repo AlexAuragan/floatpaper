@@ -1,17 +1,17 @@
 mod audio;
 mod control;
-mod desktop;
+mod platform;
 mod export;
 mod renderer;
 mod scene;
+mod scene_path;
 mod sprites;
 mod text_commands;
-mod trust;
-mod visibility;
+use platform::desktop;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Result;
 use clap::{Parser, Subcommand};
-use std::{path::PathBuf, process::Command};
+use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -22,7 +22,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
-    /// Inspect live playback audio signals (requires parec, no GPU).
+    /// Inspect live playback audio signals (no GPU).
     AudioTest {
         #[arg(long)]
         target: Option<String>,
@@ -31,7 +31,7 @@ enum Action {
     },
     /// Check configuration and animation parameters (no GPU required).
     Validate { scene: PathBuf },
-    /// Open a normal Wayland window for scene development.
+    /// Open a normal window for scene development.
     Preview {
         scene: PathBuf,
         #[arg(long, default_value_t = 960)]
@@ -39,7 +39,7 @@ enum Action {
         #[arg(long, default_value_t = 540)]
         height: u32,
     },
-    /// Draw on Wayland's background layer; defaults to all connected outputs.
+    /// Draw on the desktop background; defaults to all connected outputs.
     Live {
         scene: PathBuf,
         #[arg(long)]
@@ -57,6 +57,22 @@ enum Action {
     Toggle,
     /// Print the running live wallpaper's manual pause state.
     Status,
+    /// Gracefully stop the controlled live wallpaper.
+    Stop,
+    /// Render a single deterministic PNG frame (no FFmpeg required).
+    Screenshot {
+        scene: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long, default_value_t = 1920)]
+        width: u32,
+        #[arg(long, default_value_t = 1080)]
+        height: u32,
+        #[arg(long, default_value_t = 0.0)]
+        time: f64,
+        #[arg(long)]
+        overwrite: bool,
+    },
     /// Render a deterministic H.264 video using FFmpeg.
     Export {
         scene: PathBuf,
@@ -78,7 +94,7 @@ enum Action {
         #[arg(long)]
         overwrite: bool,
     },
-    /// Play a video on the background layer using mpvpaper.
+    /// Play a video on the desktop background.
     Play {
         video: PathBuf,
         #[arg(long, default_value = "ALL")]
@@ -93,9 +109,9 @@ fn main() -> Result<()> {
         Action::AudioTest {
             target,
             sensitivity,
-        } => audio::diagnose(target, sensitivity),
+        } => platform::audio_test(target, sensitivity),
         Action::Validate { scene: path } => {
-            let scene = scene::Scene::load(&path)?;
+            let scene = scene::Scene::load(&scene_path::resolve(&path)?)?;
             println!(
                 "Valid scene: {} layers, {} shapes, {} fps, loop {:?} s",
                 scene.layers.len(),
@@ -110,14 +126,17 @@ fn main() -> Result<()> {
             scene,
             width,
             height,
-        } => desktop::run(&scene, desktop::Mode::Preview { width, height }),
-        Action::Live { scene, output } => desktop::run(&scene, desktop::Mode::Live { output }),
-        Action::Trust { scene } => trust::change(&scene, true),
-        Action::Untrust { scene } => trust::change(&scene, false),
+        } => desktop::run(&scene_path::resolve(&scene)?, desktop::Mode::Preview { width, height }),
+        Action::Live { scene, output } => desktop::run(&scene_path::resolve(&scene)?, desktop::Mode::Live { output }),
+        Action::Trust { scene } => platform::change_trust(&scene_path::resolve(&scene)?, true),
+        Action::Untrust { scene } => platform::change_trust(&scene_path::resolve(&scene)?, false),
         Action::Pause => control::send(control::Command::Pause),
         Action::Resume => control::send(control::Command::Resume),
         Action::Toggle => control::send(control::Command::Toggle),
         Action::Status => control::send(control::Command::Status),
+        Action::Stop => control::send(control::Command::Stop),
+        Action::Screenshot { scene, output, width, height, time, overwrite } =>
+            export::screenshot(&scene_path::resolve(&scene)?, &output, width, height, time, overwrite),
         Action::Export {
             scene,
             output,
@@ -129,7 +148,7 @@ fn main() -> Result<()> {
             allow_non_loop,
             overwrite,
         } => export::run(
-            &scene,
+            &scene_path::resolve(&scene)?,
             &output,
             export::Options {
                 width,
@@ -145,27 +164,6 @@ fn main() -> Result<()> {
             video,
             output,
             hwdec,
-        } => {
-            let video = video.canonicalize().context("Video path does not exist")?;
-            // Limit the setting to a single mpv option value (no injected options).
-            if hwdec.is_empty()
-                || !hwdec
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-            {
-                bail!("Invalid hwdec value");
-            }
-            let status = Command::new("mpvpaper")
-                .arg("-o")
-                .arg(format!("no-audio loop-file=inf hwdec={hwdec} panscan=1.0"))
-                .arg(output)
-                .arg(video)
-                .status()
-                .context("Cannot launch mpvpaper; install mpvpaper from the AUR")?;
-            if !status.success() {
-                bail!("mpvpaper exited with {status}");
-            }
-            Ok(())
-        }
+        } => platform::play(&video, output, hwdec),
     }
 }

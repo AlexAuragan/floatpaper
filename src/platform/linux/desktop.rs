@@ -1,6 +1,6 @@
 //! Minimal native Wayland backend. The renderer never sees Wayland objects.
 use crate::control::{self, Clock};
-use crate::visibility::{self, HiddenOutputs, Reason};
+use super::visibility::{self, HiddenOutputs, Reason};
 use crate::{
     renderer::{Gpu, Renderer},
     scene::Scene,
@@ -37,10 +37,7 @@ use wayland_protocols::wp::linux_dmabuf::zv1::client::{
 use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
 use wayland_protocols_wlr::layer_shell::v1::client::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 
-pub enum Mode {
-    Preview { width: u32, height: u32 },
-    Live { output: Option<String> },
-}
+pub use crate::platform::Mode;
 #[derive(Default)]
 struct Output {
     proxy: Option<wl_output::WlOutput>,
@@ -557,7 +554,7 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
     let base = path.parent().context("Missing scene directory")?;
     let mut scene = Scene::load(&path)?;
     let mut commands =
-        crate::text_commands::Commands::new(&scene, base, crate::trust::allowed(&path, &scene))?;
+        crate::text_commands::Commands::new(&scene, base, super::trust::allowed(&path, &scene))?;
     let mut audio = crate::audio::LiveAudio::new();
     let mut audio_frame = crate::audio::Frame::default();
     let mut audio_responses = scene.audio_responses();
@@ -694,6 +691,13 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
             .handle()
             .insert_source(rx, |event, _, state| {
                 if let channel::Event::Msg(request) = event {
+                    if request.command == crate::control::Command::Stop {
+                        if request.reply.send("stopping").is_ok() {
+                            if let Err(e) = request.delivered.recv_timeout(Duration::from_secs(2)) { eprintln!("Stop acknowledgement: {e}"); }
+                        }
+                        state.quit = true;
+                        return;
+                    }
                     let was_paused = state.clock.paused();
                     state.clock.apply(request.command, Instant::now());
                     if was_paused != state.clock.paused() {
@@ -761,7 +765,7 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
                     commands = crate::text_commands::Commands::new(
                         &scene,
                         base,
-                        crate::trust::allowed(&path, &scene),
+                        super::trust::allowed(&path, &scene),
                     )?;
                     if benchmark.frozen() || state.clock.paused() {
                         for screen in state.surfaces.values_mut() {
@@ -835,7 +839,9 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
             .as_secs_f64()
             .min(0.1);
         audio_last = audio_now;
-        if scene.audio.enabled {
+        // Stop capture while paused, but retain the last modulation values and
+        // integrals for the fallback redraw and any newly configured output.
+        if scene.audio.enabled && !paused {
             audio_frame.advance(audio.snapshot(), &audio_responses, audio_dt, audio_active);
         }
         let command_values = commands.snapshot();

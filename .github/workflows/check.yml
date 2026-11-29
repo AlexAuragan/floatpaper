@@ -2,19 +2,146 @@ name: Build and test
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, platform/windows]
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - name: Parse Windows scripts
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($script in Get-ChildItem scripts -Filter '*.ps1' -File) {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Host $_.ToString() }
+              throw "Invalid PowerShell script: $($script.Name)"
+            }
+          }
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libwayland-dev
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libwayland-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev
       - name: Install stable Rust
         run: rustup update stable && rustup default stable
       - name: Test
         run: cargo test --locked
       - name: Release build
         run: cargo build --release --locked
+      - name: Test GUI
+        run: cargo test --locked --manifest-path gui/Cargo.toml --target-dir target
+      - name: Check Linux launcher syntax
+        if: runner.os == 'Linux'
+        run: bash -n scripts/install-linux-launcher.sh && bash -n scripts/install-linux.sh
+
+      - name: Verify CLI commands
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe=target/release/floatpaper
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          "$exe" screenshot --help
+          "$exe" stop --help
+      - name: Verify short scene names outside checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe="$PWD/target/release/floatpaper"
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          cd "$RUNNER_TEMP"
+          "$exe" validate spaceship.toml
+      - name: Build GUI
+        run: cargo build --release --locked --manifest-path gui/Cargo.toml --target-dir target
+      - name: Smoke-test Linux launcher
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$(mktemp -d)"
+          trap 'rm -rf "$XDG_DATA_HOME"' EXIT
+          bash scripts/install-linux-launcher.sh
+          test -f "$XDG_DATA_HOME/applications/floatpaper.desktop"
+          grep -F 'floatpaper-gui"' "$XDG_DATA_HOME/applications/floatpaper.desktop"
+          if bash scripts/install-linux-launcher.sh; then
+            echo "Existing launcher should be preserved" >&2
+            exit 1
+          fi
+      - name: Smoke-test Linux installation
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          bundle="$tmp/bundle"
+          mkdir -p "$bundle"
+          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux.sh scripts/install-linux-launcher.sh README.md LICENSE CHANGELOG.md | tar -x -C "$bundle"
+          cp target/release/floatpaper target/release/floatpaper-gui "$bundle/"
+          helper=scenes/ascii_ocean/assets/day_clock/target/release
+          cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+          mkdir -p "$bundle/$helper"
+          cp "$helper/day_clock" "$bundle/$helper/"
+          export HOME="$tmp/home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          bash "$bundle/scripts/install-linux.sh"
+          cd "$tmp"
+          "$HOME/.local/bin/floatpaper" validate spaceship.toml
+          test -x "$HOME/.local/bin/floatpaper-gui"
+          test -f "$XDG_DATA_HOME/floatpaper/scenes/spaceship/preview.png"
+          test -f "$XDG_DATA_HOME/applications/floatpaper.desktop"
+          if bash "$bundle/scripts/install-linux.sh"; then
+            echo "Installer should refuse to overwrite existing installation" >&2
+            exit 1
+          fi
+      - name: Build Windows scene helper
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+      - name: Package and smoke-test Windows installation
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          ./scripts/package-windows.ps1
+          $bundle = Join-Path $env:RUNNER_TEMP 'floatpaper-bundle'
+          $installed = Join-Path $env:RUNNER_TEMP 'floatpaper-installed'
+          $archive = @(Get-ChildItem dist/floatpaper-*-windows-x64.zip)
+          if ($archive.Count -ne 1) { throw 'Expected one versioned bundle' }
+          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $bundle
+          & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          if (-not (Test-Path (Join-Path $installed 'floatpaper-gui.exe'))) { throw 'Missing installed GUI' }
+          if (-not (Test-Path (Join-Path $installed 'scenes/sistine/preview.png'))) { throw 'Missing installed preview' }
+          if (-not (Test-Path (Join-Path $installed 'wallpapers/sistine.png'))) { throw 'Missing installed wallpaper' }
+          & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/ascii_ocean/ascii_ocean_reactive_windows.toml')
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged ASCII Ocean validation failed' }
+          & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/spaceship/spaceship_reactive_windows.toml')
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged Spaceship validation failed' }
+          $scene = Join-Path $installed 'scenes/sistine/sistine.toml'
+          Add-Content -LiteralPath $scene -Value '# user customization'
+          $hash = (Get-FileHash -LiteralPath $scene).Hash
+          $extra = Join-Path $installed 'my-wallpaper.txt'
+          Set-Content -LiteralPath $extra -Value 'user data'
+          $readme = Join-Path $bundle 'README.md'
+          Add-Content -LiteralPath $readme -Value 'upgrade test'
+          & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash) { throw 'Upgrade overwrote user scene' }
+          if ((Get-FileHash -LiteralPath (Join-Path $installed 'README.md')).Hash -ne (Get-FileHash -LiteralPath $readme).Hash) { throw 'Upgrade did not update unchanged file' }
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1') -WhatIf
+          if (-not (Test-Path (Join-Path $installed 'floatpaper.exe')) -or -not (Test-Path (Join-Path $installed '.floatpaper-install.json'))) { throw 'Dry run removed managed files' }
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1')
+          if (Test-Path (Join-Path $installed 'floatpaper-gui.exe')) { throw 'Uninstall left GUI' }
+          if (Test-Path (Join-Path $installed 'floatpaper.exe')) { throw 'Uninstall left executable' }
+          if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash -or -not (Test-Path $extra)) { throw 'Uninstall lost user data' }
+      - name: Upload Windows bundle
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v6
+        with:
+          name: floatpaper-windows-x64
+          path: dist/floatpaper-*-windows-x64.zip
+          if-no-files-found: error

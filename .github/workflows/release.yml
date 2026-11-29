@@ -1,0 +1,121 @@
+name: Tagged release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Parse Windows scripts
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($script in Get-ChildItem scripts -Filter '*.ps1' -File) {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Host $_.ToString() }
+              throw "Invalid PowerShell script: $($script.Name)"
+            }
+          }
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libwayland-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev
+      - name: Install Rust
+        run: rustup update stable && rustup default stable
+      - name: Test
+        run: cargo test --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Test GUI
+        run: cargo test --locked --manifest-path gui/Cargo.toml --target-dir target
+      - name: Verify CLI commands
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe=target/release/floatpaper
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          "$exe" screenshot --help
+          "$exe" stop --help
+      - name: Build GUI
+        run: cargo build --release --locked --manifest-path gui/Cargo.toml --target-dir target
+      - name: Check tag matches executable version
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe=target/release/floatpaper
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          version=$("$exe" --version)
+          test "$version" = "floatpaper ${GITHUB_REF_NAME#v}"
+      - name: Build Windows helper
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+      - name: Package and verify Windows bundle
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          ./scripts/package-windows.ps1
+          $archive = @(Get-ChildItem dist/floatpaper-*-windows-x64.zip)
+          if ($archive.Count -ne 1) { throw 'Expected one archive' }
+          $bundle = Join-Path $env:RUNNER_TEMP 'release-bundle'
+          $installed = Join-Path $env:RUNNER_TEMP 'release-installed'
+          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $bundle
+          & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          if (-not (Test-Path (Join-Path $installed 'floatpaper-gui.exe'))) { throw 'Missing installed GUI' }
+          if (-not (Test-Path (Join-Path $installed 'scenes/sistine/preview.png'))) { throw 'Missing installed preview' }
+          if (-not (Test-Path (Join-Path $installed 'wallpapers/sistine.png'))) { throw 'Missing installed wallpaper' }
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1') -WhatIf
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1')
+          if (Test-Path (Join-Path $installed 'floatpaper-gui.exe')) { throw 'Uninstall left GUI' }
+          if (Test-Path (Join-Path $installed 'floatpaper.exe')) { throw 'Uninstall failed' }
+      - name: Package Linux bundle
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/scenes"
+          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux-launcher.sh scripts/install-linux.sh README.md LICENSE CHANGELOG.md | tar -x -C "$stage"
+          cp target/release/floatpaper target/release/floatpaper-gui "$stage/"
+          cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+          helper=scenes/ascii_ocean/assets/day_clock/target/release
+          mkdir -p "$stage/$helper"
+          cp "$helper/day_clock" "$stage/$helper/"
+          (cd "$RUNNER_TEMP" && "$stage/floatpaper" validate spaceship.toml)
+          tar -czf "dist/floatpaper-${GITHUB_REF_NAME#v}-linux-x64.tar.gz" -C "$stage" .
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-${{ runner.os }}
+          path: dist/floatpaper-*
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Generate checksums and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum floatpaper-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Floatpaper $GITHUB_REF_NAME" floatpaper-* SHA256SUMS.txt

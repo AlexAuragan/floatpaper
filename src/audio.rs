@@ -1,21 +1,17 @@
 //! Low-cost streaming audio analysis; no renderer or GPU dependencies.
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, Result};
+use crate::platform::capture::capture;
+use std::sync::Arc;
 use std::{
-    io::{ErrorKind, Read},
-    os::fd::AsRawFd,
-    process::{Child, Command, Stdio},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{atomic::{AtomicBool, Ordering}, Mutex},
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use rustfft::{num_complex::Complex32, Fft, FftPlanner};
 
 const RATE: f32 = 48_000.0;
-const BLOCK: usize = 512;
+pub(crate) const BLOCK: usize = 512;
 const WINDOW: usize = 2048;
 const BINS: usize = WINDOW / 2 + 1;
 const DT: f32 = BLOCK as f32 / RATE;
@@ -148,7 +144,7 @@ fn spectrum_map() -> Vec<Vec<(usize, f32)>> {
         .collect()
 }
 
-struct Analyzer {
+pub(crate) struct Analyzer {
     fft: Arc<dyn Fft<f32>>,
     scratch: Vec<Complex32>,
     spectrum: Vec<Complex32>,
@@ -156,15 +152,15 @@ struct Analyzer {
     window: [f32; WINDOW],
     previous: [f32; BINS],
     previous_magnitude: [f32; BINS],
-    filled: usize,
+    pub(crate) filled: usize,
     spectrum_map: Vec<Vec<(usize, f32)>>,
     onset: Peaks,
     kick: Peaks,
     sensitivity: f32,
-    signals: Signals,
+    pub(crate) signals: Signals,
 }
 impl Analyzer {
-    fn new(sensitivity: f32) -> Self {
+    pub(crate) fn new(sensitivity: f32) -> Self {
         let fft = FftPlanner::<f32>::new().plan_fft_forward(WINDOW);
         let scratch = vec![Complex32::default(); fft.get_inplace_scratch_len()];
         Self {
@@ -185,7 +181,7 @@ impl Analyzer {
             signals: Signals::default(),
         }
     }
-    fn process(&mut self, samples: &[f32; BLOCK]) -> Signals {
+    pub(crate) fn process(&mut self, samples: &[f32; BLOCK]) -> Signals {
         self.history.copy_within(BLOCK.., 0);
         for (dst, &x) in self.history[WINDOW - BLOCK..].iter_mut().zip(samples) {
             *dst = if x.is_finite() { x.clamp(-1., 1.) } else { 0. };
@@ -288,7 +284,7 @@ impl Analyzer {
         self.signals.volume = smooth(self.signals.volume, volume);
         self.signals
     }
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.history.fill(0.);
         self.previous.fill(0.);
         self.previous_magnitude.fill(0.);
@@ -308,85 +304,6 @@ impl Analyzer {
             ..Signals::default()
         };
     }
-}
-
-struct Capture(Child);
-impl Drop for Capture {
-    fn drop(&mut self) {
-        if let Err(e) = self.0.kill() {
-            if e.kind() != ErrorKind::InvalidInput {
-                eprintln!("Stop audio capture: {e}");
-            }
-        }
-        if let Err(e) = self.0.wait() {
-            eprintln!("Reap audio capture: {e}");
-        }
-    }
-}
-
-fn capture(
-    target: Option<&str>,
-    sensitivity: f32,
-    running: &AtomicBool,
-    output: &Mutex<Signals>,
-) -> Result<()> {
-    // PulseAudio compatibility via PipeWire: an explicit monitor source avoids
-    // accidentally capturing the default microphone. No shell or disk recording.
-    let target = target.unwrap_or("@DEFAULT_MONITOR@");
-    let mut child = Capture(
-        Command::new("parec")
-            .args([
-                "--raw",
-                "--format=float32le",
-                "--rate=48000",
-                "--channels=1",
-                "--latency-msec=20",
-                "--device",
-                target,
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .context("Start parec (install libpulse and enable pipewire-pulse)")?,
-    );
-    let mut pipe = child.0.stdout.take().context("Missing capture stdout")?;
-    let fd = pipe.as_raw_fd();
-    let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
-    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
-        return Err(std::io::Error::last_os_error()).context("Set nonblocking audio capture");
-    }
-    let mut analyzer = Analyzer::new(sensitivity);
-    let mut bytes = [0u8; BLOCK * 4];
-    let mut samples = [0f32; BLOCK];
-    let mut used = 0;
-    let mut last = Instant::now();
-    while running.load(Ordering::Acquire) {
-        match pipe.read(&mut bytes[used..]) {
-            Ok(0) => bail!("Audio capture closed"),
-            Ok(n) => {
-                used += n;
-                last = Instant::now();
-                if used == bytes.len() {
-                    for (sample, chunk) in samples.iter_mut().zip(bytes.chunks_exact(4)) {
-                        *sample = f32::from_le_bytes(chunk.try_into().expect("four bytes"));
-                    }
-                    let signals = analyzer.process(&samples);
-                    *output.lock().expect("audio mutex poisoned") = signals;
-                    used = 0;
-                }
-            }
-            Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::Interrupted => {
-                if last.elapsed() > Duration::from_secs(2) && analyzer.filled != 0 {
-                    analyzer.reset();
-                    *output.lock().expect("audio mutex poisoned") = analyzer.signals;
-                }
-                thread::sleep(Duration::from_millis(5));
-            }
-            Err(e) => return Err(e).context("Read audio capture"),
-        }
-    }
-    Ok(())
 }
 
 // Each distinct signal/envelope pair is evaluated once per desktop tick.
