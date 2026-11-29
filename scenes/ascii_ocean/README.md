@@ -52,3 +52,16 @@ The helper is polled every 250 ms, not rebuilt at runtime. Its configuration
 can also set test speed and start angle. Untrusted or failed commands use the
 scene fallback (90 degrees). Polar day/night without alternating events is
 not supported; golden-hour colors remain artistic.
+
+### Windows
+
+The static scene works unchanged. The Windows reactive variant uses the same Rust helper directly, without a POSIX shell. From the repository root:
+
+```powershell
+cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml
+.\scenes\ascii_ocean\assets\day_clock\target\release\day_clock.exe scenes/ascii_ocean/assets/day_clock/config.toml
+.\target\release\floatpaper.exe trust scenes/ascii_ocean/ascii_ocean_reactive_windows.toml
+.\target\release\floatpaper.exe preview scenes/ascii_ocean/ascii_ocean_reactive_windows.toml
+```
+
+For an accelerated day cycle, set `$env:FLOATPAPER_DAY_TEST_SECONDS = "120"` and `$env:FLOATPAPER_DAY_TEST_EPOCH = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()` before launching Floatpaper. WASAPI supplies playback audio on Windows. The original Linux scene and launcher are unchanged. Windows reactive variant differs only in the helper command declaration.
