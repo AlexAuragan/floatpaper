@@ -28,7 +28,7 @@ jobs:
         run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
       - name: Package and smoke-test Windows installation
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: powershell
         run: |
           ./scripts/package-windows.ps1
           $bundle = Join-Path $env:RUNNER_TEMP 'floatpaper-bundle'

@@ -1,7 +1,8 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$InstallDir = (Split-Path -Parent $PSScriptRoot))
+param([string]$InstallDir)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+if (-not $InstallDir) { $InstallDir = Split-Path -Parent $PSScriptRoot }
 . (Join-Path $PSScriptRoot 'windows-install-common.ps1')
 $destination = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
 $manifest = Read-InstallManifest $destination
