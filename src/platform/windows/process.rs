@@ -19,6 +19,7 @@ use windows_sys::Win32::{
 };
 
 const MAX_OUTPUT: usize = 16384;
+const MAX_STDERR: usize = 16384;
 const POLL: Duration = Duration::from_millis(25);
 
 struct Handle(HANDLE);
@@ -28,6 +29,49 @@ impl Drop for Handle {
             unsafe { CloseHandle(self.0); }
         }
     }
+}
+
+// Both readers are private; only the corresponding writers are inherited.
+fn pipe(sa: &SECURITY_ATTRIBUTES, name: &str) -> Result<(Handle, Handle)> {
+    let (mut read, mut write) = (null_mut(), null_mut());
+    if unsafe { CreatePipe(&mut read, &mut write, sa, 0) } == 0 {
+        return Err(std::io::Error::last_os_error()).with_context(|| format!("Create command {name} pipe"));
+    }
+    let read = Handle(read);
+    let write = Handle(write);
+    if unsafe { SetHandleInformation(read.0, HANDLE_FLAG_INHERIT, 0) } == 0 {
+        return Err(std::io::Error::last_os_error()).with_context(|| format!("Make {name} reader private"));
+    }
+    Ok((read, write))
+}
+
+// Read at most one chunk from each stream per iteration so noisy stderr
+// cannot starve stdout, timeout checks or cancellation.
+fn read_chunk(pipe: &Handle, eof: &mut bool, buffer: &mut [u8], name: &str) -> Result<usize> {
+    if *eof { return Ok(0); }
+    let mut available = 0;
+    if unsafe { PeekNamedPipe(pipe.0, null_mut(), 0, null_mut(), &mut available, null_mut()) } == 0 {
+        let e = std::io::Error::last_os_error();
+        if matches!(e.raw_os_error(), Some(code) if code == ERROR_BROKEN_PIPE as i32 || code == ERROR_NO_DATA as i32) {
+            *eof = true;
+            return Ok(0);
+        }
+        return Err(e).with_context(|| format!("Inspect command {name}"));
+    }
+    if available == 0 { return Ok(0); }
+    let mut count = 0;
+    let requested = available.min(buffer.len() as u32);
+    if unsafe { ReadFile(pipe.0, buffer.as_mut_ptr(), requested, &mut count, null_mut()) } == 0 {
+        return Err(std::io::Error::last_os_error()).with_context(|| format!("Read command {name}"));
+    }
+    Ok(count as usize)
+}
+
+fn diagnostic(stderr: &[u8], truncated: bool) -> String {
+    let text = String::from_utf8_lossy(stderr);
+    let text = text.trim_end();
+    if text.is_empty() && !truncated { return String::new(); }
+    format!("; stderr: {text}{}", if truncated { " [truncated]" } else { "" })
 }
 
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
@@ -110,27 +154,20 @@ pub(crate) fn execute(command: &[String], base: &Path, timeout: Duration, cancel
 
     let sa = SECURITY_ATTRIBUTES { nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
         lpSecurityDescriptor: null_mut(), bInheritHandle: 1 };
-    let (mut read, mut write) = (null_mut(), null_mut());
-    if unsafe { CreatePipe(&mut read, &mut write, &sa, 0) } == 0 {
-        return Err(std::io::Error::last_os_error()).context("Create command stdout pipe");
-    }
-    let read = Handle(read);
-    let write = Handle(write);
-    if unsafe { SetHandleInformation(read.0, HANDLE_FLAG_INHERIT, 0) } == 0 {
-        return Err(std::io::Error::last_os_error()).context("Make stdout reader private");
-    }
+    let (read, write) = pipe(&sa, "stdout")?;
+    let (err_read, err_write) = pipe(&sa, "stderr")?;
     let nul_name = wide("NUL");
     let nul = Handle(unsafe { CreateFileW(nul_name.as_ptr(), 0x80000000 | 0x40000000,
         FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, null_mut()) });
     if nul.0 == INVALID_HANDLE_VALUE { return Err(std::io::Error::last_os_error()).context("Open NUL for command"); }
-    let mut inherited = [write.0, nul.0];
+    let mut inherited = [write.0, err_write.0, nul.0];
     let mut attributes = Attributes::new(&mut inherited)?;
     let mut startup: STARTUPINFOEXW = unsafe { std::mem::zeroed() };
     startup.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
     startup.StartupInfo.hStdInput = nul.0;
     startup.StartupInfo.hStdOutput = write.0;
-    startup.StartupInfo.hStdError = nul.0;
+    startup.StartupInfo.hStdError = err_write.0;
     startup.lpAttributeList = attributes.ptr();
     let mut info: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
     if unsafe { CreateProcessW(null(), line.as_mut_ptr(), null(), null(), 1,
@@ -153,40 +190,45 @@ pub(crate) fn execute(command: &[String], base: &Path, timeout: Duration, cancel
         return Err(std::io::Error::last_os_error()).context("Resume command");
     }
     drop(write);
+    drop(err_write);
     drop(nul);
     let mut output = Vec::new();
+    let mut stderr = Vec::new();
+    let mut stderr_truncated = false;
     let mut buffer = [0u8; 4096];
     let mut eof = false;
+    let mut err_eof = false;
     loop {
         if cancelled() { bail!("cancelled"); }
-        if start.elapsed() >= timeout { bail!("timed out after {:.2}s", timeout.as_secs_f64()); }
-        let mut available = 0;
-        if !eof && unsafe { PeekNamedPipe(read.0, null_mut(), 0, null_mut(), &mut available, null_mut()) } == 0 {
-            let e = std::io::Error::last_os_error();
-            if matches!(e.raw_os_error(), Some(code) if code == ERROR_BROKEN_PIPE as i32 || code == ERROR_NO_DATA as i32) {
-                eof = true;
-            } else { return Err(e).context("Inspect command stdout"); }
+        if start.elapsed() >= timeout {
+            bail!("timed out after {:.2}s{}", timeout.as_secs_f64(), diagnostic(&stderr, stderr_truncated));
         }
-        if available > 0 && !eof {
-            let mut count = 0;
-            let requested = available.min(buffer.len() as u32);
-            if unsafe { ReadFile(read.0, buffer.as_mut_ptr(), requested, &mut count, null_mut()) } == 0 {
-                return Err(std::io::Error::last_os_error()).context("Read command stdout");
-            }
-            if output.len() + count as usize > MAX_OUTPUT { bail!("stdout exceeds {MAX_OUTPUT} bytes"); }
-            output.extend_from_slice(&buffer[..count as usize]);
-            continue;
+        let err_count = read_chunk(&err_read, &mut err_eof, &mut buffer, "stderr")?;
+        let retain = err_count.min(MAX_STDERR - stderr.len());
+        stderr.extend_from_slice(&buffer[..retain]);
+        stderr_truncated |= retain < err_count;
+        let count = read_chunk(&read, &mut eof, &mut buffer, "stdout")?;
+        if output.len() + count > MAX_OUTPUT {
+            bail!("stdout exceeds {MAX_OUTPUT} bytes{}", diagnostic(&stderr, stderr_truncated));
         }
+        output.extend_from_slice(&buffer[..count]);
         match unsafe { WaitForSingleObject(process.0, 0) } {
-            WAIT_OBJECT_0 if eof => {
+            WAIT_OBJECT_0 if eof && err_eof => {
                 let mut code = 0;
                 if unsafe { GetExitCodeProcess(process.0, &mut code) } == 0 {
                     return Err(std::io::Error::last_os_error()).context("Get command exit status");
                 }
-                if code != 0 { bail!("command exited unsuccessfully ({code})"); }
+                if code != 0 {
+                    bail!("command exited unsuccessfully ({code}){}", diagnostic(&stderr, stderr_truncated));
+                }
+                if !stderr.is_empty() || stderr_truncated {
+                    eprintln!("Command {}{}", command[0], diagnostic(&stderr, stderr_truncated));
+                }
                 break;
             }
-            WAIT_OBJECT_0 | WAIT_TIMEOUT => thread::sleep(POLL),
+            WAIT_OBJECT_0 | WAIT_TIMEOUT => {
+                if count == 0 && err_count == 0 { thread::sleep(POLL); }
+            }
             _ => return Err(std::io::Error::last_os_error()).context("Wait for command"),
         }
     }
@@ -198,6 +240,18 @@ pub(crate) fn execute(command: &[String], base: &Path, timeout: Duration, cancel
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn stderr_is_separate_and_failure_includes_diagnostic() {
+        let run = |code: &str| execute(
+            &["cmd.exe".into(), "/d".into(), "/c".into(), code.into()],
+            Path::new("."), Duration::from_secs(5), || false);
+        let error = run("echo diagnostic 1>&2 & exit /b 7").unwrap_err();
+        let message = format!("{error:#}");
+        assert!(message.contains("(7)"), "{message}");
+        assert!(message.contains("diagnostic"), "{message}");
+        assert_eq!(run("echo warning 1>&2 & echo HUD").unwrap(), "HUD");
+    }
+
     #[test]
     fn quotes_arguments_without_shell_interpretation() {
         assert_eq!(quote("a b"), "\"a b\"");
