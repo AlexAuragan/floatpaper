@@ -16,10 +16,18 @@ def main():
         parser.error(f"Build Floatpaper first: {exe}")
     wallpapers = root / "wallpapers"
     wallpapers.mkdir(exist_ok=True)
-    for scene in sorted((root / "scenes").glob("*/*.toml")):
-        # A family can contain multiple TOML variants. Never overwrite another variant.
-        preview = scene.with_name(scene.stem + ".preview.png")
-        full = wallpapers / (scene.stem + ".png")
+    for family in sorted((root / "scenes").iterdir()):
+        if not family.is_dir():
+            continue
+        scene = family / (family.name + ".toml")
+        if not scene.is_file():
+            # Standalone variants (e.g. shader_lab) have no canonical family scene.
+            scenes = sorted(family.glob("*.toml"))
+            if not scenes:
+                continue
+            scene = scenes[0]
+        preview = family / "preview.png"
+        full = wallpapers / (family.name + ".png")
         for output, width, height in ((preview, 640, 360), (full, 3840, 2160)):
             if output.exists() and not args.overwrite:
                 print(f"Skipping existing {output}", flush=True)
