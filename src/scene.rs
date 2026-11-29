@@ -1640,7 +1640,7 @@ mod tests {
         let valid: Effect = toml::from_str(
             r#"
 kind = "custom"
-shader = "../materials/stone.wgsl"
+shader = "../assets/materials/stone.wgsl"
 static = true
 "#,
         )
