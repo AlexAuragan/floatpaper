@@ -4,7 +4,8 @@ param(
     [switch]$FromSource,
     [switch]$SkipFFmpeg,
     [switch]$NoPath,
-    [switch]$AdoptLegacy
+    [switch]$AdoptLegacy,
+    [switch]$NoShortcut
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -185,6 +186,25 @@ $manifest = [ordered]@{
     pathOwned = $pathOwned
     files = @($next.Keys | Sort-Object | ForEach-Object { @{ path = $_; sha256 = $next[$_] } })
 }
+# Only create a shortcut for the default per-user installation. Never overwrite
+# an existing shortcut, and track the hash of the one we create.
+$shortcutHash = $null
+if ($null -ne $previous -and $previous.PSObject.Properties['shortcutHash']) {
+    $shortcutHash = $previous.shortcutHash
+}
+if (-not $NoShortcut -and $destination.Equals((Join-Path $env:LOCALAPPDATA 'Floatpaper'),[StringComparison]::OrdinalIgnoreCase)) {
+    $shortcut = Get-FloatpaperShortcutPath
+    if (-not (Test-Path -LiteralPath $shortcut)) {
+        $shell = New-Object -ComObject WScript.Shell
+        $link = $shell.CreateShortcut($shortcut)
+        $link.TargetPath = Join-Path $destination 'floatpaper-gui.exe'
+        $link.WorkingDirectory = $destination
+        $link.Description = 'Floatpaper wallpaper browser'
+        $link.Save()
+        $shortcutHash = Get-ManagedFileHash $shortcut
+    }
+}
+$manifest['shortcutHash'] = $shortcutHash
 Save-InstallManifest $destination $manifest
 if (-not (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\mfplat.dll'))) {
     Write-Warning 'Media Foundation is missing. Enable the Media Feature Pack for Windows N before using play.'

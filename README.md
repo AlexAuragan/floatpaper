@@ -38,6 +38,8 @@ cargo build --release --manifest-path gui/Cargo.toml --target-dir target
 
 Launch `target/release/floatpaper-gui` (or `floatpaper-gui.exe` on Windows). The Windows installer and release bundles include both executables. The browser discovers one entry per scene family, shares the family preview, selects a variant, and delegates playback and exports to the existing CLI. Generate missing gallery images using the Bash commands in [wallpapers/README.md](wallpapers/README.md). The GUI does not automatically authorize scene commands. The Stop button requests graceful shutdown of the controlled wallpaper in the current session. Switching GUI-started scenes waits for the previous renderer to exit. Linux mpvpaper playback remains outside this IPC protocol.
 
+On Windows the default per-user installer also creates a Floatpaper Start menu shortcut (use `-NoShortcut` to skip). On Linux run `bash scripts/install-linux-launcher.sh` from a built checkout or extracted release to register the desktop launcher. Keep the bundle in place; remove `~/.local/share/applications/floatpaper.desktop` (or the corresponding XDG data directory entry) to unregister it.
+
 ## Wallpaper gallery
 
 Download the ready-to-use native 4K PNGs from [wallpapers/](wallpapers/), or browse the shared scene previews below. Each family can have several interactive or static variants.

@@ -25,6 +25,19 @@ if ($PSCmdlet.ShouldProcess($destination,'Remove unchanged Floatpaper installati
         [Environment]::SetEnvironmentVariable('Path',($entries -join ';'),'User')
         $env:Path = (($env:Path -split ';' | Where-Object { $_ -and $_ -ne $destination }) -join ';')
     }
+    if ($manifest.PSObject.Properties['shortcutHash'] -and $manifest.shortcutHash -match '^[0-9A-Fa-f]{64}
+    # Do not recursively remove directories: they may hold user data.
+    Write-Host 'Floatpaper managed files removed. Modified and untracked files, trust records and external dependencies were preserved.'
+}
+ -and
+        $destination.Equals((Join-Path $env:LOCALAPPDATA 'Floatpaper'),[StringComparison]::OrdinalIgnoreCase)) {
+        $shortcut = Get-FloatpaperShortcutPath
+        if (Test-Path -LiteralPath $shortcut -PathType Leaf) {
+            if ((Get-ManagedFileHash $shortcut) -eq $manifest.shortcutHash) {
+                Remove-Item -LiteralPath $shortcut -Force
+            } else { Write-Warning "Preserving modified shortcut: $shortcut" }
+        }
+    }
     Remove-Item -LiteralPath (Join-Path $destination '.floatpaper-install.json') -Force
     # Do not recursively remove directories: they may hold user data.
     Write-Host 'Floatpaper managed files removed. Modified and untracked files, trust records and external dependencies were preserved.'

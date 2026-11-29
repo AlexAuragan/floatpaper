@@ -72,3 +72,9 @@ function Save-InstallManifest {
         if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force }
     }
 }
+
+function Get-FloatpaperShortcutPath {
+    $programs = [Environment]::GetFolderPath('Programs')
+    if (-not $programs) { throw 'Current-user Start menu folder is unavailable' }
+    return Get-ManagedPath $programs 'Floatpaper.lnk'
+}
