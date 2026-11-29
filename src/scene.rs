@@ -1,5 +1,5 @@
-use anyhow::{bail, Context, Result};
 use crate::audio::{self, Response};
+use anyhow::{bail, Context, Result};
 use bytemuck::{Pod, Zeroable};
 use serde::Deserialize;
 use std::{
@@ -12,7 +12,9 @@ use std::{
 fn fps_default() -> u32 {
     30
 }
-fn default_true() -> bool { true }
+fn default_true() -> bool {
+    true
+}
 fn one() -> f32 {
     1.0
 }
@@ -61,7 +63,8 @@ pub struct Scene {
     #[serde(default)]
     pub loop_seconds: Option<f64>,
     /// Keep relative shape area proportional to viewport area, calibrated at this aspect ratio.
-    #[serde(default)] pub size_reference_aspect: Option<f32>,
+    #[serde(default)]
+    pub size_reference_aspect: Option<f32>,
     #[serde(default)]
     pub seed: u64,
     #[serde(default = "black")]
@@ -72,70 +75,151 @@ pub struct Scene {
     pub layers: Vec<Layer>,
     #[serde(default)]
     pub anchors: BTreeMap<String, Anchor>,
-    #[serde(default)] pub text_sources: BTreeMap<String, TextSource>,
-    #[serde(default)] pub audio: AudioConfig,
+    #[serde(default)]
+    pub text_sources: BTreeMap<String, TextSource>,
+    #[serde(default)]
+    pub audio: AudioConfig,
     /// Optional trusted command source emitting normalized local day phase (0..1).
-    #[serde(default)] pub day_clock: Option<String>,
+    #[serde(default)]
+    pub day_clock: Option<String>,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct AudioConfig { pub enabled: bool, pub sensitivity: f32 }
+pub struct AudioConfig {
+    pub enabled: bool,
+    pub sensitivity: f32,
+}
 impl Default for AudioConfig {
-    fn default() -> Self { Self { enabled: false, sensitivity: 1.0 } }
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            sensitivity: 1.0,
+        }
+    }
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShapeAudio {
-    #[serde(default)] pub signal: audio::Signal,
-    #[serde(default = "audio_attack")] pub attack: f32,
-    #[serde(default = "audio_decay")] pub decay: f32,
-    #[serde(default = "one")] pub power: f32,
-    #[serde(default = "default_true")] pub logarithmic: bool,
-    #[serde(default)] pub size: f32,
-    #[serde(default)] pub position: [f32;2],
-    #[serde(default)] pub spin: f64,
+    #[serde(default)]
+    pub signal: audio::Signal,
+    #[serde(default = "audio_attack")]
+    pub attack: f32,
+    #[serde(default = "audio_decay")]
+    pub decay: f32,
+    #[serde(default = "one")]
+    pub power: f32,
+    #[serde(default = "default_true")]
+    pub logarithmic: bool,
+    #[serde(default)]
+    pub size: f32,
+    #[serde(default)]
+    pub position: [f32; 2],
+    #[serde(default)]
+    pub spin: f64,
     /// Additional motion speed as a multiple of the base rate.
-    #[serde(default)] pub speed: f64,
-    #[serde(default)] pub color: Option<String>,
-    #[serde(default)] pub opacity: f32,
+    #[serde(default)]
+    pub speed: f64,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub opacity: f32,
 }
-fn audio_attack() -> f32 { 0.01 }
-fn audio_decay() -> f32 { 0.15 }
+fn audio_attack() -> f32 {
+    0.01
+}
+fn audio_decay() -> f32 {
+    0.15
+}
 impl ShapeAudio {
-    pub fn response(&self) -> Response { Response { signal:self.signal, attack:self.attack, decay:self.decay, power:self.power, logarithmic:self.logarithmic } }
+    pub fn response(&self) -> Response {
+        Response {
+            signal: self.signal,
+            attack: self.attack,
+            decay: self.decay,
+            power: self.power,
+            logarithmic: self.logarithmic,
+        }
+    }
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectAudio {
-    #[serde(default)] pub signal: audio::Signal,
-    #[serde(default = "audio_attack")] pub attack: f32,
-    #[serde(default = "audio_decay")] pub decay: f32,
-    #[serde(default = "one")] pub power: f32,
-    #[serde(default = "default_true")] pub logarithmic: bool,
-    #[serde(default)] pub intensity: f32,
+    #[serde(default)]
+    pub signal: audio::Signal,
+    #[serde(default = "audio_attack")]
+    pub attack: f32,
+    #[serde(default = "audio_decay")]
+    pub decay: f32,
+    #[serde(default = "one")]
+    pub power: f32,
+    #[serde(default = "default_true")]
+    pub logarithmic: bool,
+    #[serde(default)]
+    pub intensity: f32,
 }
 impl EffectAudio {
-    pub fn response(&self) -> Response { Response { signal:self.signal, attack:self.attack, decay:self.decay, power:self.power, logarithmic:self.logarithmic } }
+    pub fn response(&self) -> Response {
+        Response {
+            signal: self.signal,
+            attack: self.attack,
+            decay: self.decay,
+            power: self.power,
+            logarithmic: self.logarithmic,
+        }
+    }
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum TextSource {
-    Sequence { frames: Vec<String>, frame_seconds: f64, default: String },
-    Command { command: Vec<String>, interval: f64, timeout: f64, default: String, #[serde(default)] layout: Option<String> },
+    Sequence {
+        frames: Vec<String>,
+        frame_seconds: f64,
+        default: String,
+    },
+    Command {
+        command: Vec<String>,
+        interval: f64,
+        timeout: f64,
+        default: String,
+        #[serde(default)]
+        layout: Option<String>,
+    },
 }
 impl TextSource {
     pub fn frames(&self) -> Vec<&str> {
-        match self { Self::Sequence { frames, default, .. } => std::iter::once(default.as_str()).chain(frames.iter().map(String::as_str)).collect(), Self::Command { default, layout, .. } => vec![default.as_str(), layout.as_deref().unwrap_or(default.as_str())] }
+        match self {
+            Self::Sequence {
+                frames, default, ..
+            } => std::iter::once(default.as_str())
+                .chain(frames.iter().map(String::as_str))
+                .collect(),
+            Self::Command {
+                default, layout, ..
+            } => vec![
+                default.as_str(),
+                layout.as_deref().unwrap_or(default.as_str()),
+            ],
+        }
     }
-    pub fn is_command(&self) -> bool { matches!(self, Self::Command { .. }) }
+    pub fn is_command(&self) -> bool {
+        matches!(self, Self::Command { .. })
+    }
     // Frame zero is the explicit fallback. The remaining frames are cyclic.
     pub fn frame(&self, t: f64, duration: Option<f64>, paused: bool) -> usize {
-        if paused { return 0; }
+        if paused {
+            return 0;
+        }
         match self {
             Self::Command { .. } => 0,
-            Self::Sequence { frames, frame_seconds, .. } => {
+            Self::Sequence {
+                frames,
+                frame_seconds,
+                ..
+            } => {
                 let rate = cyclic_rate(1.0 / (*frame_seconds * frames.len() as f64), duration);
-                1 + ((t * rate).rem_euclid(1.0) * frames.len() as f64).floor().min((frames.len()-1) as f64) as usize
+                1 + ((t * rate).rem_euclid(1.0) * frames.len() as f64)
+                    .floor()
+                    .min((frames.len() - 1) as f64) as usize
             }
         }
     }
@@ -167,7 +251,9 @@ pub enum ShapeKind {
     Text,
 }
 impl ShapeKind {
-    pub fn is_sprite(self) -> bool { matches!(self, Self::Svg | Self::Png | Self::Text) }
+    pub fn is_sprite(self) -> bool {
+        matches!(self, Self::Svg | Self::Png | Self::Text)
+    }
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -182,12 +268,18 @@ pub enum Motion {
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Direction { #[default] Inward, Outward }
+pub enum Direction {
+    #[default]
+    Inward,
+    Outward,
+}
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
-    #[serde(default = "center_default")] pub center: [f32; 2],
-    #[serde(default)] pub offset_unit: AnchorOffsetUnit,
+    #[serde(default = "center_default")]
+    pub center: [f32; 2],
+    #[serde(default)]
+    pub offset_unit: AnchorOffsetUnit,
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -198,22 +290,49 @@ pub enum AnchorOffsetUnit {
 }
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Unit { #[default] Relative, Px }
+pub enum Unit {
+    #[default]
+    Relative,
+    Px,
+}
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Origin { TopLeft, TopCenter, TopRight, CenterLeft, #[default] Center, CenterRight, BottomLeft, BottomCenter, BottomRight }
+pub enum Origin {
+    TopLeft,
+    TopCenter,
+    TopRight,
+    CenterLeft,
+    #[default]
+    Center,
+    CenterRight,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
+}
 impl Origin {
     fn point(self) -> [f32; 2] {
         match self {
-            Self::TopLeft => [0.,0.], Self::TopCenter => [0.5,0.], Self::TopRight => [1.,0.],
-            Self::CenterLeft => [0.,0.5], Self::Center => [0.5,0.5], Self::CenterRight => [1.,0.5],
-            Self::BottomLeft => [0.,1.], Self::BottomCenter => [0.5,1.], Self::BottomRight => [1.,1.],
+            Self::TopLeft => [0., 0.],
+            Self::TopCenter => [0.5, 0.],
+            Self::TopRight => [1., 0.],
+            Self::CenterLeft => [0., 0.5],
+            Self::Center => [0.5, 0.5],
+            Self::CenterRight => [1., 0.5],
+            Self::BottomLeft => [0., 1.],
+            Self::BottomCenter => [0.5, 1.],
+            Self::BottomRight => [1., 1.],
         }
     }
 }
-fn angle_spread_default() -> f64 { 360.0 }
-fn travel_default() -> [f32; 2] { [1.0, 0.0] }
-fn recycle_fade_default() -> f32 { 0.15 }
+fn angle_spread_default() -> f64 {
+    360.0
+}
+fn travel_default() -> [f32; 2] {
+    [1.0, 0.0]
+}
+fn recycle_fade_default() -> f32 {
+    0.15
+}
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ShapeComposite {
@@ -229,13 +348,20 @@ pub struct Shape {
     pub count: u32,
     #[serde(default = "center_default")]
     pub center: [f32; 2],
-    #[serde(default)] pub origin: Option<Origin>,
-    #[serde(default)] pub attachment: Option<Origin>,
-    #[serde(default)] pub position: Option<[f32; 2]>,
-    #[serde(default)] pub position_unit: Unit,
-    #[serde(default)] pub size_unit: Unit,
-    #[serde(default)] pub anchor: Option<String>,
-    #[serde(default)] pub anchor_offset: [f32; 2],
+    #[serde(default)]
+    pub origin: Option<Origin>,
+    #[serde(default)]
+    pub attachment: Option<Origin>,
+    #[serde(default)]
+    pub position: Option<[f32; 2]>,
+    #[serde(default)]
+    pub position_unit: Unit,
+    #[serde(default)]
+    pub size_unit: Unit,
+    #[serde(default)]
+    pub anchor: Option<String>,
+    #[serde(default)]
+    pub anchor_offset: [f32; 2],
     #[serde(default)]
     pub spread: [f32; 2],
     #[serde(default = "size_default")]
@@ -256,19 +382,29 @@ pub struct Shape {
     #[serde(default)]
     pub motion: Motion,
     /// Drive orbit phase from the scene day clock instead of animation time.
-    #[serde(default)] pub day_orbit: bool,
+    #[serde(default)]
+    pub day_orbit: bool,
     /// Reverse horizontal wrap travel without changing the period.
-    #[serde(default)] pub wrap_left: bool,
+    #[serde(default)]
+    pub wrap_left: bool,
     #[serde(default = "radius_default")]
     pub radius: [f32; 2],
-    #[serde(default)] pub direction: Direction,
-    #[serde(default)] pub heading: f64,
-    #[serde(default = "angle_spread_default")] pub angle_spread: f64,
-    #[serde(default = "travel_default")] pub travel: [f32; 2],
-    #[serde(default)] pub align_to_motion: bool,
-    #[serde(default = "recycle_fade_default")] pub recycle_fade: f32,
-    #[serde(default)] pub fade: f32,
-    #[serde(default)] pub glow: f32,
+    #[serde(default)]
+    pub direction: Direction,
+    #[serde(default)]
+    pub heading: f64,
+    #[serde(default = "angle_spread_default")]
+    pub angle_spread: f64,
+    #[serde(default = "travel_default")]
+    pub travel: [f32; 2],
+    #[serde(default)]
+    pub align_to_motion: bool,
+    #[serde(default = "recycle_fade_default")]
+    pub recycle_fade: f32,
+    #[serde(default)]
+    pub fade: f32,
+    #[serde(default)]
+    pub glow: f32,
     /// Requested period in seconds; snapped to a whole number of cycles for looping scenes.
     #[serde(default = "period_default")]
     pub period: f64,
@@ -286,31 +422,58 @@ pub struct Shape {
     pub pulse: f32,
     #[serde(default)]
     pub composite: ShapeComposite,
-    #[serde(default)] pub path: Option<PathBuf>,
-    #[serde(default)] pub text: Option<String>,
-    #[serde(default)] pub text_source: Option<String>,
-    #[serde(default)] pub font_family: Option<String>,
-    #[serde(default = "font_size_default")] pub font_size: f32,
-    #[serde(default = "line_height_default")] pub line_height: f32,
-    #[serde(default = "raster_size_default")] pub raster_size: u32,
-    #[serde(default)] pub preserve_color: bool,
-    #[serde(default)] pub audio: Option<ShapeAudio>,
-    #[serde(default)] pub bars: Option<u32>,
-    #[serde(default)] pub gap: Option<f32>,
-    #[serde(default)] pub attack: Option<f32>,
-    #[serde(default)] pub decay: Option<f32>,
-    #[serde(default)] pub logarithmic: Option<bool>,
+    #[serde(default)]
+    pub path: Option<PathBuf>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub text_source: Option<String>,
+    #[serde(default)]
+    pub font_family: Option<String>,
+    #[serde(default = "font_size_default")]
+    pub font_size: f32,
+    #[serde(default = "line_height_default")]
+    pub line_height: f32,
+    #[serde(default = "raster_size_default")]
+    pub raster_size: u32,
+    #[serde(default)]
+    pub preserve_color: bool,
+    #[serde(default)]
+    pub audio: Option<ShapeAudio>,
+    #[serde(default)]
+    pub bars: Option<u32>,
+    #[serde(default)]
+    pub gap: Option<f32>,
+    #[serde(default)]
+    pub attack: Option<f32>,
+    #[serde(default)]
+    pub decay: Option<f32>,
+    #[serde(default)]
+    pub logarithmic: Option<bool>,
 }
 impl Shape {
-    fn spectrum_bars(&self) -> u32 { self.bars.unwrap_or(64) }
+    fn spectrum_bars(&self) -> u32 {
+        self.bars.unwrap_or(64)
+    }
     fn spectrum_response(&self, band: usize) -> Response {
-        Response { signal: audio::Signal::Spectrum(band as u8), attack: self.attack.unwrap_or(0.005),
-            decay: self.decay.unwrap_or(0.08), power: 1., logarithmic: self.logarithmic.unwrap_or(true) }
+        Response {
+            signal: audio::Signal::Spectrum(band as u8),
+            attack: self.attack.unwrap_or(0.005),
+            decay: self.decay.unwrap_or(0.08),
+            power: 1.,
+            logarithmic: self.logarithmic.unwrap_or(true),
+        }
     }
 }
-fn font_size_default() -> f32 { 64.0 }
-fn line_height_default() -> f32 { 1.2 }
-fn raster_size_default() -> u32 { 1024 }
+fn font_size_default() -> f32 {
+    64.0
+}
+fn line_height_default() -> f32 {
+    1.2
+}
+fn raster_size_default() -> u32 {
+    1024
+}
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Effect {
@@ -338,7 +501,8 @@ pub struct Effect {
     pub spacing: Option<f32>,
     #[serde(default = "effect_color_default")]
     pub color: String,
-    #[serde(default)] pub audio: Option<EffectAudio>,
+    #[serde(default)]
+    pub audio: Option<EffectAudio>,
 }
 
 impl Effect {
@@ -393,19 +557,72 @@ pub enum EffectKind {
 
 impl EffectKind {
     pub fn supports_spacing(self) -> bool {
-        !matches!(self, Self::Blur | Self::Vignette | Self::ChromaticAberration)
+        !matches!(
+            self,
+            Self::Blur | Self::Vignette | Self::ChromaticAberration
+        )
     }
     pub fn supports_rotation(self) -> bool {
-        matches!(self, Self::Crt | Self::Glitch | Self::Blur | Self::Grid | Self::Fog | Self::Snow | Self::ContactShadow | Self::Crystal | Self::Grass | Self::Ground | Self::Stone | Self::Custom)
+        matches!(
+            self,
+            Self::Crt
+                | Self::Glitch
+                | Self::Blur
+                | Self::Grid
+                | Self::Fog
+                | Self::Snow
+                | Self::ContactShadow
+                | Self::Crystal
+                | Self::Grass
+                | Self::Ground
+                | Self::Stone
+                | Self::Custom
+        )
     }
     pub fn supports_offset(self) -> bool {
-        matches!(self, Self::Noise | Self::Crt | Self::Glitch | Self::Grid | Self::ChromaticAberration | Self::Grass | Self::Stone | Self::Custom)
+        matches!(
+            self,
+            Self::Noise
+                | Self::Crt
+                | Self::Glitch
+                | Self::Grid
+                | Self::ChromaticAberration
+                | Self::Grass
+                | Self::Stone
+                | Self::Custom
+        )
     }
     pub fn supports_color(self) -> bool {
-        matches!(self, Self::Grid | Self::Fog | Self::Snow | Self::Atmosphere | Self::Crystal | Self::Grass | Self::Ground | Self::Stone | Self::Custom)
+        matches!(
+            self,
+            Self::Grid
+                | Self::Fog
+                | Self::Snow
+                | Self::Atmosphere
+                | Self::Crystal
+                | Self::Grass
+                | Self::Ground
+                | Self::Stone
+                | Self::Custom
+        )
     }
     pub fn is_bundled_shader(self) -> bool {
-        matches!(self, Self::Vignette | Self::ChromaticAberration | Self::FilmGrain | Self::Fog | Self::Glitch1 | Self::Glitch2 | Self::Snow | Self::Atmosphere | Self::ContactShadow | Self::Crystal | Self::Grass | Self::Ground | Self::Stone)
+        matches!(
+            self,
+            Self::Vignette
+                | Self::ChromaticAberration
+                | Self::FilmGrain
+                | Self::Fog
+                | Self::Glitch1
+                | Self::Glitch2
+                | Self::Snow
+                | Self::Atmosphere
+                | Self::ContactShadow
+                | Self::Crystal
+                | Self::Grass
+                | Self::Ground
+                | Self::Stone
+        )
     }
 }
 
@@ -419,7 +636,10 @@ pub enum GlitchStyle {
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum GradientKind { Linear, Radial }
+pub enum GradientKind {
+    Linear,
+    Radial,
+}
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -439,12 +659,18 @@ pub struct Gradient {
 
 impl Gradient {
     fn validate(&self) -> Result<()> {
-        if !(2..=4).contains(&self.stops.len()) { bail!("Gradient requires 2..=4 stops"); }
-        if !self.rotation.is_finite() { bail!("Gradient rotation must be finite"); }
+        if !(2..=4).contains(&self.stops.len()) {
+            bail!("Gradient requires 2..=4 stops");
+        }
+        if !self.rotation.is_finite() {
+            bail!("Gradient rotation must be finite");
+        }
         let mut previous = -1.0;
         for stop in &self.stops {
             unit(stop.position, "gradient stop position")?;
-            if stop.position <= previous { bail!("Gradient stop positions must strictly increase"); }
+            if stop.position <= previous {
+                bail!("Gradient stop positions must strictly increase");
+            }
             parse_color(&stop.color)?;
             previous = stop.position;
         }
@@ -456,17 +682,30 @@ impl Gradient {
         let mut positions = [1.0; 4];
         for (i, stop) in self.stops.iter().enumerate() {
             let mut color = parse_color(&stop.color).expect("validated gradient color");
-            for channel in 0..3 { color[channel] *= color[3]; }
+            for channel in 0..3 {
+                color[channel] *= color[3];
+            }
             colors[i] = color;
             positions[i] = stop.position;
         }
         for i in self.stops.len()..4 {
-            colors[i] = colors[self.stops.len()-1];
-            positions[i] = positions[self.stops.len()-1];
+            colors[i] = colors[self.stops.len() - 1];
+            positions[i] = positions[self.stops.len() - 1];
         }
         let angle = self.rotation.to_radians();
-        ([match self.kind { GradientKind::Linear => 1.0, GradientKind::Radial => 2.0 },
-          angle.cos(), angle.sin(), self.stops.len() as f32], positions, colors)
+        (
+            [
+                match self.kind {
+                    GradientKind::Linear => 1.0,
+                    GradientKind::Radial => 2.0,
+                },
+                angle.cos(),
+                angle.sin(),
+                self.stops.len() as f32,
+            ],
+            positions,
+            colors,
+        )
     }
 }
 
@@ -495,22 +734,49 @@ impl Scene {
         scene.validate(path.parent().unwrap_or(Path::new(".")))?;
         Ok(scene)
     }
-    pub fn has_commands(&self) -> bool { self.text_sources.values().any(TextSource::is_command) }
+    pub fn has_commands(&self) -> bool {
+        self.text_sources.values().any(TextSource::is_command)
+    }
     pub fn day_phase(&self, value: Option<&str>) -> f32 {
-        let Some(name) = &self.day_clock else { return 0.0; };
-        let Some(TextSource::Command { default, .. }) = self.text_sources.get(name) else { return 0.0; };
-        let parse = |s: &str| s.trim().parse::<u16>().ok().filter(|v| *v < 360).map(|v| f32::from(v) / 360.0);
+        let Some(name) = &self.day_clock else {
+            return 0.0;
+        };
+        let Some(TextSource::Command { default, .. }) = self.text_sources.get(name) else {
+            return 0.0;
+        };
+        let parse = |s: &str| {
+            s.trim()
+                .parse::<u16>()
+                .ok()
+                .filter(|v| *v < 360)
+                .map(|v| f32::from(v) / 360.0)
+        };
         if let Some(value) = value {
-            if let Some(phase) = parse(value) { return phase; }
+            if let Some(phase) = parse(value) {
+                return phase;
+            }
         }
         parse(default).expect("validated day clock fallback")
     }
     pub fn audio_responses(&self) -> Vec<Response> {
-        let mut responses: Vec<_> = self.layers.iter().flat_map(|l| &l.shapes)
+        let mut responses: Vec<_> = self
+            .layers
+            .iter()
+            .flat_map(|l| &l.shapes)
             .filter_map(|s| s.audio.as_ref().map(ShapeAudio::response))
-            .chain(self.effects.iter().chain(self.layers.iter().flat_map(|l| &l.effects))
-                .filter_map(|e| e.audio.as_ref().map(EffectAudio::response))).collect();
-        for shape in self.layers.iter().flat_map(|l| &l.shapes).filter(|s| matches!(s.kind, ShapeKind::Spectrum)) {
+            .chain(
+                self.effects
+                    .iter()
+                    .chain(self.layers.iter().flat_map(|l| &l.effects))
+                    .filter_map(|e| e.audio.as_ref().map(EffectAudio::response)),
+            )
+            .collect();
+        for shape in self
+            .layers
+            .iter()
+            .flat_map(|l| &l.shapes)
+            .filter(|s| matches!(s.kind, ShapeKind::Spectrum))
+        {
             responses.extend((0..audio::SPECTRUM_BANDS).map(|i| shape.spectrum_response(i)));
         }
         responses.sort_by_key(|r| r.key());
@@ -521,13 +787,23 @@ impl Scene {
         self.layers
             .iter()
             .flat_map(|l| &l.shapes)
-            .map(|s| if matches!(s.kind, ShapeKind::Spectrum) { s.spectrum_bars() as usize } else { s.count as usize })
+            .map(|s| {
+                if matches!(s.kind, ShapeKind::Spectrum) {
+                    s.spectrum_bars() as usize
+                } else {
+                    s.count as usize
+                }
+            })
             .sum()
     }
     pub fn validate(&self, base: &Path) -> Result<()> {
-        if !(0.25..=4.0).contains(&self.audio.sensitivity) { bail!("Audio sensitivity must be 0.25..=4"); }
+        if !(0.25..=4.0).contains(&self.audio.sensitivity) {
+            bail!("Audio sensitivity must be 0.25..=4");
+        }
         if let Some(aspect) = self.size_reference_aspect {
-            if !(0.1..=10.0).contains(&aspect) { bail!("size_reference_aspect must be 0.1..=10"); }
+            if !(0.1..=10.0).contains(&aspect) {
+                bail!("size_reference_aspect must be 0.1..=10");
+            }
         }
         if !(1..=240).contains(&self.fps) {
             bail!("fps must be 1..=240");
@@ -547,29 +823,75 @@ impl Scene {
         }
         validate_effects(&self.effects, base)?;
         for (name, anchor) in &self.anchors {
-            if name.trim().is_empty() || !anchor.center.iter().all(|v| v.is_finite() && v.abs() <= 100.0) { bail!("Invalid anchor {name}"); }
+            if name.trim().is_empty()
+                || !anchor
+                    .center
+                    .iter()
+                    .all(|v| v.is_finite() && v.abs() <= 100.0)
+            {
+                bail!("Invalid anchor {name}");
+            }
         }
-        if self.text_sources.len() > 64 { bail!("At most 64 text sources"); }
+        if self.text_sources.len() > 64 {
+            bail!("At most 64 text sources");
+        }
         for (name, source) in &self.text_sources {
-            if name.trim().is_empty() { bail!("Empty text source name"); }
+            if name.trim().is_empty() {
+                bail!("Empty text source name");
+            }
             match source {
-                TextSource::Sequence { frames, frame_seconds, default } => {
-                    if frames.is_empty() || frames.len() > 128 { bail!("Sequence {name} requires 1..=128 frames"); }
+                TextSource::Sequence {
+                    frames,
+                    frame_seconds,
+                    default,
+                } => {
+                    if frames.is_empty() || frames.len() > 128 {
+                        bail!("Sequence {name} requires 1..=128 frames");
+                    }
                     positive(*frame_seconds, "frame_seconds")?;
-                    if frames.iter().chain(std::iter::once(default)).any(|s| s.len() > 16384) { bail!("Text source {name} exceeds 16384 bytes per frame"); }
+                    if frames
+                        .iter()
+                        .chain(std::iter::once(default))
+                        .any(|s| s.len() > 16384)
+                    {
+                        bail!("Text source {name} exceeds 16384 bytes per frame");
+                    }
                 }
-                TextSource::Command { command, interval, timeout, default, layout } => {
-                    if command.is_empty() || command[0].trim().is_empty() || command.len() > 128 || command.iter().any(|a| a.contains('\0') || a.len() > 16384) { bail!("Invalid command arguments for {name}"); }
-                    if !(0.25..=86400.0).contains(interval) || !(0.05..=60.0).contains(timeout) { bail!("Command {name}: interval must be 0.25..=86400s and timeout 0.05..=60s"); }
-                    if default.len() > 16384 || layout.as_ref().is_some_and(|s| s.len() > 16384) { bail!("Command {name}: default/layout exceeds 16384 bytes"); }
+                TextSource::Command {
+                    command,
+                    interval,
+                    timeout,
+                    default,
+                    layout,
+                } => {
+                    if command.is_empty()
+                        || command[0].trim().is_empty()
+                        || command.len() > 128
+                        || command.iter().any(|a| a.contains('\0') || a.len() > 16384)
+                    {
+                        bail!("Invalid command arguments for {name}");
+                    }
+                    if !(0.25..=86400.0).contains(interval) || !(0.05..=60.0).contains(timeout) {
+                        bail!(
+                            "Command {name}: interval must be 0.25..=86400s and timeout 0.05..=60s"
+                        );
+                    }
+                    if default.len() > 16384 || layout.as_ref().is_some_and(|s| s.len() > 16384) {
+                        bail!("Command {name}: default/layout exceeds 16384 bytes");
+                    }
                 }
             }
         }
         if let Some(name) = &self.day_clock {
             match self.text_sources.get(name) {
                 Some(TextSource::Command { default, .. }) => {
-                    let degrees = default.trim().parse::<u16>().context("day_clock default must be integer degrees")?;
-                    if degrees >= 360 { bail!("day_clock default must be in 0..360 degrees"); }
+                    let degrees = default
+                        .trim()
+                        .parse::<u16>()
+                        .context("day_clock default must be integer degrees")?;
+                    if degrees >= 360 {
+                        bail!("day_clock default must be in 0..360 degrees");
+                    }
                 }
                 _ => bail!("day_clock must reference a command text source"),
             }
@@ -580,42 +902,93 @@ impl Scene {
             validate_effects(&layer.effects, base)?;
             for shape in &layer.shapes {
                 parse_color(&shape.color)?;
-                if shape.day_orbit && (self.day_clock.is_none() || !matches!(shape.motion, Motion::Orbit)) {
+                if shape.day_orbit
+                    && (self.day_clock.is_none() || !matches!(shape.motion, Motion::Orbit))
+                {
                     bail!("day_orbit requires motion=orbit and a scene day_clock");
                 }
                 if let Some(gradient) = &shape.gradient {
-                    if !matches!(shape.kind, ShapeKind::Circle | ShapeKind::Rectangle | ShapeKind::Triangle | ShapeKind::Polygon) { bail!("Gradient requires circle, rectangle, triangle or polygon"); }
-                    if shape.audio.as_ref().is_some_and(|a| a.color.is_some()) { bail!("Gradient does not support audio color modulation"); }
+                    if !matches!(
+                        shape.kind,
+                        ShapeKind::Circle
+                            | ShapeKind::Rectangle
+                            | ShapeKind::Triangle
+                            | ShapeKind::Polygon
+                    ) {
+                        bail!("Gradient requires circle, rectangle, triangle or polygon");
+                    }
+                    if shape.audio.as_ref().is_some_and(|a| a.color.is_some()) {
+                        bail!("Gradient does not support audio color modulation");
+                    }
                     gradient.validate()?;
                 }
                 if matches!(shape.kind, ShapeKind::Spectrum) {
-                    if !(1..=64).contains(&shape.spectrum_bars()) { bail!("Spectrum bars must be 1..=64"); }
-                    if !(0.0..=0.95).contains(&shape.gap.unwrap_or(0.25)) { bail!("Spectrum gap must be 0..=0.95"); }
+                    if !(1..=64).contains(&shape.spectrum_bars()) {
+                        bail!("Spectrum bars must be 1..=64");
+                    }
+                    if !(0.0..=0.95).contains(&shape.gap.unwrap_or(0.25)) {
+                        bail!("Spectrum gap must be 0..=0.95");
+                    }
                     shape.spectrum_response(0).validate()?;
-                    if shape.count != 1 || shape.audio.is_some() || !matches!(shape.motion, Motion::Static)
-                        || shape.spin != 0. || shape.rotation != 0. || shape.pulse != 0.
-                        || shape.spread != [0.,0.] || shape.size_jitter != 0. {
+                    if shape.count != 1
+                        || shape.audio.is_some()
+                        || !matches!(shape.motion, Motion::Static)
+                        || shape.spin != 0.
+                        || shape.rotation != 0.
+                        || shape.pulse != 0.
+                        || shape.spread != [0., 0.]
+                        || shape.size_jitter != 0.
+                    {
                         bail!("Spectrum uses its own bar count and audio response; motion, rotation, pulse and shape audio are unsupported");
                     }
-                } else if shape.bars.is_some() || shape.gap.is_some() || shape.attack.is_some() || shape.decay.is_some() || shape.logarithmic.is_some() {
+                } else if shape.bars.is_some()
+                    || shape.gap.is_some()
+                    || shape.attack.is_some()
+                    || shape.decay.is_some()
+                    || shape.logarithmic.is_some()
+                {
                     bail!("bars/gap/attack/decay/logarithmic at shape level require kind=spectrum");
                 }
                 if let Some(a) = &shape.audio {
                     a.response().validate()?;
-                    if !(-0.99..=10.0).contains(&a.size) || !(-1.0..=1.0).contains(&a.opacity) || !(-100.0..=100.0).contains(&a.spin) || !(-1.0..=20.0).contains(&a.speed) || !a.position.iter().all(|p| (-1.0..=1.0).contains(p)) { bail!("Invalid shape audio modulation range"); }
-                    if let Some(color) = &a.color { parse_color(color)?; if shape.preserve_color { bail!("Audio color requires a tinted sprite or analytic shape"); } }
+                    if !(-0.99..=10.0).contains(&a.size)
+                        || !(-1.0..=1.0).contains(&a.opacity)
+                        || !(-100.0..=100.0).contains(&a.spin)
+                        || !(-1.0..=20.0).contains(&a.speed)
+                        || !a.position.iter().all(|p| (-1.0..=1.0).contains(p))
+                    {
+                        bail!("Invalid shape audio modulation range");
+                    }
+                    if let Some(color) = &a.color {
+                        parse_color(color)?;
+                        if shape.preserve_color {
+                            bail!("Audio color requires a tinted sprite or analytic shape");
+                        }
+                    }
                 }
                 match shape.kind {
                     ShapeKind::Png => {
-                        let path = base.join(shape.path.as_ref().context("PNG shape requires path")?);
-                        if !path.is_file() { bail!("PNG asset not found: {}", path.display()); }
-                        if shape.text.is_some() || shape.font_family.is_some() { bail!("PNG shape cannot use text fields"); }
+                        let path =
+                            base.join(shape.path.as_ref().context("PNG shape requires path")?);
+                        if !path.is_file() {
+                            bail!("PNG asset not found: {}", path.display());
+                        }
+                        if shape.text.is_some() || shape.font_family.is_some() {
+                            bail!("PNG shape cannot use text fields");
+                        }
                     }
                     ShapeKind::Svg => {
-                        let path = base.join(shape.path.as_ref().context("SVG shape requires path")?);
-                        if !path.is_file() { bail!("SVG asset not found: {}", path.display()); }
-                        if !(16..=4096).contains(&shape.raster_size) { bail!("raster_size must be in 16..=4096"); }
-                        if shape.text.is_some() || shape.font_family.is_some() { bail!("SVG shape cannot use text fields"); }
+                        let path =
+                            base.join(shape.path.as_ref().context("SVG shape requires path")?);
+                        if !path.is_file() {
+                            bail!("SVG asset not found: {}", path.display());
+                        }
+                        if !(16..=4096).contains(&shape.raster_size) {
+                            bail!("raster_size must be in 16..=4096");
+                        }
+                        if shape.text.is_some() || shape.font_family.is_some() {
+                            bail!("SVG shape cannot use text fields");
+                        }
                     }
                     ShapeKind::Text => {
                         match (&shape.text, &shape.text_source) {
@@ -623,27 +996,79 @@ impl Scene {
                             (None, Some(name)) if self.text_sources.contains_key(name) => {},
                             _ => bail!("Text shape requires exactly one valid text or text_source (maximum 16384 bytes)"),
                         }
-                        if !(8.0..=256.0).contains(&shape.font_size) || !(0.5..=3.0).contains(&shape.line_height) { bail!("Invalid text font_size or line_height"); }
-                        if shape.path.is_some() || shape.preserve_color { bail!("Text shapes use a tinted glyph mask, not path or preserve_color"); }
+                        if !(8.0..=256.0).contains(&shape.font_size)
+                            || !(0.5..=3.0).contains(&shape.line_height)
+                        {
+                            bail!("Invalid text font_size or line_height");
+                        }
+                        if shape.path.is_some() || shape.preserve_color {
+                            bail!(
+                                "Text shapes use a tinted glyph mask, not path or preserve_color"
+                            );
+                        }
                     }
-                    _ => if shape.path.is_some() || shape.text.is_some() || shape.font_family.is_some() || shape.preserve_color { bail!("Sprite fields require svg, png or text shape"); },
+                    _ => {
+                        if shape.path.is_some()
+                            || shape.text.is_some()
+                            || shape.font_family.is_some()
+                            || shape.preserve_color
+                        {
+                            bail!("Sprite fields require svg, png or text shape");
+                        }
+                    }
                 }
-                if !matches!(shape.kind, ShapeKind::Text) && shape.text_source.is_some() { bail!("text_source requires text shape"); }
-                if shape.kind.is_sprite() && shape.outline != 0.0 { bail!("Sprite shapes do not support analytic outline"); }
+                if !matches!(shape.kind, ShapeKind::Text) && shape.text_source.is_some() {
+                    bail!("text_source requires text shape");
+                }
+                if shape.kind.is_sprite() && shape.outline != 0.0 {
+                    bail!("Sprite shapes do not support analytic outline");
+                }
                 unit(shape.opacity, "shape.opacity")?;
                 unit(shape.fade, "shape.fade")?;
                 unit(shape.glow, "shape.glow")?;
-                if !(0.0..=0.5).contains(&shape.recycle_fade) { bail!("recycle_fade must be in [0,0.5]"); }
-                if !(0.0..=360.0).contains(&shape.angle_spread) || !shape.heading.is_finite() || shape.heading.abs() > 1e6 { bail!("Invalid motion heading or angle_spread"); }
-                if !shape.travel.iter().chain(&shape.anchor_offset).all(|v| v.is_finite() && v.abs() <= 100.0) { bail!("Invalid travel or anchor_offset"); }
+                if !(0.0..=0.5).contains(&shape.recycle_fade) {
+                    bail!("recycle_fade must be in [0,0.5]");
+                }
+                if !(0.0..=360.0).contains(&shape.angle_spread)
+                    || !shape.heading.is_finite()
+                    || shape.heading.abs() > 1e6
+                {
+                    bail!("Invalid motion heading or angle_spread");
+                }
+                if !shape
+                    .travel
+                    .iter()
+                    .chain(&shape.anchor_offset)
+                    .all(|v| v.is_finite() && v.abs() <= 100.0)
+                {
+                    bail!("Invalid travel or anchor_offset");
+                }
                 if let Some(name) = &shape.anchor {
-                    if !self.anchors.contains_key(name) { bail!("Unknown shape anchor: {name}"); }
-                } else if shape.anchor_offset != [0.0, 0.0] { bail!("anchor_offset requires anchor"); }
-                if !matches!(shape.kind, ShapeKind::Ray) && (shape.fade != 0.0 || shape.glow != 0.0) { bail!("fade and glow require ray shape"); }
-                if matches!(shape.kind, ShapeKind::Ray) && shape.outline != 0.0 { bail!("Ray shapes do not support outline"); }
-                if matches!(shape.motion, Motion::Radial) && !(shape.radius[0] >= 0.0 && shape.radius[1] > shape.radius[0]) { bail!("Radial radius must be [inner, outer] with 0 <= inner < outer"); }
-                if matches!(shape.motion, Motion::Linear) && shape.travel == [0.0, 0.0] { bail!("Linear travel must be nonzero"); }
-                if shape.align_to_motion && !matches!(shape.motion, Motion::Radial | Motion::Linear) { bail!("align_to_motion requires radial or linear motion"); }
+                    if !self.anchors.contains_key(name) {
+                        bail!("Unknown shape anchor: {name}");
+                    }
+                } else if shape.anchor_offset != [0.0, 0.0] {
+                    bail!("anchor_offset requires anchor");
+                }
+                if !matches!(shape.kind, ShapeKind::Ray) && (shape.fade != 0.0 || shape.glow != 0.0)
+                {
+                    bail!("fade and glow require ray shape");
+                }
+                if matches!(shape.kind, ShapeKind::Ray) && shape.outline != 0.0 {
+                    bail!("Ray shapes do not support outline");
+                }
+                if matches!(shape.motion, Motion::Radial)
+                    && !(shape.radius[0] >= 0.0 && shape.radius[1] > shape.radius[0])
+                {
+                    bail!("Radial radius must be [inner, outer] with 0 <= inner < outer");
+                }
+                if matches!(shape.motion, Motion::Linear) && shape.travel == [0.0, 0.0] {
+                    bail!("Linear travel must be nonzero");
+                }
+                if shape.align_to_motion && !matches!(shape.motion, Motion::Radial | Motion::Linear)
+                {
+                    bail!("align_to_motion requires radial or linear motion");
+                }
                 unit(shape.outline, "shape.outline")?;
                 unit(shape.size_jitter, "shape.size_jitter")?;
                 unit(shape.pulse, "shape.pulse")?;
@@ -652,19 +1077,35 @@ impl Scene {
                     bail!("Invalid shape count or polygon sides");
                 }
                 if shape.position.is_some() || shape.origin.is_some() {
-                    if shape.anchor.is_some() || shape.center != center_default() { bail!("origin/position cannot be combined with anchor or nondefault center"); }
+                    if shape.anchor.is_some() || shape.center != center_default() {
+                        bail!(
+                            "origin/position cannot be combined with anchor or nondefault center"
+                        );
+                    }
                 }
                 if let Some(p) = shape.position {
-                    let max = if matches!(shape.position_unit, Unit::Px) { 100000.0 } else { 100.0 };
-                    if !p.iter().all(|v| v.is_finite() && v.abs() <= max) { bail!("Invalid shape position"); }
+                    let max = if matches!(shape.position_unit, Unit::Px) {
+                        100000.0
+                    } else {
+                        100.0
+                    };
+                    if !p.iter().all(|v| v.is_finite() && v.abs() <= max) {
+                        bail!("Invalid shape position");
+                    }
                 }
-                let max_size = if matches!(shape.size_unit, Unit::Px) { 100000.0 } else { 10.0 };
+                let max_size = if matches!(shape.size_unit, Unit::Px) {
+                    100000.0
+                } else {
+                    10.0
+                };
                 if !shape
                     .size
                     .iter()
                     .all(|v| v.is_finite() && *v > 0.0 && *v <= max_size)
                 {
-                    bail!("Shape sizes must be finite and positive, within the selected unit limit");
+                    bail!(
+                        "Shape sizes must be finite and positive, within the selected unit limit"
+                    );
                 }
                 if !shape
                     .center
@@ -705,17 +1146,40 @@ impl Scene {
         self.instances_for_viewport(t, aspect, 1.0, 1.0)
     }
     #[cfg(test)]
-    pub fn instances_for_viewport(&self, t: f64, width: f32, height: f32, pixel_scale: f32) -> Vec<LayerInstances> {
-        self.instances_with_audio(t,width,height,pixel_scale,&audio::Frame::default())
+    pub fn instances_for_viewport(
+        &self,
+        t: f64,
+        width: f32,
+        height: f32,
+        pixel_scale: f32,
+    ) -> Vec<LayerInstances> {
+        self.instances_with_audio(t, width, height, pixel_scale, &audio::Frame::default())
     }
     #[cfg(test)]
-    pub fn instances_with_audio(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame) -> Vec<LayerInstances> {
+    pub fn instances_with_audio(
+        &self,
+        t: f64,
+        width: f32,
+        height: f32,
+        pixel_scale: f32,
+        audio: &audio::Frame,
+    ) -> Vec<LayerInstances> {
         self.instances_with_day(t, width, height, pixel_scale, audio, self.day_phase(None))
     }
-    pub fn instances_with_day(&self, t: f64, width: f32, height: f32, pixel_scale: f32, audio: &audio::Frame, day_phase: f32) -> Vec<LayerInstances> {
+    pub fn instances_with_day(
+        &self,
+        t: f64,
+        width: f32,
+        height: f32,
+        pixel_scale: f32,
+        audio: &audio::Frame,
+        day_phase: f32,
+    ) -> Vec<LayerInstances> {
         assert!(width > 0.0 && height > 0.0 && pixel_scale > 0.0);
         let aspect = width / height;
-        let relative_scale = self.size_reference_aspect.map_or(1.0, |reference| (aspect / reference).sqrt());
+        let relative_scale = self
+            .size_reference_aspect
+            .map_or(1.0, |reference| (aspect / reference).sqrt());
         let t = self.time(t);
         self.layers
             .iter()
@@ -724,64 +1188,102 @@ impl Scene {
                 let mut out = LayerInstances::default();
                 for (si, shape) in layer.shapes.iter().enumerate() {
                     let mut color = parse_color(&shape.color).expect("validated color");
-                    let (gradient, gradient_positions, gradient_colors) = shape.gradient.as_ref().map_or(([0.0;4], [0.0;4], [[0.0;4];4]), Gradient::instance_data);
-                    let modulation = shape.audio.as_ref().map_or(audio::Modulation::default(), |a| audio.get(a.response()));
+                    let (gradient, gradient_positions, gradient_colors) = shape
+                        .gradient
+                        .as_ref()
+                        .map_or(([0.0; 4], [0.0; 4], [[0.0; 4]; 4]), Gradient::instance_data);
+                    let modulation = shape
+                        .audio
+                        .as_ref()
+                        .map_or(audio::Modulation::default(), |a| audio.get(a.response()));
                     let mut audio_size = 1.0;
                     let mut audio_opacity = shape.opacity;
                     let mut audio_spin = 0.;
                     let mut audio_motion_time = 0.;
-                    let mut audio_position = [0.;2];
+                    let mut audio_position = [0.; 2];
                     if let Some(a) = &shape.audio {
                         let v = modulation.value;
-                        audio_size += a.size*v;
-                        audio_opacity = (shape.opacity+a.opacity*v).clamp(0.,1.);
-                        audio_spin = (a.spin*modulation.integral).rem_euclid(1.);
+                        audio_size += a.size * v;
+                        audio_opacity = (shape.opacity + a.opacity * v).clamp(0., 1.);
+                        audio_spin = (a.spin * modulation.integral).rem_euclid(1.);
                         audio_motion_time = a.speed * modulation.integral;
-                        audio_position = [a.position[0]*v,a.position[1]*v];
+                        audio_position = [a.position[0] * v, a.position[1] * v];
                         if let Some(target) = &a.color {
                             let target = parse_color(target).expect("validated audio color");
-                            for k in 0..4 { color[k] += (target[k]-color[k])*v; }
+                            for k in 0..4 {
+                                color[k] += (target[k] - color[k]) * v;
+                            }
                         }
                     }
                     let origin = shape.origin.unwrap_or_default();
                     let attachment = shape.attachment.unwrap_or(origin).point();
-                    let size = match shape.size_unit { Unit::Relative => [shape.size[0]*relative_scale, shape.size[1]*relative_scale], Unit::Px => [shape.size[0]*pixel_scale/height, shape.size[1]*pixel_scale/height] };
+                    let size = match shape.size_unit {
+                        Unit::Relative => [
+                            shape.size[0] * relative_scale,
+                            shape.size[1] * relative_scale,
+                        ],
+                        Unit::Px => [
+                            shape.size[0] * pixel_scale / height,
+                            shape.size[1] * pixel_scale / height,
+                        ],
+                    };
                     let center = if shape.position.is_some() || shape.origin.is_some() {
                         let p = origin.point();
-                        let mut offset = shape.position.unwrap_or([0.,0.]);
-                        if matches!(shape.position_unit, Unit::Px) { offset[0] *= pixel_scale/width; offset[1] *= pixel_scale/height; }
+                        let mut offset = shape.position.unwrap_or([0., 0.]);
+                        if matches!(shape.position_unit, Unit::Px) {
+                            offset[0] *= pixel_scale / width;
+                            offset[1] *= pixel_scale / height;
+                        }
                         // Positive offsets point inward from right/bottom edges.
-                        [p[0] + offset[0] * if p[0] == 1. { -1. } else { 1. }, p[1] + offset[1] * if p[1] == 1. { -1. } else { 1. }]
-                    } else { match &shape.anchor {
-                        Some(name) => {
-                            let a = &self.anchors[name];
-                            let [dx, dy] = shape.anchor_offset;
-                            let offset = match a.offset_unit {
-                                AnchorOffsetUnit::Screen => [dx, dy],
-                                // Match relative shape size, including optional aspect-area scaling.
-                                AnchorOffsetUnit::Height => [dx * relative_scale / aspect, dy * relative_scale],
-                            };
-                            [a.center[0] + offset[0], a.center[1] + offset[1]]
-                        },
-                        None => shape.center,
-                    }};
+                        [
+                            p[0] + offset[0] * if p[0] == 1. { -1. } else { 1. },
+                            p[1] + offset[1] * if p[1] == 1. { -1. } else { 1. },
+                        ]
+                    } else {
+                        match &shape.anchor {
+                            Some(name) => {
+                                let a = &self.anchors[name];
+                                let [dx, dy] = shape.anchor_offset;
+                                let offset = match a.offset_unit {
+                                    AnchorOffsetUnit::Screen => [dx, dy],
+                                    // Match relative shape size, including optional aspect-area scaling.
+                                    AnchorOffsetUnit::Height => {
+                                        [dx * relative_scale / aspect, dy * relative_scale]
+                                    }
+                                };
+                                [a.center[0] + offset[0], a.center[1] + offset[1]]
+                            }
+                            None => shape.center,
+                        }
+                    };
                     if matches!(shape.kind, ShapeKind::Spectrum) {
                         let bars = shape.spectrum_bars() as usize;
                         let pitch = size[0] / bars as f32;
                         let bar_width = pitch * (1. - shape.gap.unwrap_or(0.25));
-                        let left = center[0] - attachment[0]*size[0]/aspect;
-                        let bottom = center[1] + (1.-attachment[1])*size[1];
+                        let left = center[0] - attachment[0] * size[0] / aspect;
+                        let bottom = center[1] + (1. - attachment[1]) * size[1];
                         for i in 0..bars {
-                            let first = i*audio::SPECTRUM_BANDS/bars;
-                            let end = (i+1)*audio::SPECTRUM_BANDS/bars;
-                            let value = (first..end).map(|band| audio.get(shape.spectrum_response(band)).value).fold(0.0_f32, f32::max);
-                            if value <= 0.0001 { continue; }
-                            let h = size[1]*value;
+                            let first = i * audio::SPECTRUM_BANDS / bars;
+                            let end = (i + 1) * audio::SPECTRUM_BANDS / bars;
+                            let value = (first..end)
+                                .map(|band| audio.get(shape.spectrum_response(band)).value)
+                                .fold(0.0_f32, f32::max);
+                            if value <= 0.0001 {
+                                continue;
+                            }
+                            let h = size[1] * value;
                             let instance = Instance {
-                                center_size: [left+(i as f32+0.5)*pitch/aspect, bottom-h*0.5, bar_width, h],
-                                color: [color[0],color[1],color[2],color[3]*shape.opacity],
-                                params: [0.,1.,4.,shape.outline],
-                                gradient, gradient_positions, gradient_colors,
+                                center_size: [
+                                    left + (i as f32 + 0.5) * pitch / aspect,
+                                    bottom - h * 0.5,
+                                    bar_width,
+                                    h,
+                                ],
+                                color: [color[0], color[1], color[2], color[3] * shape.opacity],
+                                params: [0., 1., 4., shape.outline],
+                                gradient,
+                                gradient_positions,
+                                gradient_colors,
                             };
                             match shape.composite {
                                 ShapeComposite::Over => out.over.push(instance),
@@ -803,7 +1305,11 @@ impl Scene {
                         let rate = cyclic_rate(1.0 / shape.period, self.loop_seconds);
                         let motion_cycles = rate * t + (rate * audio_motion_time).rem_euclid(1.);
                         let a = TAU * motion_cycles + phase;
-                        let orbit_angle = if shape.day_orbit { TAU * f64::from(day_phase) + phase } else { a };
+                        let orbit_angle = if shape.day_orbit {
+                            TAU * f64::from(day_phase) + phase
+                        } else {
+                            a
+                        };
                         let mut motion_angle = 0.0;
                         let mut motion_alpha = 1.0;
                         let progress = (motion_cycles + phase / TAU).rem_euclid(1.0) as f32;
@@ -821,10 +1327,17 @@ impl Scene {
                                         as f32;
                             }
                             Motion::Radial => {
-                                let heading = (shape.heading + if shape.count > 1 { (r(8) - 0.5) * shape.angle_spread } else { 0.0 }).to_radians();
+                                let heading = (shape.heading
+                                    + if shape.count > 1 {
+                                        (r(8) - 0.5) * shape.angle_spread
+                                    } else {
+                                        0.0
+                                    })
+                                .to_radians();
                                 let inward = matches!(shape.direction, Direction::Inward);
                                 let u = if inward { 1.0 - progress } else { progress };
-                                let distance = shape.radius[0] + (shape.radius[1] - shape.radius[0]) * u;
+                                let distance =
+                                    shape.radius[0] + (shape.radius[1] - shape.radius[0]) * u;
                                 x += distance * heading.cos() as f32 / aspect;
                                 y += distance * heading.sin() as f32;
                                 motion_angle = heading + if inward { TAU * 0.5 } else { 0.0 };
@@ -833,7 +1346,8 @@ impl Scene {
                             Motion::Linear => {
                                 x += shape.travel[0] * (progress - 0.5) / aspect;
                                 y += shape.travel[1] * (progress - 0.5);
-                                motion_angle = f64::from(shape.travel[1]).atan2(f64::from(shape.travel[0]));
+                                motion_angle =
+                                    f64::from(shape.travel[1]).atan2(f64::from(shape.travel[0]));
                                 motion_alpha = recycle_envelope(progress, shape.recycle_fade);
                             }
                             Motion::Wrap => {
@@ -848,8 +1362,12 @@ impl Scene {
                             * (1.0 - shape.pulse * 0.5 + shape.pulse * 0.5 * a.sin() as f32);
                         let alpha = color[3] * audio_opacity * motion_alpha;
                         // Smooth deterministic displacement along an instance-specific direction.
-                        if audio_position[0] != 0. { x += audio_position[0] * (2.0*r(9)-1.0) as f32; }
-                        if audio_position[1] != 0. { y += audio_position[1] * (2.0*r(10)-1.0) as f32; }
+                        if audio_position[0] != 0. {
+                            x += audio_position[0] * (2.0 * r(9) - 1.0) as f32;
+                        }
+                        if audio_position[1] != 0. {
+                            y += audio_position[1] * (2.0 * r(10) - 1.0) as f32;
+                        }
                         let angle_offset = if shape.count > 1 {
                             match shape.rotation_jitter {
                                 Some(jitter) => jitter * (2.0 * r(7) - 1.0) / 360.0,
@@ -861,8 +1379,14 @@ impl Scene {
                         };
                         let angle = (shape.rotation / 360.0
                             + cyclic_rate(shape.spin, self.loop_seconds) * t
-                            + angle_offset + audio_spin)
-                            * TAU + if shape.align_to_motion { motion_angle } else { 0.0 };
+                            + angle_offset
+                            + audio_spin)
+                            * TAU
+                            + if shape.align_to_motion {
+                                motion_angle
+                            } else {
+                                0.0
+                            };
                         let (kind, sides) = match shape.kind {
                             ShapeKind::Circle => (0., 3.),
                             ShapeKind::Rectangle => (1., 4.),
@@ -885,9 +1409,31 @@ impl Scene {
                         }
                         let instance = Instance {
                             center_size: [x, y, sx, sy],
-                            color: [color[0], color[1], color[2], if shape.gradient.is_some() { audio_opacity * motion_alpha } else { alpha }],
-                            gradient, gradient_positions, gradient_colors,
-                            params: [angle.rem_euclid(TAU) as f32, kind, sides, if matches!(shape.kind, ShapeKind::Ray) { shape.glow } else if shape.preserve_color { 1.0 } else { shape.outline }],
+                            color: [
+                                color[0],
+                                color[1],
+                                color[2],
+                                if shape.gradient.is_some() {
+                                    audio_opacity * motion_alpha
+                                } else {
+                                    alpha
+                                },
+                            ],
+                            gradient,
+                            gradient_positions,
+                            gradient_colors,
+                            params: [
+                                angle.rem_euclid(TAU) as f32,
+                                kind,
+                                sides,
+                                if matches!(shape.kind, ShapeKind::Ray) {
+                                    shape.glow
+                                } else if shape.preserve_color {
+                                    1.0
+                                } else {
+                                    shape.outline
+                                },
+                            ],
                         };
                         match shape.composite {
                             ShapeComposite::Over => out.over.push(instance),
@@ -912,7 +1458,9 @@ impl Scene {
 }
 
 fn recycle_envelope(progress: f32, fade: f32) -> f32 {
-    if fade == 0.0 { return 1.0; }
+    if fade == 0.0 {
+        return 1.0;
+    }
     let p = (progress.min(1.0 - progress) / fade).clamp(0.0, 1.0);
     p * p * (3.0 - 2.0 * p)
 }
@@ -923,10 +1471,17 @@ pub fn cyclic_rate(rate: f64, duration: Option<f64>) -> f64 {
         _ => rate,
     }
 }
-pub fn effect_values(e: &Effect, t: f64, duration: Option<f64>, audio: &audio::Frame) -> (f32, f32) {
+pub fn effect_values(
+    e: &Effect,
+    t: f64,
+    duration: Option<f64>,
+    audio: &audio::Frame,
+) -> (f32, f32) {
     let phase = (t * cyclic_rate(1.0 / e.period, duration)).rem_euclid(1.0);
     let strength = e.intensity * (1.0 - e.pulse * 0.5 + e.pulse * 0.5 * (phase * TAU).sin() as f32);
-    let strength = e.audio.as_ref().map_or(strength, |a| (strength+a.intensity*audio.get(a.response()).value).clamp(0.,100.));
+    let strength = e.audio.as_ref().map_or(strength, |a| {
+        (strength + a.intensity * audio.get(a.response()).value).clamp(0., 100.)
+    });
     (strength, phase as f32)
 }
 fn random(mut x: u64) -> f64 {
@@ -955,12 +1510,21 @@ fn validate_effects(effects: &[Effect], base: &Path) -> Result<()> {
         if !e.intensity.is_finite() || !(0.0..=100.0).contains(&e.intensity) {
             bail!("Effect intensity must be in [0,100]");
         }
-        if let Some(a) = &e.audio { a.response().validate()?; if !(-100.0..=100.0).contains(&a.intensity) { bail!("Audio effect intensity must be -100..=100"); } }
+        if let Some(a) = &e.audio {
+            a.response().validate()?;
+            if !(-100.0..=100.0).contains(&a.intensity) {
+                bail!("Audio effect intensity must be -100..=100");
+            }
+        }
         positive(e.period, "effect.period")?;
         unit(e.pulse, "effect.pulse")?;
         if e.static_shader {
-            if e.kind != EffectKind::Custom && !e.kind.is_bundled_shader() { bail!("static is only valid for custom or bundled shader effects"); }
-            if e.pulse != 0.0 || e.audio.is_some() { bail!("Static custom effects cannot use pulse or audio modulation"); }
+            if e.kind != EffectKind::Custom && !e.kind.is_bundled_shader() {
+                bail!("static is only valid for custom or bundled shader effects");
+            }
+            if e.pulse != 0.0 || e.audio.is_some() {
+                bail!("Static custom effects cannot use pulse or audio modulation");
+            }
         }
         match (&e.kind, &e.shader) {
             (EffectKind::Custom, Some(p)) => {
@@ -983,16 +1547,28 @@ fn validate_effects(effects: &[Effect], base: &Path) -> Result<()> {
             bail!("Effect spacing must be > 0");
         }
 
-        if e.glitch_style != GlitchStyle::Legacy && e.kind != EffectKind::Glitch { bail!("glitch_style is only valid for glitch effects"); }
+        if e.glitch_style != GlitchStyle::Legacy && e.kind != EffectKind::Glitch {
+            bail!("glitch_style is only valid for glitch effects");
+        }
         parse_color(&e.color)?;
         // Keep existing scenes compatible while reporting unsupported controls.
         let k = e.kind;
         if k != EffectKind::Custom {
-            if e.rotation.is_some() && !k.supports_rotation() { eprintln!("Warning: {:?} ignores rotation", k); }
-            if e.offset != [0.0, 0.0] && !k.supports_offset() { eprintln!("Warning: {:?} ignores offset", k); }
-            if e.spacing.is_some() && !k.supports_spacing() { eprintln!("Warning: {:?} ignores spacing", k); }
-            if e.color != effect_color_default() && !k.supports_color() { eprintln!("Warning: {:?} ignores color", k); }
-            if !e.continuous && k != EffectKind::Glitch { eprintln!("Warning: {:?} ignores continuous", k); }
+            if e.rotation.is_some() && !k.supports_rotation() {
+                eprintln!("Warning: {:?} ignores rotation", k);
+            }
+            if e.offset != [0.0, 0.0] && !k.supports_offset() {
+                eprintln!("Warning: {:?} ignores offset", k);
+            }
+            if e.spacing.is_some() && !k.supports_spacing() {
+                eprintln!("Warning: {:?} ignores spacing", k);
+            }
+            if e.color != effect_color_default() && !k.supports_color() {
+                eprintln!("Warning: {:?} ignores color", k);
+            }
+            if !e.continuous && k != EffectKind::Glitch {
+                eprintln!("Warning: {:?} ignores continuous", k);
+            }
         }
     }
     Ok(())
@@ -1023,12 +1599,19 @@ mod tests {
     use super::*;
     #[test]
     fn effect_spacing_defaults_and_explicit_crt_spacing() {
-        for (kind, default) in [("crt", 3.0), ("grid", 48.0), ("custom", 48.0), ("noise", 1.0), ("glitch", 0.0)] {
+        for (kind, default) in [
+            ("crt", 3.0),
+            ("grid", 48.0),
+            ("custom", 48.0),
+            ("noise", 1.0),
+            ("glitch", 0.0),
+        ] {
             let e: Effect = toml::from_str(&format!("kind = \"{kind}\"")).unwrap();
             assert_eq!(e.effective_spacing(), default);
         }
         for spacing in [6.0, 48.0] {
-            let e: Effect = toml::from_str(&format!("kind = \"crt\"\nspacing = {spacing}")).unwrap();
+            let e: Effect =
+                toml::from_str(&format!("kind = \"crt\"\nspacing = {spacing}")).unwrap();
             assert_eq!(e.effective_spacing(), spacing);
             assert!(validate_effects(&[e], Path::new(".")).is_ok());
         }
@@ -1054,11 +1637,14 @@ mod tests {
     #[test]
     fn static_custom_effect_validation() {
         let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes");
-        let valid: Effect = toml::from_str(r#"
+        let valid: Effect = toml::from_str(
+            r#"
 kind = "custom"
 shader = "../materials/stone.wgsl"
 static = true
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         assert!(valid.static_shader);
         assert!(validate_effects(&[valid.clone()], &base).is_ok());
         let mut invalid = valid.clone();
@@ -1073,15 +1659,18 @@ static = true
     }
     #[test]
     fn gradients_validate_and_pack_premultiplied_stops() {
-        let gradient: Gradient = toml::from_str(r##"
+        let gradient: Gradient = toml::from_str(
+            r##"
 kind = "radial"
 stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000000"}]
-"##).unwrap();
+"##,
+        )
+        .unwrap();
         gradient.validate().unwrap();
         let (meta, positions, colors) = gradient.instance_data();
         assert_eq!(meta[0], 2.0);
         assert_eq!(positions, [0.0, 1.0, 1.0, 1.0]);
-        assert_eq!(colors[0], [128.0/255.0; 4]);
+        assert_eq!(colors[0], [128.0 / 255.0; 4]);
         assert_eq!(colors[1], [0.0; 4]);
         let mut invalid = gradient;
         invalid.stops[1].position = 0.0;
@@ -1111,18 +1700,23 @@ stops = [{position = 0.0, color = "#ffffff80"}, {position = 1.0, color = "#ff000
                         validate_directory(&path, count);
                     }
                 } else if path.extension().and_then(|e| e.to_str()) == Some("toml") {
-                    Scene::load(&path).unwrap_or_else(|error| panic!("{}: {error:#}", path.display()));
+                    Scene::load(&path)
+                        .unwrap_or_else(|error| panic!("{}: {error:#}", path.display()));
                     *count += 1;
                 }
             }
         }
         let mut count = 0;
-        validate_directory(&Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"), &mut count);
+        validate_directory(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"),
+            &mut count,
+        );
         assert!(count >= 19, "Expected all example scenes, found {count}");
     }
     #[test]
     fn height_anchor_offsets_match_shape_dimensions_across_aspects() {
-        let mut s: Scene = toml::from_str(r#"
+        let mut s: Scene = toml::from_str(
+            r#"
 [anchors.ship]
 center = [0.333333, 0.64]
 offset_unit = "height"
@@ -1145,11 +1739,19 @@ kind = "rectangle"
 anchor = "legacy"
 anchor_offset = [0.12, -0.08]
 size = [0.24, 0.16]
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
         for reference in [None, Some(16.0 / 9.0)] {
             s.size_reference_aspect = reference;
-            for (w, h, pixel_scale) in [(955.0, 1038.0, 1.0), (1920.0, 1080.0, 1.0), (1080.0, 1920.0, 1.0), (3840.0, 2160.0, 2.0), (3440.0, 1440.0, 1.0)] {
+            for (w, h, pixel_scale) in [
+                (955.0, 1038.0, 1.0),
+                (1920.0, 1080.0, 1.0),
+                (1080.0, 1920.0, 1.0),
+                (3840.0, 2160.0, 2.0),
+                (3440.0, 1440.0, 1.0),
+            ] {
                 let instances = s.instances_for_viewport(0.0, w, h, pixel_scale);
                 let a = instances[0].over[0].center_size;
                 let b = instances[0].over[1].center_size;
@@ -1165,26 +1767,30 @@ size = [0.24, 0.16]
     }
     #[test]
     fn relative_area_is_stable_across_aspects_when_enabled() {
-        let scene: Scene = toml::from_str(r#"
+        let scene: Scene = toml::from_str(
+            r#"
 size_reference_aspect = 1.7777778
 [[layers]]
 name = "shape"
 [[layers.shapes]]
 kind = "circle"
 size = [0.2,0.2]
-"#).unwrap();
-        let landscape = scene.instances_for_viewport(0.,1920.,1080.,1.);
-        let portrait = scene.instances_for_viewport(0.,1080.,1920.,1.);
+"#,
+        )
+        .unwrap();
+        let landscape = scene.instances_for_viewport(0., 1920., 1080., 1.);
+        let portrait = scene.instances_for_viewport(0., 1080., 1920., 1.);
         let a = landscape[0].over[0].center_size;
         let b = portrait[0].over[0].center_size;
-        assert!((a[2]-0.2).abs()<1e-6);
-        assert!((b[2]-0.1125).abs()<1e-6);
-        assert!((a[2]*a[3]/(1920./1080.)-b[2]*b[3]/(1080./1920.)).abs()<1e-6);
-        assert_eq!(a[0..2],b[0..2]);
+        assert!((a[2] - 0.2).abs() < 1e-6);
+        assert!((b[2] - 0.1125).abs() < 1e-6);
+        assert!((a[2] * a[3] / (1920. / 1080.) - b[2] * b[3] / (1080. / 1920.)).abs() < 1e-6);
+        assert_eq!(a[0..2], b[0..2]);
     }
     #[test]
     fn wrap_left_and_audio_speed_are_continuous() {
-        let s: Scene = toml::from_str(r#"
+        let s: Scene = toml::from_str(
+            r#"
 [[layers]]
 name = "stars"
 [[layers.shapes]]
@@ -1198,20 +1804,33 @@ signal = "bass"
 speed = 2.0
 attack = 0.0
 decay = 0.0
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
         let responses = s.audio_responses();
         let mut frame = audio::Frame::default();
-        let x = |t, f: &audio::Frame| s.instances_with_audio(t,100.,100.,1.,f)[0].over[0].center_size[0];
-        assert!((x(1.,&frame)-0.4).abs()<1e-6);
-        frame.advance(audio::Signals { bass: 1., ..Default::default() },&responses,1.,true);
-        assert!((x(1.,&frame)-0.2).abs()<1e-6);
-        frame.advance(audio::Signals::default(),&responses,1.,true);
-        assert!((x(2.,&frame)-0.1).abs()<1e-6);
+        let x = |t, f: &audio::Frame| {
+            s.instances_with_audio(t, 100., 100., 1., f)[0].over[0].center_size[0]
+        };
+        assert!((x(1., &frame) - 0.4).abs() < 1e-6);
+        frame.advance(
+            audio::Signals {
+                bass: 1.,
+                ..Default::default()
+            },
+            &responses,
+            1.,
+            true,
+        );
+        assert!((x(1., &frame) - 0.2).abs() < 1e-6);
+        frame.advance(audio::Signals::default(), &responses, 1., true);
+        assert!((x(2., &frame) - 0.1).abs() < 1e-6);
     }
     #[test]
     fn spectrum_bars_grow_from_fixed_bottom_and_hide_in_silence() {
-        let s: Scene = toml::from_str(r#"
+        let s: Scene = toml::from_str(
+            r#"
 [[layers]]
 name = "spectrum"
 [[layers.shapes]]
@@ -1222,21 +1841,27 @@ size = [1.0,0.2]
 attack = 0.0
 decay = 0.0
 logarithmic = false
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
-        assert_eq!(s.shape_count(),4);
+        assert_eq!(s.shape_count(), 4);
         let mut frame = audio::Frame::default();
         let responses = s.audio_responses();
         let mut signals = audio::Signals::default();
         signals.spectrum[0] = 0.5;
         signals.spectrum[16] = 1.0;
-        frame.advance(signals,&responses,1.,true);
-        let a = s.instances_with_audio(0.,1920.,1080.,1.,&frame);
-        assert_eq!(a[0].over.len(),2);
-        for bar in &a[0].over { assert!((bar.center_size[1]+bar.center_size[3]*0.5-0.9).abs()<1e-6); }
-        assert!((a[0].over[0].center_size[3]-0.1).abs()<1e-6);
-        frame.advance(audio::Signals::default(),&responses,1.,false);
-        assert!(s.instances_with_audio(0.,1920.,1080.,1.,&frame)[0].over.is_empty());
+        frame.advance(signals, &responses, 1., true);
+        let a = s.instances_with_audio(0., 1920., 1080., 1., &frame);
+        assert_eq!(a[0].over.len(), 2);
+        for bar in &a[0].over {
+            assert!((bar.center_size[1] + bar.center_size[3] * 0.5 - 0.9).abs() < 1e-6);
+        }
+        assert!((a[0].over[0].center_size[3] - 0.1).abs() < 1e-6);
+        frame.advance(audio::Signals::default(), &responses, 1., false);
+        assert!(s.instances_with_audio(0., 1920., 1080., 1., &frame)[0]
+            .over
+            .is_empty());
     }
     #[test]
     fn glitch_and_audio_defaults_are_opt_out() {
@@ -1250,13 +1875,15 @@ logarithmic = false
         let shape: ShapeAudio = toml::from_str("signal = \"bass\"").unwrap();
         let audio: EffectAudio = toml::from_str("signal = \"bass\"").unwrap();
         assert!(shape.response().logarithmic && audio.response().logarithmic);
-        let shape: ShapeAudio = toml::from_str("signal = \"bass\"\nlogarithmic = false\npower = 2.0").unwrap();
+        let shape: ShapeAudio =
+            toml::from_str("signal = \"bass\"\nlogarithmic = false\npower = 2.0").unwrap();
         assert!(!shape.response().logarithmic);
         shape.response().validate().unwrap();
     }
     #[test]
     fn audio_modulation_changes_shape_and_effect_without_restarting_rotation() {
-        let s: Scene = toml::from_str(r##"
+        let s: Scene = toml::from_str(
+            r##"
 [audio]
 enabled = true
 [[layers]]
@@ -1282,27 +1909,44 @@ size = 0.5
 spin = 0.25
 opacity = 0.5
 color = "#ffffff"
-"##).unwrap();
+"##,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
         let responses = s.audio_responses();
-        assert_eq!(responses.len(),1);
+        assert_eq!(responses.len(), 1);
         let mut frame = audio::Frame::default();
-        frame.advance(audio::Signals { bass: 1., ..Default::default() }, &responses, 1., true);
-        let a = s.instances_with_audio(0.,1920.,1080.,1.,&frame)[0].over[0];
-        assert!((a.center_size[2]-0.15).abs()<1e-6);
-        assert_eq!(a.color,[1.,1.,1.,1.]);
-        assert!((a.params[0]-std::f32::consts::FRAC_PI_2).abs()<1e-6);
-        assert_eq!(effect_values(&s.layers[0].effects[0],0.,None,&frame).0,4.);
-        frame.advance(audio::Signals::default(),&responses,1.,true);
-        let b = s.instances_with_audio(0.,1920.,1080.,1.,&frame)[0].over[0];
-        assert_eq!(a.params[0],b.params[0]);
-        assert!((b.center_size[2]-0.1).abs()<1e-6);
-        assert_eq!(effect_values(&s.layers[0].effects[0],0.,None,&frame).0,1.);
+        frame.advance(
+            audio::Signals {
+                bass: 1.,
+                ..Default::default()
+            },
+            &responses,
+            1.,
+            true,
+        );
+        let a = s.instances_with_audio(0., 1920., 1080., 1., &frame)[0].over[0];
+        assert!((a.center_size[2] - 0.15).abs() < 1e-6);
+        assert_eq!(a.color, [1., 1., 1., 1.]);
+        assert!((a.params[0] - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+        assert_eq!(
+            effect_values(&s.layers[0].effects[0], 0., None, &frame).0,
+            4.
+        );
+        frame.advance(audio::Signals::default(), &responses, 1., true);
+        let b = s.instances_with_audio(0., 1920., 1080., 1., &frame)[0].over[0];
+        assert_eq!(a.params[0], b.params[0]);
+        assert!((b.center_size[2] - 0.1).abs() < 1e-6);
+        assert_eq!(
+            effect_values(&s.layers[0].effects[0], 0., None, &frame).0,
+            1.
+        );
     }
     #[test]
     fn cutouts_are_separate_and_loop() {
         // Keep the test independent of the editable wallpaper examples.
-        let s: Scene = toml::from_str(r#"
+        let s: Scene = toml::from_str(
+            r#"
 loop_seconds = 30.0
 seed = 7
 
@@ -1322,7 +1966,9 @@ motion = "orbit"
 period = 10.0
 rotation = 10.0
 rotation_jitter = 8.0
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
         let a = s.instances(0.0);
         let b = s.instances(s.loop_seconds.unwrap());
@@ -1341,7 +1987,8 @@ rotation_jitter = 8.0
     }
     #[test]
     fn radial_and_linear_motion_align_in_pixel_space() {
-        let s: Scene = toml::from_str(r#"
+        let s: Scene = toml::from_str(
+            r#"
 loop_seconds = 10.0
 [anchors.ship]
 center = [0.7, 0.6]
@@ -1362,7 +2009,9 @@ motion = "linear"
 travel = [0.4, 0.2]
 period = 10.0
 align_to_motion = true
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
         let a = s.instances_for_aspect(2.5, 2.0);
         let b = s.instances_for_aspect(5.0, 2.0);
@@ -1377,11 +2026,15 @@ align_to_motion = true
         assert!((l.params[0] - 0.5f32.atan()).abs() < 1e-6);
         assert_eq!(s.instances_for_aspect(0.0, 2.0)[0].over[0].color[3], 0.0);
         let end = s.instances_for_aspect(12.5, 2.0);
-        assert_eq!(bytemuck::cast_slice::<Instance,u8>(&a[0].over), bytemuck::cast_slice::<Instance,u8>(&end[0].over));
+        assert_eq!(
+            bytemuck::cast_slice::<Instance, u8>(&a[0].over),
+            bytemuck::cast_slice::<Instance, u8>(&end[0].over)
+        );
     }
     #[test]
     fn pixel_layout_keeps_edge_margins_at_different_resolutions_and_scales() {
-        let s: Scene = toml::from_str(r#"
+        let s: Scene = toml::from_str(
+            r#"
 [[layers]]
 name = "HUD"
 [[layers.shapes]]
@@ -1391,18 +2044,24 @@ position = [50.0, 40.0]
 position_unit = "px"
 size = [240.0, 60.0]
 size_unit = "px"
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
-        for (w,h,scale) in [(1920.,1080.,1.),(1440.,2560.,1.),(3840.,2160.,2.)] {
-            let a = s.instances_for_viewport(0.,w,h,scale)[0].over[0].center_size;
-            assert!((a[0]*w + a[2]*h/2. - (w-50.*scale)).abs() < 0.001);
-            assert!((a[1]*h - a[3]*h/2. - 40.*scale).abs() < 0.001);
-            assert!((a[2]*h - 240.*scale).abs() < 0.001);
+        for (w, h, scale) in [(1920., 1080., 1.), (1440., 2560., 1.), (3840., 2160., 2.)] {
+            let a = s.instances_for_viewport(0., w, h, scale)[0].over[0].center_size;
+            assert!((a[0] * w + a[2] * h / 2. - (w - 50. * scale)).abs() < 0.001);
+            assert!((a[1] * h - a[3] * h / 2. - 40. * scale).abs() < 0.001);
+            assert!((a[2] * h - 240. * scale).abs() < 0.001);
         }
     }
     #[test]
     fn text_sequence_loops_and_uses_default_when_paused() {
-        let source = TextSource::Sequence { frames: vec![" ".into(), ".".into()], frame_seconds: 0.5, default: "-".into() };
+        let source = TextSource::Sequence {
+            frames: vec![" ".into(), ".".into()],
+            frame_seconds: 0.5,
+            default: "-".into(),
+        };
         assert_eq!(source.frame(0.0, Some(10.), false), 1);
         assert_eq!(source.frame(0.5, Some(10.), false), 2);
         assert_eq!(source.frame(1.0, Some(10.), false), 1);
@@ -1411,7 +2070,8 @@ size_unit = "px"
     }
     #[test]
     fn command_day_clock_drives_opposite_orbits() {
-        let s: Scene = toml::from_str(r#"
+        let s: Scene = toml::from_str(
+            r#"
 day_clock = "clock"
 loop_seconds = 120.0
 [text_sources.clock]
@@ -1434,7 +2094,9 @@ motion = "orbit"
 day_orbit = true
 radius = [0.4, 0.3]
 phase = 0.5
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         s.validate(Path::new(".")).unwrap();
         assert_eq!(s.day_phase(Some("180")), 0.5);
         assert_eq!(s.day_phase(Some("360")), 0.25);
@@ -1450,7 +2112,8 @@ phase = 0.5
     }
     #[test]
     fn scene_repeats() {
-        let s: Scene = toml::from_str(include_str!("../scenes/pure_black/pure_black.toml")).unwrap();
+        let s: Scene =
+            toml::from_str(include_str!("../scenes/pure_black/pure_black.toml")).unwrap();
         let a = s.instances(0.0);
         let b = s.instances(s.loop_seconds.unwrap());
         for (a, b) in a.iter().zip(b.iter()) {

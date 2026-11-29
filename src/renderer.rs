@@ -1,7 +1,9 @@
 use crate::scene::{self, Effect, EffectKind, Instance, Scene};
 use anyhow::{anyhow, bail, Context, Result};
 use bytemuck::{Pod, Zeroable};
-use std::{borrow::Cow, collections::BTreeMap, fs, ops::Range, path::Path, sync::mpsc, time::Instant};
+use std::{
+    borrow::Cow, collections::BTreeMap, fs, ops::Range, path::Path, sync::mpsc, time::Instant,
+};
 use wgpu::util::DeviceExt;
 
 const DEFAULT_INTERNAL: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
@@ -65,15 +67,18 @@ impl Gpu {
         vendor: u32,
         device: u32,
     ) -> Result<wgpu::Adapter> {
-        let mut matches = instance.enumerate_adapters(wgpu::Backends::VULKAN)
-            .into_iter().filter(|adapter| {
+        let mut matches = instance
+            .enumerate_adapters(wgpu::Backends::VULKAN)
+            .into_iter()
+            .filter(|adapter| {
                 let info = adapter.get_info();
-                info.vendor == vendor && info.device == device
+                info.vendor == vendor
+                    && info.device == device
                     && adapter.is_surface_supported(surface)
             });
-        let adapter = matches.next().with_context(|| format!(
-            "No surface-compatible Vulkan adapter with PCI ID {vendor:04x}:{device:04x}"
-        ))?;
+        let adapter = matches.next().with_context(|| {
+            format!("No surface-compatible Vulkan adapter with PCI ID {vendor:04x}:{device:04x}")
+        })?;
         if matches.next().is_some() {
             bail!("Ambiguous Vulkan adapter PCI ID {vendor:04x}:{device:04x}");
         }
@@ -212,9 +217,13 @@ fn geometry_is_static(layer: &scene::Layer) -> bool {
 }
 
 fn effect_is_static(effect: &Effect) -> bool {
-    effect.pulse == 0.0 && effect.audio.is_none()
-        && (matches!(effect.kind, EffectKind::Grid | EffectKind::Blur | EffectKind::Crt)
-            || ((effect.kind == EffectKind::Custom || effect.kind.is_bundled_shader()) && effect.static_shader))
+    effect.pulse == 0.0
+        && effect.audio.is_none()
+        && (matches!(
+            effect.kind,
+            EffectKind::Grid | EffectKind::Blur | EffectKind::Crt
+        ) || ((effect.kind == EffectKind::Custom || effect.kind.is_bundled_shader())
+            && effect.static_shader))
 }
 
 fn layer_is_static(layer: &scene::Layer) -> bool {
@@ -248,11 +257,18 @@ fn static_prefix(scene: &Scene) -> Option<(usize, usize)> {
         }
         // Stop at the first dynamic effect; a later static effect still
         // depends on the changing input produced by that effect.
-        let count = layer.effects.iter().take_while(|e| effect_is_static(e)).count();
+        let count = layer
+            .effects
+            .iter()
+            .take_while(|e| effect_is_static(e))
+            .count();
         if count == 0 || count == layer.effects.len() {
             continue;
         }
-        let score = 1 + layer.effects[..count].iter().map(effect_pass_count).sum::<usize>();
+        let score = 1 + layer.effects[..count]
+            .iter()
+            .map(effect_pass_count)
+            .sum::<usize>();
         if score > best_score {
             best = Some((index, count));
             best_score = score;
@@ -288,8 +304,10 @@ impl StaticPrefixCache {
             return None;
         }
         let (layer, effects) = static_prefix(scene)?;
-        eprintln!("Static effect prefix cache: layer {} ({}) first {} effects ({}x{})",
-            layer, scene.layers[layer].name, effects, width, height);
+        eprintln!(
+            "Static effect prefix cache: layer {} ({}) first {} effects ({}x{})",
+            layer, scene.layers[layer].name, effects, width, height
+        );
         Some(Self {
             layer,
             effects,
@@ -340,7 +358,10 @@ impl StaticLayerCache {
             return None;
         }
         let range = static_run(scene)?;
-        eprintln!("Static layer cache: {}..{} ({}x{})", range.start, range.end, width, height);
+        eprintln!(
+            "Static layer cache: {}..{} ({}x{})",
+            range.start, range.end, width, height
+        );
         Some(Self {
             range,
             target: Target::new(gpu, layout, sampler, uniform, width, height, format),
@@ -391,9 +412,19 @@ impl FrameProfiler {
             mapped_at_creation: false,
         });
         Self {
-            label, query, resolve, readback, pending: None, labels: Vec::new(),
-            recording: false, truncated: false, failed: false, submitted: 0,
-            window_frames: 0, window_start: Instant::now(), samples: Vec::new(),
+            label,
+            query,
+            resolve,
+            readback,
+            pending: None,
+            labels: Vec::new(),
+            recording: false,
+            truncated: false,
+            failed: false,
+            submitted: 0,
+            window_frames: 0,
+            window_start: Instant::now(),
+            samples: Vec::new(),
             categories: BTreeMap::new(),
         }
     }
@@ -404,11 +435,15 @@ impl FrameProfiler {
             match receiver.try_recv() {
                 Ok(Ok(())) => {
                     let count = self.labels.len();
-                    let mapped = self.readback.slice(..(count * 16) as u64).get_mapped_range();
+                    let mapped = self
+                        .readback
+                        .slice(..(count * 16) as u64)
+                        .get_mapped_range();
                     let period = f64::from(gpu.queue.get_timestamp_period()) / 1_000_000.0;
                     let mut total = 0.0;
                     for (label, pair) in self.labels.iter().zip(mapped.chunks_exact(16)) {
-                        let start = u64::from_ne_bytes(pair[..8].try_into().expect("timestamp start"));
+                        let start =
+                            u64::from_ne_bytes(pair[..8].try_into().expect("timestamp start"));
                         let end = u64::from_ne_bytes(pair[8..].try_into().expect("timestamp end"));
                         let ms = end.wrapping_sub(start) as f64 * period;
                         total += ms;
@@ -425,15 +460,18 @@ impl FrameProfiler {
                     self.failed = true;
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    eprintln!("GPU profiler {}: readback callback disconnected", self.label);
+                    eprintln!(
+                        "GPU profiler {}: readback callback disconnected",
+                        self.label
+                    );
                     self.pending = None;
                     self.failed = true;
                 }
                 Err(mpsc::TryRecvError::Empty) => {}
             }
         }
-        self.recording = !self.failed && self.pending.is_none()
-            && (self.submitted + 1) % PROFILE_INTERVAL == 0;
+        self.recording =
+            !self.failed && self.pending.is_none() && (self.submitted + 1) % PROFILE_INTERVAL == 0;
         if self.recording {
             self.labels.clear();
             self.truncated = false;
@@ -462,7 +500,10 @@ impl FrameProfiler {
             return;
         }
         if self.truncated || self.labels.is_empty() {
-            eprintln!("GPU profiler {}: sample discarded (pass count outside supported range)", self.label);
+            eprintln!(
+                "GPU profiler {}: sample discarded (pass count outside supported range)",
+                self.label
+            );
             self.recording = false;
             return;
         }
@@ -477,7 +518,8 @@ impl FrameProfiler {
         self.window_frames += 1;
         if self.recording {
             let (tx, rx) = mpsc::channel();
-            self.readback.slice(..(self.labels.len() * 16) as u64)
+            self.readback
+                .slice(..(self.labels.len() * 16) as u64)
                 .map_async(wgpu::MapMode::Read, move |result| {
                     // The renderer may have been dropped during a scene reload.
                     let _ = tx.send(result);
@@ -497,15 +539,20 @@ impl FrameProfiler {
             let p95 = self.samples[((n as f64 * 0.95).ceil() as usize).saturating_sub(1)];
             let mut categories: Vec<_> = self.categories.iter().collect();
             categories.sort_by(|a, b| b.1.total_cmp(a.1));
-            let detail = categories.iter().map(|(label, sum)| {
-                format!("{label}={:.3}", **sum / n as f64)
-            }).collect::<Vec<_>>().join(" ");
+            let detail = categories
+                .iter()
+                .map(|(label, sum)| format!("{label}={:.3}", **sum / n as f64))
+                .collect::<Vec<_>>()
+                .join(" ");
             eprintln!(
                 "PROFILE {} {}x{} submit_fps={fps:.2} samples={n} gpu_pass_sum_ms={mean:.3} p95_ms={p95:.3} | {detail}",
                 self.label, width, height,
             );
         } else {
-            eprintln!("PROFILE {} {}x{} submit_fps={fps:.2} samples=0 (no completed GPU samples)", self.label, width, height);
+            eprintln!(
+                "PROFILE {} {}x{} submit_fps={fps:.2} samples=0 (no completed GPU samples)",
+                self.label, width, height
+            );
         }
         self.window_start = Instant::now();
         self.window_frames = 0;
@@ -525,11 +572,19 @@ struct Scissor {
 fn sparse_glitch_eligible(layer: &scene::Layer, clear: wgpu::Color, terminal: bool) -> bool {
     // Only a transparent geometry layer followed by one fused glitch effect.
     // Other effects or a nontransparent background may fill the entire screen.
-    terminal && clear.a == 0.0 && layer.effects.len() == 1
+    terminal
+        && clear.a == 0.0
+        && layer.effects.len() == 1
         && layer.effects[0].kind == EffectKind::Glitch
 }
 
-fn glitch_scissor(instances: &[Instance], width: u32, height: u32, strength: f32, style: scene::GlitchStyle) -> Option<Scissor> {
+fn glitch_scissor(
+    instances: &[Instance],
+    width: u32,
+    height: u32,
+    strength: f32,
+    style: scene::GlitchStyle,
+) -> Option<Scissor> {
     if instances.is_empty() || width == 0 || height == 0 || !strength.is_finite() {
         return None;
     }
@@ -543,7 +598,10 @@ fn glitch_scissor(instances: &[Instance], width: u32, height: u32, strength: f32
         let [x, y, sx, sy] = instance.center_size.map(f64::from);
         // Extreme coordinates could lose too much precision in the vertex
         // transform; keep the original full-screen path for those cases.
-        if [x, y, sx, sy].iter().any(|v| !v.is_finite() || v.abs() > 16.0) {
+        if [x, y, sx, sy]
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > 16.0)
+        {
             return None;
         }
         // geometry.wgsl expands the quad by 1.08 before rotation.
@@ -559,7 +617,10 @@ fn glitch_scissor(instances: &[Instance], width: u32, height: u32, strength: f32
     // glitch.wgsl: absolute band displacement <= 0.09*k*width;
     // chromatic split <= 0.009*k*width. Bound both axes regardless of
     // orientation or phase, and include filtering/rasterization slack.
-    let max_shift = match style { scene::GlitchStyle::Legacy => 0.099, scene::GlitchStyle::Fine => 0.017 };
+    let max_shift = match style {
+        scene::GlitchStyle::Legacy => 0.099,
+        scene::GlitchStyle::Fine => 0.017,
+    };
     let pad = max_shift * f64::from(strength.clamp(0.0, 1.0)) * w + 4.0;
     let x0 = (min_x - pad).floor().clamp(0.0, w) as u32;
     let y0 = (min_y - pad).floor().clamp(0.0, h) as u32;
@@ -569,7 +630,12 @@ fn glitch_scissor(instances: &[Instance], width: u32, height: u32, strength: f32
     if x0 >= x1 || y0 >= y1 || (x0 == 0 && y0 == 0 && x1 == width && y1 == height) {
         return None;
     }
-    Some(Scissor { x: x0, y: y0, width: x1 - x0, height: y1 - y0 })
+    Some(Scissor {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
+    })
 }
 
 struct EffectPipeline {
@@ -598,9 +664,19 @@ struct SpriteGeometry {
     fonts: Option<cosmic_text::FontSystem>,
 }
 impl SpriteGeometry {
-    fn new(gpu: &Gpu, scene: &Scene, base: &Path, viewport: &wgpu::Buffer,
-        sampler: &wgpu::Sampler, format: wgpu::TextureFormat) -> Result<Option<Self>> {
-        if !scene.layers.iter().any(|l| l.shapes.iter().any(|s| s.kind.is_sprite())) {
+    fn new(
+        gpu: &Gpu,
+        scene: &Scene,
+        base: &Path,
+        viewport: &wgpu::Buffer,
+        sampler: &wgpu::Sampler,
+        format: wgpu::TextureFormat,
+    ) -> Result<Option<Self>> {
+        if !scene
+            .layers
+            .iter()
+            .any(|l| l.shapes.iter().any(|s| s.kind.is_sprite()))
+        {
             return Ok(None);
         }
         let d = &gpu.device;
@@ -608,19 +684,28 @@ impl SpriteGeometry {
             label: Some("sprite geometry interface"),
             entries: &[
                 wgpu::BindGroupLayoutEntry {
-                    binding: 0, visibility: wgpu::ShaderStages::VERTEX,
-                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false, min_binding_size: wgpu::BufferSize::new(16) },
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(16),
+                    },
                     count: None,
                 },
                 wgpu::BindGroupLayoutEntry {
-                    binding: 1, visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D2, multisampled: false },
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
                     count: None,
                 },
                 wgpu::BindGroupLayoutEntry {
-                    binding: 2, visibility: wgpu::ShaderStages::FRAGMENT,
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                     count: None,
                 },
@@ -628,74 +713,150 @@ impl SpriteGeometry {
         });
         let shader = d.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("sprite geometry"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("../assets/shaders/sprite.wgsl"))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!(
+                "../assets/shaders/sprite.wgsl"
+            ))),
         });
         let buffers = [wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<Instance>() as u64,
             step_mode: wgpu::VertexStepMode::Instance,
             attributes: &wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x4],
         }];
-        let over = pipeline(d, "sprite over", &shader, &layout, format, Some(BLEND), &buffers);
-        let cutout = pipeline(d, "sprite cutout", &shader, &layout, format, Some(CUTOUT_BLEND), &buffers);
+        let over = pipeline(
+            d,
+            "sprite over",
+            &shader,
+            &layout,
+            format,
+            Some(BLEND),
+            &buffers,
+        );
+        let cutout = pipeline(
+            d,
+            "sprite cutout",
+            &shader,
+            &layout,
+            format,
+            Some(CUTOUT_BLEND),
+            &buffers,
+        );
         let mut assets = BTreeMap::new();
         let mut commands = BTreeMap::new();
         let mut fonts = None;
         let mut bytes = 0usize;
         for (li, layer) in scene.layers.iter().enumerate() {
             for (si, shape) in layer.shapes.iter().enumerate() {
-                if !shape.kind.is_sprite() { continue; }
+                if !shape.kind.is_sprite() {
+                    continue;
+                }
                 let rasters = if let Some(name) = &shape.text_source {
-                    crate::sprites::sequence_rasters(shape, &scene.text_sources[name].frames(), base, &mut fonts)
+                    crate::sprites::sequence_rasters(
+                        shape,
+                        &scene.text_sources[name].frames(),
+                        base,
+                        &mut fonts,
+                    )
                 } else {
                     crate::sprites::rasterize(shape, base, &mut fonts).map(|r| vec![r])
-                }.with_context(|| format!("Rasterize layer '{}' shape {si}", layer.name))?;
-                let mut bindings = Vec::with_capacity(rasters.len());
-                let command = shape.text_source.as_ref().is_some_and(|name| scene.text_sources[name].is_command());
-                for (frame_index, mut raster) in rasters.into_iter().enumerate() {
-                bytes += raster.rgba.len();
-                if bytes > crate::sprites::MAX_BYTES { bail!("Sprite textures exceed 64 MiB per renderer"); }
-                check_size(gpu, raster.width, raster.height)?;
-                raster.premultiplied_linear_srgb();
-                let size = extent(raster.width, raster.height);
-                let texture = d.create_texture(&wgpu::TextureDescriptor {
-                    label: Some("sprite asset"), size, mip_level_count: 1, sample_count: 1,
-                    dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8UnormSrgb,
-                    usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                    view_formats: &[],
-                });
-                gpu.queue.write_texture(
-                    wgpu::ImageCopyTexture { texture: &texture, mip_level: 0,
-                        origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-                    &raster.rgba,
-                    wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(raster.width * 4), rows_per_image: Some(raster.height) },
-                    size,
-                );
-                let view = texture.create_view(&Default::default());
-                let bind = d.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("sprite asset binding"), layout: &layout,
-                    entries: &[
-                        wgpu::BindGroupEntry { binding: 0, resource: viewport.as_entire_binding() },
-                        wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&view) },
-                        wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(sampler) },
-                    ],
-                });
-                bindings.push(bind);
-                if command && frame_index == 1 {
-                    commands.insert((li,si), CommandTexture { texture, width: raster.width, height: raster.height, last: None, valid: false });
                 }
+                .with_context(|| format!("Rasterize layer '{}' shape {si}", layer.name))?;
+                let mut bindings = Vec::with_capacity(rasters.len());
+                let command = shape
+                    .text_source
+                    .as_ref()
+                    .is_some_and(|name| scene.text_sources[name].is_command());
+                for (frame_index, mut raster) in rasters.into_iter().enumerate() {
+                    bytes += raster.rgba.len();
+                    if bytes > crate::sprites::MAX_BYTES {
+                        bail!("Sprite textures exceed 64 MiB per renderer");
+                    }
+                    check_size(gpu, raster.width, raster.height)?;
+                    raster.premultiplied_linear_srgb();
+                    let size = extent(raster.width, raster.height);
+                    let texture = d.create_texture(&wgpu::TextureDescriptor {
+                        label: Some("sprite asset"),
+                        size,
+                        mip_level_count: 1,
+                        sample_count: 1,
+                        dimension: wgpu::TextureDimension::D2,
+                        format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                        view_formats: &[],
+                    });
+                    gpu.queue.write_texture(
+                        wgpu::ImageCopyTexture {
+                            texture: &texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d::ZERO,
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        &raster.rgba,
+                        wgpu::ImageDataLayout {
+                            offset: 0,
+                            bytes_per_row: Some(raster.width * 4),
+                            rows_per_image: Some(raster.height),
+                        },
+                        size,
+                    );
+                    let view = texture.create_view(&Default::default());
+                    let bind = d.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("sprite asset binding"),
+                        layout: &layout,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 0,
+                                resource: viewport.as_entire_binding(),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 1,
+                                resource: wgpu::BindingResource::TextureView(&view),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: wgpu::BindingResource::Sampler(sampler),
+                            },
+                        ],
+                    });
+                    bindings.push(bind);
+                    if command && frame_index == 1 {
+                        commands.insert(
+                            (li, si),
+                            CommandTexture {
+                                texture,
+                                width: raster.width,
+                                height: raster.height,
+                                last: None,
+                                valid: false,
+                            },
+                        );
+                    }
                 }
                 assets.insert((li, si), bindings);
             }
         }
-        eprintln!("Sprite assets: {} ({:.2} MiB)", assets.len(), bytes as f64 / 1048576.);
-        Ok(Some(Self { over, cutout, assets, commands, fonts }))
+        eprintln!(
+            "Sprite assets: {} ({:.2} MiB)",
+            assets.len(),
+            bytes as f64 / 1048576.
+        );
+        Ok(Some(Self {
+            over,
+            cutout,
+            assets,
+            commands,
+            fonts,
+        }))
     }
 }
 
 // Preserve the original analytic draw batching and split only when the
 // texture changes. Over instances retain declaration order; cutouts follow.
 fn sprite_key(instance: &Instance) -> Option<usize> {
-    if instance.params[1] == 3.0 { Some(instance.params[2] as usize) } else { None }
+    if instance.params[1] == 3.0 {
+        Some(instance.params[2] as usize)
+    } else {
+        None
+    }
 }
 fn geometry_runs(flat: &[Instance], range: Range<u32>) -> Vec<(Option<usize>, Range<u32>)> {
     let mut runs = Vec::new();
@@ -703,7 +864,9 @@ fn geometry_runs(flat: &[Instance], range: Range<u32>) -> Vec<(Option<usize>, Ra
     while start < range.end {
         let key = sprite_key(&flat[start as usize]);
         let mut end = start + 1;
-        while end < range.end && sprite_key(&flat[end as usize]) == key { end += 1; }
+        while end < range.end && sprite_key(&flat[end as usize]) == key {
+            end += 1;
+        }
         runs.push((key, start..end));
         start = end;
     }
@@ -828,14 +991,23 @@ impl Renderer {
                 min_filter: wgpu::FilterMode::Linear,
                 ..Default::default()
             });
-            let internal_format = if std::env::var_os("FLOATPAPER_COMPACT_INTERMEDIATES").is_some() {
+            let internal_format = if std::env::var_os("FLOATPAPER_COMPACT_INTERMEDIATES").is_some()
+            {
                 COMPACT_INTERNAL
             } else {
                 DEFAULT_INTERNAL
             };
             eprintln!("Intermediate texture format: {internal_format:?}");
             let targets = std::array::from_fn(|_| {
-                Target::new(gpu, &layout, &sampler, &uniform, width, height, internal_format)
+                Target::new(
+                    gpu,
+                    &layout,
+                    &sampler,
+                    &uniform,
+                    width,
+                    height,
+                    internal_format,
+                )
             });
             let geo_shader = d.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("geometry"),
@@ -869,7 +1041,14 @@ impl Renderer {
                     attributes: &wgpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x4,3=>Float32x4,4=>Float32x4,5=>Float32x4,6=>Float32x4,7=>Float32x4,8=>Float32x4],
                 }],
             );
-            let sprites = SpriteGeometry::new(gpu, &scene, base, &geometry_uniform, &sampler, internal_format)?;
+            let sprites = SpriteGeometry::new(
+                gpu,
+                &scene,
+                base,
+                &geometry_uniform,
+                &sampler,
+                internal_format,
+            )?;
             let composite = effect_pipeline(
                 d,
                 &layout,
@@ -892,7 +1071,11 @@ impl Renderer {
                 .map(|l| {
                     Ok(LayerPipeline {
                         effects: compile_effects(
-                            d, &layout, &l.effects, base, internal_format,
+                            d,
+                            &layout,
+                            &l.effects,
+                            base,
+                            internal_format,
                             if std::env::var_os("FLOATPAPER_DISABLE_LAYER_FUSION").is_some() {
                                 None
                             } else {
@@ -908,7 +1091,14 @@ impl Renderer {
             } else {
                 Some(FinalPass::Present(output_format))
             };
-            let global = compile_effects(d, &layout, &scene.effects, base, internal_format, final_output)?;
+            let global = compile_effects(
+                d,
+                &layout,
+                &scene.effects,
+                base,
+                internal_format,
+                final_output,
+            )?;
             let background = clear_color(&scene.background)?;
             let instance_capacity = (scene.shape_count() * 3).max(1);
             let instances = d.create_buffer(&wgpu::BufferDescriptor {
@@ -917,9 +1107,26 @@ impl Renderer {
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
-            let static_cache = StaticLayerCache::new(gpu, &scene, &layout, &sampler, &uniform, width, height, internal_format);
+            let static_cache = StaticLayerCache::new(
+                gpu,
+                &scene,
+                &layout,
+                &sampler,
+                &uniform,
+                width,
+                height,
+                internal_format,
+            );
             let prefix_cache = StaticPrefixCache::new(
-                gpu, &scene, &layout, &sampler, &uniform, width, height, static_cache.is_some(), internal_format,
+                gpu,
+                &scene,
+                &layout,
+                &sampler,
+                &uniform,
+                width,
+                height,
+                static_cache.is_some(),
+                internal_format,
             );
             let day_phase = scene.day_phase(None);
             Ok(Self {
@@ -957,27 +1164,45 @@ impl Renderer {
         }
         result
     }
-    pub fn set_text_paused(&mut self, paused: bool) { self.text_paused = paused; }
+    pub fn set_text_paused(&mut self, paused: bool) {
+        self.text_paused = paused;
+    }
     pub fn update_command_text(&mut self, gpu: &Gpu, values: &crate::text_commands::Values) {
         if let Some(name) = &self.scene.day_clock {
             let value = values.get(name).map(String::as_str);
             self.day_phase = self.scene.day_phase(value);
         }
-        let Some(sprites) = &mut self.sprites else { return; };
+        let Some(sprites) = &mut self.sprites else {
+            return;
+        };
         // Shared source + font + canvas yields identical pixels for glow and foreground.
         // Retain only the most recent raster to bound temporary CPU storage.
-        let mut previous: Option<((String, Option<String>, u32, u32, u32, u32), crate::sprites::Raster)> = None;
-        for (&(li,si), asset) in &mut sprites.commands {
+        let mut previous: Option<(
+            (String, Option<String>, u32, u32, u32, u32),
+            crate::sprites::Raster,
+        )> = None;
+        for (&(li, si), asset) in &mut sprites.commands {
             let shape = &self.scene.layers[li].shapes[si];
             let name = shape.text_source.as_ref().expect("command source");
             let value = values.get(name);
-            if asset.last.as_ref() == value { continue; }
+            if asset.last.as_ref() == value {
+                continue;
+            }
             asset.last = value.cloned();
             asset.valid = false;
-            let Some(value) = value else { continue; };
+            let Some(value) = value else {
+                continue;
+            };
             let mut shape = shape.clone();
             shape.text = Some(value.clone());
-            let key = (name.clone(), shape.font_family.clone(), shape.font_size.to_bits(), shape.line_height.to_bits(), asset.width, asset.height);
+            let key = (
+                name.clone(),
+                shape.font_family.clone(),
+                shape.font_size.to_bits(),
+                shape.line_height.to_bits(),
+                asset.width,
+                asset.height,
+            );
             if previous.as_ref().is_none_or(|(k, _)| *k != key) {
                 previous = None;
                 match crate::sprites::rasterize(&shape, Path::new("."), &mut sprites.fonts)
@@ -990,13 +1215,22 @@ impl Renderer {
                 }
             }
             if let Some((_, raster)) = &previous {
-                    gpu.queue.write_texture(
-                        wgpu::ImageCopyTexture { texture: &asset.texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-                        &raster.rgba,
-                        wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(asset.width * 4), rows_per_image: Some(asset.height) },
-                        extent(asset.width, asset.height),
-                    );
-                    asset.valid = true;
+                gpu.queue.write_texture(
+                    wgpu::ImageCopyTexture {
+                        texture: &asset.texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &raster.rgba,
+                    wgpu::ImageDataLayout {
+                        offset: 0,
+                        bytes_per_row: Some(asset.width * 4),
+                        rows_per_image: Some(asset.height),
+                    },
+                    extent(asset.width, asset.height),
+                );
+                asset.valid = true;
             }
         }
     }
@@ -1004,12 +1238,20 @@ impl Renderer {
         assert!(scale > 0);
         if self.pixel_scale != scale as f32 {
             self.pixel_scale = scale as f32;
-            if let Some(cache) = &mut self.static_cache { cache.valid = false; }
-            if let Some(cache) = &mut self.prefix_cache { cache.valid = false; }
+            if let Some(cache) = &mut self.static_cache {
+                cache.valid = false;
+            }
+            if let Some(cache) = &mut self.prefix_cache {
+                cache.valid = false;
+            }
         }
     }
     pub fn enable_profile(&mut self, gpu: &Gpu, label: String) {
-        if gpu.device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+        if gpu
+            .device
+            .features()
+            .contains(wgpu::Features::TIMESTAMP_QUERY)
+        {
             self.profiler = Some(FrameProfiler::new(gpu, label));
         }
     }
@@ -1032,7 +1274,14 @@ impl Renderer {
             profiler.prepare(gpu);
         }
         let t = self.scene.time(t);
-        let layer_instances = self.scene.instances_with_day(t, self.width as f32, self.height as f32, self.pixel_scale, audio, self.day_phase);
+        let layer_instances = self.scene.instances_with_day(
+            t,
+            self.width as f32,
+            self.height as f32,
+            self.pixel_scale,
+            audio,
+            self.day_phase,
+        );
         // Pack both instance groups into one buffer, recording each layer's draw ranges.
         let mut flat = Vec::new();
         let ranges: Vec<_> = layer_instances
@@ -1063,8 +1312,18 @@ impl Renderer {
             offset: [0.0; 2],
             pad: [self.day_phase, 0.0],
             color: [0.0, 0.0, 0.0, 1.0],
-            audio: [audio.signals.onset,audio.signals.kick,audio.signals.bass,audio.signals.mid],
-            audio_extra: [audio.signals.treble,audio.signals.volume,audio.signals.onset*audio.signals.onset_strength,audio.signals.kick*audio.signals.kick_strength],
+            audio: [
+                audio.signals.onset,
+                audio.signals.kick,
+                audio.signals.bass,
+                audio.signals.mid,
+            ],
+            audio_extra: [
+                audio.signals.treble,
+                audio.signals.volume,
+                audio.signals.onset * audio.signals.onset_strength,
+                audio.signals.kick * audio.signals.kick_strength,
+            ],
         };
         let mut passes = Passes {
             encoder,
@@ -1076,12 +1335,19 @@ impl Renderer {
         };
         passes.clear(&self.targets[2].view, self.background, "scene_clear");
         for (i, layer) in self.layers.iter().enumerate() {
-            let cached = self.static_cache.as_ref().filter(|cache| cache.range.contains(&i));
+            let cached = self
+                .static_cache
+                .as_ref()
+                .filter(|cache| cache.range.contains(&i));
             if cached.map_or(true, |cache| !cache.valid) {
                 let destination = match cached {
                     Some(cache) => {
                         if i == cache.range.start {
-                            passes.clear(&cache.target.view, wgpu::Color::TRANSPARENT, "cache_clear");
+                            passes.clear(
+                                &cache.target.view,
+                                wgpu::Color::TRANSPARENT,
+                                "cache_clear",
+                            );
                         }
                         &cache.target.view
                     }
@@ -1114,13 +1380,38 @@ impl Renderer {
                         for (range, is_cutout) in [(over, false), (cutout, true)] {
                             for (key, run) in geometry_runs(&flat, range.clone()) {
                                 if let Some(si) = key {
-                                    pass.set_pipeline(if is_cutout { &sprites.cutout } else { &sprites.over });
-                                    let frame = self.scene.layers[i].shapes[si].text_source.as_ref()
-                                        .map_or(0, |name| self.scene.text_sources[name].frame(t, self.scene.loop_seconds, self.text_paused));
-                                    let frame = if !self.text_paused && sprites.commands.get(&(i, si)).is_some_and(|asset| asset.valid) { 1 } else { frame };
+                                    pass.set_pipeline(if is_cutout {
+                                        &sprites.cutout
+                                    } else {
+                                        &sprites.over
+                                    });
+                                    let frame = self.scene.layers[i].shapes[si]
+                                        .text_source
+                                        .as_ref()
+                                        .map_or(0, |name| {
+                                            self.scene.text_sources[name].frame(
+                                                t,
+                                                self.scene.loop_seconds,
+                                                self.text_paused,
+                                            )
+                                        });
+                                    let frame = if !self.text_paused
+                                        && sprites
+                                            .commands
+                                            .get(&(i, si))
+                                            .is_some_and(|asset| asset.valid)
+                                    {
+                                        1
+                                    } else {
+                                        frame
+                                    };
                                     pass.set_bind_group(0, &sprites.assets[&(i, si)][frame], &[]);
                                 } else {
-                                    pass.set_pipeline(if is_cutout { &self.geometry_cutout } else { &self.geometry });
+                                    pass.set_pipeline(if is_cutout {
+                                        &self.geometry_cutout
+                                    } else {
+                                        &self.geometry
+                                    });
                                     pass.set_bind_group(0, &self.geo_bind, &[]);
                                 }
                                 pass.draw(0..6, run);
@@ -1180,18 +1471,29 @@ impl Renderer {
                     )
                 };
                 if let Some(last) = terminal {
-                    let (strength, phase) = scene::effect_values(&last.config, t, self.scene.loop_seconds, audio);
-                    let scissor = if self.sparse_glitch && prefix.is_none()
+                    let (strength, phase) =
+                        scene::effect_values(&last.config, t, self.scene.loop_seconds, audio);
+                    let scissor = if self.sparse_glitch
+                        && prefix.is_none()
                         && sparse_glitch_eligible(&self.scene.layers[i], layer.clear, last.terminal)
                     {
                         let over = &ranges[i].0;
-                        glitch_scissor(&flat[over.start as usize..over.end as usize],
-                            self.width, self.height, strength, last.config.glitch_style)
+                        glitch_scissor(
+                            &flat[over.start as usize..over.end as usize],
+                            self.width,
+                            self.height,
+                            strength,
+                            last.config.glitch_style,
+                        )
                     } else {
                         None
                     };
                     passes.draw_region(
-                        if scissor.is_some() { "glitch_composite_sparse" } else { composite_effect_label(last.config.kind) },
+                        if scissor.is_some() {
+                            "glitch_composite_sparse"
+                        } else {
+                            composite_effect_label(last.config.kind)
+                        },
                         &last.passes[0],
                         current,
                         destination,
@@ -1254,7 +1556,8 @@ impl Renderer {
                 t,
                 self.scene.loop_seconds,
             );
-            let (strength, phase) = scene::effect_values(&last.config, t, self.scene.loop_seconds, audio);
+            let (strength, phase) =
+                scene::effect_values(&last.config, t, self.scene.loop_seconds, audio);
             passes.draw(
                 fused_effect_label(last.config.kind),
                 &last.passes[0],
@@ -1318,13 +1621,19 @@ impl Passes<'_> {
         load: wgpu::LoadOp<wgpu::Color>,
         label: &'static str,
     ) -> wgpu::RenderPass<'b> {
-        let timestamp_writes = self.profiler.as_deref_mut().and_then(|p| p.timestamps(label));
+        let timestamp_writes = self
+            .profiler
+            .as_deref_mut()
+            .and_then(|p| p.timestamps(label));
         self.encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some(label),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
-                ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                ops: wgpu::Operations {
+                    load,
+                    store: wgpu::StoreOp::Store,
+                },
             })],
             depth_stencil_attachment: None,
             timestamp_writes,
@@ -1350,8 +1659,20 @@ impl Passes<'_> {
         effect_spacing: f32,
         effect_color: [f32; 4],
     ) {
-        self.draw_region(label, pipeline, input, output, load, strength, phase,
-            effect_offset, effect_rotation, effect_spacing, effect_color, None);
+        self.draw_region(
+            label,
+            pipeline,
+            input,
+            output,
+            load,
+            strength,
+            phase,
+            effect_offset,
+            effect_rotation,
+            effect_spacing,
+            effect_color,
+            None,
+        );
     }
 
     fn draw_region(
@@ -1484,7 +1805,9 @@ fn clear_color(s: &str) -> Result<wgpu::Color> {
 // Fuse only a known single-pass built-in. Custom shader bodies retain
 // their original compilation and execution path, as do two-pass blurs.
 fn final_effect_eligible(effect: &Effect) -> bool {
-    effect.kind != EffectKind::Custom && !effect.kind.is_bundled_shader() && effect_pass_count(effect) == 1
+    effect.kind != EffectKind::Custom
+        && !effect.kind.is_bundled_shader()
+        && effect_pass_count(effect) == 1
 }
 
 fn fused_effect_label(kind: EffectKind) -> &'static str {
@@ -1494,7 +1817,20 @@ fn fused_effect_label(kind: EffectKind) -> &'static str {
         EffectKind::Glitch => "glitch_present",
         EffectKind::Blur => "blur_present",
         EffectKind::Grid => "grid_present",
-        EffectKind::Vignette | EffectKind::ChromaticAberration | EffectKind::FilmGrain | EffectKind::Fog | EffectKind::Glitch1 | EffectKind::Glitch2 | EffectKind::Snow | EffectKind::Atmosphere | EffectKind::ContactShadow | EffectKind::Crystal | EffectKind::Grass | EffectKind::Ground | EffectKind::Stone | EffectKind::Custom => unreachable!("custom and bundled shader effects are not fused"),
+        EffectKind::Vignette
+        | EffectKind::ChromaticAberration
+        | EffectKind::FilmGrain
+        | EffectKind::Fog
+        | EffectKind::Glitch1
+        | EffectKind::Glitch2
+        | EffectKind::Snow
+        | EffectKind::Atmosphere
+        | EffectKind::ContactShadow
+        | EffectKind::Crystal
+        | EffectKind::Grass
+        | EffectKind::Ground
+        | EffectKind::Stone
+        | EffectKind::Custom => unreachable!("custom and bundled shader effects are not fused"),
     }
 }
 
@@ -1505,7 +1841,11 @@ fn fused_effect_body(body: &str, format: wgpu::TextureFormat) -> String {
         .expect("built-in presentation shader must define effect");
     // Bake the format choice into the shader instead of overloading strength:
     // the final effect still needs its real intensity parameter.
-    let rgb = if format.is_srgb() { "c.rgb" } else { "linear_to_srgb(c.rgb)" };
+    let rgb = if format.is_srgb() {
+        "c.rgb"
+    } else {
+        "linear_to_srgb(c.rgb)"
+    };
     format!(
         "{effect}\n{present_helper}\nfn effect(uv: vec2<f32>) -> vec4<f32> {{\n    let c = final_effect(uv);\n    return vec4<f32>({rgb}, 1.0);\n}}"
     )
@@ -1524,7 +1864,20 @@ fn composite_effect_label(kind: EffectKind) -> &'static str {
         EffectKind::Glitch => "glitch_composite",
         EffectKind::Blur => "blur_composite",
         EffectKind::Grid => "grid_composite",
-        EffectKind::Vignette | EffectKind::ChromaticAberration | EffectKind::FilmGrain | EffectKind::Fog | EffectKind::Glitch1 | EffectKind::Glitch2 | EffectKind::Snow | EffectKind::Atmosphere | EffectKind::ContactShadow | EffectKind::Crystal | EffectKind::Grass | EffectKind::Ground | EffectKind::Stone | EffectKind::Custom => unreachable!("custom and bundled shader effects are not fused"),
+        EffectKind::Vignette
+        | EffectKind::ChromaticAberration
+        | EffectKind::FilmGrain
+        | EffectKind::Fog
+        | EffectKind::Glitch1
+        | EffectKind::Glitch2
+        | EffectKind::Snow
+        | EffectKind::Atmosphere
+        | EffectKind::ContactShadow
+        | EffectKind::Crystal
+        | EffectKind::Grass
+        | EffectKind::Ground
+        | EffectKind::Stone
+        | EffectKind::Custom => unreachable!("custom and bundled shader effects are not fused"),
     }
 }
 
@@ -1560,34 +1913,90 @@ fn compile_effects(
                     }),
                 )],
                 EffectKind::Crt => {
-                    vec![("crt", Cow::Borrowed(include_str!("../assets/shaders/crt.wgsl")))]
+                    vec![(
+                        "crt",
+                        Cow::Borrowed(include_str!("../assets/shaders/crt.wgsl")),
+                    )]
                 }
                 EffectKind::Glitch => vec![(
                     "glitch",
-                    Cow::Owned(format!("const GLITCH_CONTINUOUS: bool = {};\n{}", e.continuous, match e.glitch_style {
-                        scene::GlitchStyle::Legacy => include_str!("../assets/shaders/glitch.wgsl"),
-                        scene::GlitchStyle::Fine => include_str!("../assets/shaders/glitch_fine.wgsl"),
-                    })),
+                    Cow::Owned(format!(
+                        "const GLITCH_CONTINUOUS: bool = {};\n{}",
+                        e.continuous,
+                        match e.glitch_style {
+                            scene::GlitchStyle::Legacy =>
+                                include_str!("../assets/shaders/glitch.wgsl"),
+                            scene::GlitchStyle::Fine =>
+                                include_str!("../assets/shaders/glitch_fine.wgsl"),
+                        }
+                    )),
                 )],
                 EffectKind::Blur => {
-                    vec![("blur", Cow::Borrowed(include_str!("../assets/shaders/blur.wgsl")))]
+                    vec![(
+                        "blur",
+                        Cow::Borrowed(include_str!("../assets/shaders/blur.wgsl")),
+                    )]
                 }
                 EffectKind::Grid => {
-                    vec![("grid", Cow::Borrowed(include_str!("../assets/shaders/grid.wgsl")))]
+                    vec![(
+                        "grid",
+                        Cow::Borrowed(include_str!("../assets/shaders/grid.wgsl")),
+                    )]
                 }
-                EffectKind::Vignette => vec![("vignette", Cow::Borrowed(include_str!("../assets/shaders/custom_vignette.wgsl")))],
-                EffectKind::ChromaticAberration => vec![("chromatic_aberration", Cow::Borrowed(include_str!("../assets/shaders/chromatic_aberration_1.wgsl")))],
-                EffectKind::FilmGrain => vec![("film_grain", Cow::Borrowed(include_str!("../assets/shaders/film_grain_1.wgsl")))],
-                EffectKind::Fog => vec![("fog", Cow::Borrowed(include_str!("../assets/shaders/fog_1.wgsl")))],
-                EffectKind::Glitch1 => vec![("glitch_1", Cow::Borrowed(include_str!("../assets/shaders/glitch_1.wgsl")))],
-                EffectKind::Glitch2 => vec![("glitch_2", Cow::Borrowed(include_str!("../assets/shaders/glitch_2.wgsl")))],
-                EffectKind::Snow => vec![("snow", Cow::Borrowed(include_str!("../assets/shaders/snow_1.wgsl")))],
-                EffectKind::Atmosphere => vec![("atmosphere", Cow::Borrowed(include_str!("../assets/materials/atmosphere.wgsl")))],
-                EffectKind::ContactShadow => vec![("contact_shadow", Cow::Borrowed(include_str!("../assets/materials/contact_shadow.wgsl")))],
-                EffectKind::Crystal => vec![("crystal", Cow::Borrowed(include_str!("../assets/materials/crystal.wgsl")))],
-                EffectKind::Grass => vec![("grass", Cow::Borrowed(include_str!("../assets/materials/grass.wgsl")))],
-                EffectKind::Ground => vec![("ground", Cow::Borrowed(include_str!("../assets/materials/ground.wgsl")))],
-                EffectKind::Stone => vec![("stone", Cow::Borrowed(include_str!("../assets/materials/stone.wgsl")))],
+                EffectKind::Vignette => vec![(
+                    "vignette",
+                    Cow::Borrowed(include_str!("../assets/shaders/custom_vignette.wgsl")),
+                )],
+                EffectKind::ChromaticAberration => vec![(
+                    "chromatic_aberration",
+                    Cow::Borrowed(include_str!(
+                        "../assets/shaders/chromatic_aberration_1.wgsl"
+                    )),
+                )],
+                EffectKind::FilmGrain => vec![(
+                    "film_grain",
+                    Cow::Borrowed(include_str!("../assets/shaders/film_grain_1.wgsl")),
+                )],
+                EffectKind::Fog => vec![(
+                    "fog",
+                    Cow::Borrowed(include_str!("../assets/shaders/fog_1.wgsl")),
+                )],
+                EffectKind::Glitch1 => vec![(
+                    "glitch_1",
+                    Cow::Borrowed(include_str!("../assets/shaders/glitch_1.wgsl")),
+                )],
+                EffectKind::Glitch2 => vec![(
+                    "glitch_2",
+                    Cow::Borrowed(include_str!("../assets/shaders/glitch_2.wgsl")),
+                )],
+                EffectKind::Snow => vec![(
+                    "snow",
+                    Cow::Borrowed(include_str!("../assets/shaders/snow_1.wgsl")),
+                )],
+                EffectKind::Atmosphere => vec![(
+                    "atmosphere",
+                    Cow::Borrowed(include_str!("../assets/materials/atmosphere.wgsl")),
+                )],
+                EffectKind::ContactShadow => vec![(
+                    "contact_shadow",
+                    Cow::Borrowed(include_str!("../assets/materials/contact_shadow.wgsl")),
+                )],
+                EffectKind::Crystal => vec![(
+                    "crystal",
+                    Cow::Borrowed(include_str!("../assets/materials/crystal.wgsl")),
+                )],
+                EffectKind::Grass => vec![(
+                    "grass",
+                    Cow::Borrowed(include_str!("../assets/materials/grass.wgsl")),
+                )],
+                EffectKind::Ground => vec![(
+                    "ground",
+                    Cow::Borrowed(include_str!("../assets/materials/ground.wgsl")),
+                )],
+                EffectKind::Stone => vec![(
+                    "stone",
+                    Cow::Borrowed(include_str!("../assets/materials/stone.wgsl")),
+                )],
                 EffectKind::Custom => {
                     let p = base.join(e.shader.as_ref().context("Custom effect missing shader")?);
                     vec![(
@@ -1611,7 +2020,12 @@ fn compile_effects(
                     FinalPass::Composite(opacity) => {
                         let label = composite_effect_label(e.kind);
                         eprintln!("Layer effect fusion: {label} (opacity={opacity})");
-                        (composite_effect_body(&bodies[0].1, opacity), label, internal_format, Some(BLEND))
+                        (
+                            composite_effect_body(&bodies[0].1, opacity),
+                            label,
+                            internal_format,
+                            Some(BLEND),
+                        )
                     }
                 };
                 return Ok(EffectPipeline {
@@ -1624,7 +2038,9 @@ fn compile_effects(
                 config: e.clone(),
                 passes: bodies
                     .iter()
-                    .map(|(label, body)| effect_pipeline(d, layout, label, body, internal_format, None))
+                    .map(|(label, body)| {
+                        effect_pipeline(d, layout, label, body, internal_format, None)
+                    })
                     .collect(),
                 terminal: false,
             })
@@ -1705,7 +2121,8 @@ mod static_cache_tests {
     use super::*;
 
     fn sample_scene() -> Scene {
-        toml::from_str(r##"
+        toml::from_str(
+            r##"
 [[layers]]
 name = "moving"
 [[layers.shapes]]
@@ -1730,7 +2147,9 @@ effects = [{kind = "glitch", pulse = 0.0}]
 [[layers]]
 name = "static_crt"
 effects = [{kind = "crt"}]
-"##).unwrap()
+"##,
+        )
+        .unwrap()
     }
 
     #[test]
@@ -1762,11 +2181,14 @@ effects = [{kind = "crt"}]
     #[test]
     fn static_custom_effects_join_cache_runs_but_dynamic_inputs_do_not() {
         let mut s = sample_scene();
-        let mut custom: Effect = toml::from_str(r#"
+        let mut custom: Effect = toml::from_str(
+            r#"
 kind = "custom"
 shader = "material.wgsl"
 static = true
-"#).unwrap();
+"#,
+        )
+        .unwrap();
         assert!(effect_is_static(&custom));
         s.layers[3].effects = vec![custom.clone()];
         assert_eq!(static_run(&s), Some(1..5));
@@ -1820,7 +2242,6 @@ static = true
         assert_eq!(internal_bytes(COMPACT_INTERNAL), 4);
     }
 
-
     #[test]
     fn final_fusion_only_accepts_single_pass_builtin_effects() {
         let s = sample_scene();
@@ -1856,28 +2277,48 @@ static = true
         }
     }
 
-
     #[test]
     fn sparse_glitch_bounds_include_rotation_filtering_and_max_displacement() {
         let shape = Instance {
             center_size: [0.5, 0.5, 0.1, 0.1],
             color: [1.0; 4],
             params: [0.7853982, 1.0, 4.0, 0.0],
-            gradient: [0.0;4], gradient_positions: [0.0;4], gradient_colors: [[0.0;4];4],
+            gradient: [0.0; 4],
+            gradient_positions: [0.0; 4],
+            gradient_colors: [[0.0; 4]; 4],
         };
         let rect = glitch_scissor(&[shape], 1000, 1000, 1.0, scene::GlitchStyle::Legacy).unwrap();
         // Radius ~76.4 px, displacement/split 99 px, margin 4 px.
-        assert_eq!(rect, Scissor { x: 320, y: 320, width: 360, height: 360 });
+        assert_eq!(
+            rect,
+            Scissor {
+                x: 320,
+                y: 320,
+                width: 360,
+                height: 360
+            }
+        );
         let weak = glitch_scissor(&[shape], 1000, 1000, 0.0, scene::GlitchStyle::Legacy).unwrap();
         assert!(weak.width < rect.width);
         let fine = glitch_scissor(&[shape], 1000, 1000, 1.0, scene::GlitchStyle::Fine).unwrap();
-        assert_eq!(fine, Scissor { x: 402, y: 402, width: 196, height: 196 });
+        assert_eq!(
+            fine,
+            Scissor {
+                x: 402,
+                y: 402,
+                width: 196,
+                height: 196
+            }
+        );
         let mut edge = shape;
         edge.center_size[0] = 0.0;
         let clipped = glitch_scissor(&[edge], 1000, 1000, 1.0, scene::GlitchStyle::Legacy).unwrap();
         assert_eq!(clipped.x, 0);
         assert!(clipped.width >= 180);
-        assert_eq!(glitch_scissor(&[], 1000, 1000, 1.0, scene::GlitchStyle::Legacy), None);
+        assert_eq!(
+            glitch_scissor(&[], 1000, 1000, 1.0, scene::GlitchStyle::Legacy),
+            None
+        );
     }
 
     #[test]
@@ -1885,11 +2326,14 @@ static = true
         let mut s = sample_scene();
         let transparent = wgpu::Color::TRANSPARENT;
         assert!(sparse_glitch_eligible(&s.layers[3], transparent, true));
-        assert!(!sparse_glitch_eligible(&s.layers[3], wgpu::Color::BLACK, true));
+        assert!(!sparse_glitch_eligible(
+            &s.layers[3],
+            wgpu::Color::BLACK,
+            true
+        ));
         assert!(!sparse_glitch_eligible(&s.layers[3], transparent, false));
         let grid = s.layers[1].effects[0].clone();
         s.layers[3].effects.insert(0, grid);
         assert!(!sparse_glitch_eligible(&s.layers[3], transparent, true));
     }
-
 }
