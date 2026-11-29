@@ -43,5 +43,10 @@ mv -T --no-clobber -- "$stage" "$dest"
 [[ ! -d "$stage" ]] || { echo "Installation destination already exists" >&2; exit 1; }
 ln -s -- "$dest/floatpaper" "$bin/floatpaper"
 ln -s -- "$dest/floatpaper-gui" "$bin/floatpaper-gui"
-bash "$dest/scripts/install-linux-launcher.sh"
+launcher="${XDG_DATA_HOME:-$HOME/.local/share}/applications/floatpaper.desktop"
+if [[ -e "$launcher" || -L "$launcher" ]]; then
+    printf 'Preserving existing launcher: %s\nRemove it and run the installed launcher script if it points to an old checkout.\n' "$launcher"
+else
+    bash "$dest/scripts/install-linux-launcher.sh"
+fi
 printf 'Installed Floatpaper at %s\nEnsure %s is on your PATH.\n' "$dest" "$bin"

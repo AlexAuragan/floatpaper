@@ -74,6 +74,33 @@ jobs:
             echo "Existing launcher should be preserved" >&2
             exit 1
           fi
+      - name: Smoke-test Linux installation
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          bundle="$tmp/bundle"
+          mkdir -p "$bundle"
+          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux.sh scripts/install-linux-launcher.sh README.md LICENSE CHANGELOG.md | tar -x -C "$bundle"
+          cp target/release/floatpaper target/release/floatpaper-gui "$bundle/"
+          helper=scenes/ascii_ocean/assets/day_clock/target/release
+          cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+          mkdir -p "$bundle/$helper"
+          cp "$helper/day_clock" "$bundle/$helper/"
+          export HOME="$tmp/home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          bash "$bundle/scripts/install-linux.sh"
+          cd "$tmp"
+          "$HOME/.local/bin/floatpaper" validate spaceship.toml
+          test -x "$HOME/.local/bin/floatpaper-gui"
+          test -f "$XDG_DATA_HOME/floatpaper/scenes/spaceship/preview.png"
+          test -f "$XDG_DATA_HOME/applications/floatpaper.desktop"
+          if bash "$bundle/scripts/install-linux.sh"; then
+            echo "Installer should refuse to overwrite existing installation" >&2
+            exit 1
+          fi
       - name: Build Windows scene helper
         if: runner.os == 'Windows'
         run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
