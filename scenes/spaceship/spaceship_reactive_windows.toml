@@ -13,7 +13,7 @@ sensitivity = 1.0
 
 [text_sources.nav]
 kind = "command"
-command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "assets/spaceship_hud.ps1", "nav"]
+command = ["powershell.exe", "-ExecutionPolicy", "RemoteSigned", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "assets/spaceship_hud.ps1", "nav"]
 interval = 1.0
 timeout = 5.0
 default = "┌─ 01 / NAVIGATION          \n  CRUISE         AUTO       \n  HDG         125.04°       \n  UTC        --:--:--       \n└────────────────────────── "
@@ -21,7 +21,7 @@ layout = "┌─ 01 / NAVIGATION          \n  CRUISE         AUTO       \n  HDG 
 
 [text_sources.core]
 kind = "command"
-command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "assets/spaceship_hud.ps1", "core"]
+command = ["powershell.exe", "-ExecutionPolicy", "RemoteSigned", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "assets/spaceship_hud.ps1", "core"]
 interval = 5.0
 timeout = 8.0
 default = "┌─ 02 / SYSTEMS             \n  CPU             --%       \n  GPU             --%       \n  THERMAL        -- C       \n└────────────────────────── "
@@ -29,7 +29,7 @@ layout = "┌─ 02 / SYSTEMS             \n  CPU             --%       \n  GPU 
 
 [text_sources.uplink]
 kind = "command"
-command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "assets/spaceship_hud.ps1", "uplink"]
+command = ["powershell.exe", "-ExecutionPolicy", "RemoteSigned", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "assets/spaceship_hud.ps1", "uplink"]
 interval = 1.0
 timeout = 5.0
 default = "┌─ 03 / AUDIO LINK          \n  OUTPUT          --%       \n  ░░░░░░░░░░░░░░            \n  STANDBY                   \n└────────────────────────── "
