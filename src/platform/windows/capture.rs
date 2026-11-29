@@ -1,7 +1,7 @@
 //! WASAPI shared-mode loopback capture on the default render endpoint.
 //! Request 48 kHz mono float PCM with Windows' built-in format conversion.
 use crate::audio::{Analyzer, Signals, BLOCK};
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use std::{
     ptr::null_mut,
     sync::{atomic::{AtomicBool, Ordering}, Mutex},

@@ -79,7 +79,7 @@ unsafe extern "system" fn notify(this: *mut c_void, event: u32, param1: usize, p
     if event == MF_MEDIA_ENGINE_EVENT_NOTIFYSTABLESTATE.0 as u32 {
         // Required handshake if the engine supplies a stable-state event.
         if SetEvent(param1 as *mut c_void) == 0 {
-            return HRESULT::from_win32();
+            return HRESULT::from_win32(windows_sys::Win32::Foundation::GetLastError());
         }
         return S_OK;
     }

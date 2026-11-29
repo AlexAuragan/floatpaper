@@ -95,3 +95,13 @@ Spaceship Windows runtime verification: navigation clock, endpoint volume, CPU a
 `play` uses the Windows Media Foundation Media Engine in HWND rendering mode, reusing the Explorer host and monitor selection from `live`. Videos are muted, loop through the native engine, and use centered aspect-ratio-preserving crop to fill each monitor. Use `--output all`, `primary`, or a printed `DISPLAYn` name. `pause`, `resume`, `toggle`, and `status` use the same private IPC endpoint as procedural live mode; only one controlled instance is allowed per session. Covered displays pause independently, including maximized windows by default; the existing visibility environment overrides apply. Display topology is reconciled once a second. Decoder selection is managed by Windows; only `--hwdec auto-safe` (default) or `auto` are accepted on Windows. Hardware decoding is possible but not guaranteed and may depend on installed codecs, GPU drivers and the file. Windows N may require the Media Feature Pack. Unlike procedural rendering, each monitor uses an independent player, so positions can diverge after per-monitor suspension or hotplug. Native repeat is enabled but gapless playback has not been measured or guaranteed. Layered Explorer compositing, codec compatibility, loop behavior and power usage need runtime verification. No external mpv or FFmpeg installation is required for playback. Linux `play` remains unchanged.
 
 ASCII Ocean reactive and Spaceship reactive have been verified on Windows; the Windows unit tests passed before introducing the new video backend (53 tests).
+
+### Validate MP4 generation before playback
+
+The existing cross-platform `export` command renders deterministic frames with WGPU and pipes RGBA pixels to FFmpeg with libx264. Windows needs an FFmpeg executable on PATH; no new export backend is required for this workflow. First check `ffmpeg -version` and `ffmpeg -encoders | Select-String libx264`. Then run a short smoke export from the repository root:
+
+```powershell
+.\target\release\floatpaper.exe export scenes/sistine/sistine.toml -o smoke.mp4 --width 640 --height 360 --fps 30 --duration 2 --allow-non-loop
+```
+
+The smoke test intentionally permits a partial loop; omit `--duration` and `--allow-non-loop` for a complete scene loop. Check the resulting MP4 before testing `play`. Live audio and command sources are not recorded: export uses deterministic defaults. Windows export remains runtime-unverified.
