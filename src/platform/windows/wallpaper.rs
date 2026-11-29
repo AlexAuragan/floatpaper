@@ -4,7 +4,7 @@ use anyhow::{bail, Context, Result};
 use std::{ptr::{null, null_mut}, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::{GetLastError, SetLastError, BOOL, HWND, LPARAM, POINT, RECT},
-    Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY, ScreenToClient},
+    Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW, ScreenToClient},
     UI::WindowsAndMessaging::*,
 };
 
@@ -57,6 +57,53 @@ fn discover(progman: HWND) -> Option<Search> {
     let mut search = Search { worker: null_mut(), icon_host: null_mut(), layout: Layout::Legacy };
     unsafe { EnumWindows(Some(find_worker), &mut search as *mut Search as LPARAM); }
     if search.worker.is_null() { None } else { Some(search) }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Monitor {
+    pub name: String,
+    pub primary: bool,
+    pub bounds: (i32, i32, i32, i32),
+}
+
+pub fn monitors() -> Result<Vec<Monitor>> {
+    struct State {
+        monitors: Vec<Monitor>,
+        error: Option<std::io::Error>,
+    }
+    unsafe extern "system" fn visit(monitor: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
+        let state = &mut *(data as *mut State);
+        let mut info: MONITORINFOEXW = std::mem::zeroed();
+        info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+        if GetMonitorInfoW(monitor, &mut info.monitorInfo) == 0 {
+            state.error = Some(std::io::Error::last_os_error());
+            return 0;
+        }
+        let end = info.szDevice.iter().position(|&c| c == 0).unwrap_or(info.szDevice.len());
+        let rect = info.monitorInfo.rcMonitor;
+        state.monitors.push(Monitor {
+            name: String::from_utf16_lossy(&info.szDevice[..end]),
+            primary: info.monitorInfo.dwFlags & 1 != 0,
+            bounds: (rect.left, rect.top, rect.right, rect.bottom),
+        });
+        1
+    }
+    let mut state = State { monitors: Vec::new(), error: None };
+    let ok = unsafe { EnumDisplayMonitors(null_mut(), null(), Some(visit), &mut state as *mut State as LPARAM) };
+    if let Some(error) = state.error { return Err(error).context("Get monitor information"); }
+    if ok == 0 { return Err(std::io::Error::last_os_error()).context("Enumerate displays"); }
+    state.monitors.sort_by(|a,b| b.primary.cmp(&a.primary).then_with(|| a.name.cmp(&b.name)));
+    Ok(state.monitors)
+}
+
+pub fn selected(monitors: &[Monitor], output: Option<&str>) -> Vec<Monitor> {
+    monitors.iter().filter(|m| match output {
+        None => true,
+        Some(s) if s.eq_ignore_ascii_case("all") => true,
+        Some(s) if s.eq_ignore_ascii_case("primary") => m.primary,
+        Some(s) => m.name.eq_ignore_ascii_case(s) ||
+            m.name.rsplit('\\').next().is_some_and(|name| name.eq_ignore_ascii_case(s)),
+    }).cloned().collect()
 }
 
 pub struct Placement {
@@ -170,22 +217,15 @@ impl Host {
         }
         Ok(())
     }
-    pub fn primary_rect(&self) -> Result<Placement> {
-        unsafe {
-            let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
-            let mut info: MONITORINFO = std::mem::zeroed();
-            info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-            if GetMonitorInfoW(monitor, &mut info) == 0 {
-                return Err(std::io::Error::last_os_error()).context("Get primary monitor bounds");
-            }
-            let mut origin = POINT { x: info.rcMonitor.left, y: info.rcMonitor.top };
-            if ScreenToClient(self.hwnd(), &mut origin) == 0 {
-                return Err(std::io::Error::last_os_error()).context("Map monitor to WorkerW client coordinates");
-            }
-            Ok(Placement { x: origin.x, y: origin.y,
-                width: (info.rcMonitor.right - info.rcMonitor.left) as u32,
-                height: (info.rcMonitor.bottom - info.rcMonitor.top) as u32 })
+    pub fn monitor_rect(&self, monitor: &Monitor) -> Result<Placement> {
+        let (left, top, right, bottom) = monitor.bounds;
+        let mut origin = POINT { x: left, y: top };
+        if unsafe { ScreenToClient(self.hwnd(), &mut origin) } == 0 {
+            return Err(std::io::Error::last_os_error()).context("Map monitor to desktop client coordinates");
         }
+        Ok(Placement { x: origin.x, y: origin.y,
+            width: u32::try_from(right - left).context("Invalid monitor width")?,
+            height: u32::try_from(bottom - top).context("Invalid monitor height")? })
     }
     pub fn place(&self, window: HWND, rect: &Placement) -> Result<()> {
         self.verify(window)?;
@@ -201,7 +241,15 @@ impl Host {
             let (after, order_flags, needs_order) = if self.layered() {
                 let view = FindWindowExW(self.icon_host, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null());
                 if view.is_null() { bail!("Desktop icon view disappeared"); }
-                (view, 0, GetWindow(view, GW_HWNDNEXT) != window)
+                {
+                    let mut sibling = GetWindow(view, GW_HWNDNEXT);
+                    let mut in_band = false;
+                    while !sibling.is_null() && sibling != self.worker {
+                        if sibling == window { in_band = true; break; }
+                        sibling = GetWindow(sibling, GW_HWNDNEXT);
+                    }
+                    (view, 0, !in_band)
+                }
             } else {
                 (null_mut(), SWP_NOZORDER, false)
             };

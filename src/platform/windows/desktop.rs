@@ -2,6 +2,7 @@
 pub use crate::platform::Mode;
 use crate::{audio::{Frame, LiveAudio}, renderer::{Gpu, Renderer}, scene::Scene};
 use anyhow::{bail, Context, Result};
+use super::wallpaper::{self, Host, Monitor};
 use notify::{RecursiveMode, Watcher};
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
 use std::{sync::{Arc, atomic::{AtomicBool, Ordering}}, num::NonZeroIsize, path::Path, ptr::{null, null_mut}, sync::mpsc, time::{Duration, Instant}};
@@ -20,7 +21,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
     match msg {
         // The render loop owns the HWND and drops the surface before destroying it.
         WM_CLOSE => { PostQuitMessage(0); 0 }
-        WM_DESTROY => { PostQuitMessage(0); 0 }
+        WM_DESTROY => 0,
         WM_ERASEBKGND => 1,
         WM_DPICHANGED => {
             let rect = &*(l as *const RECT);
@@ -48,9 +49,7 @@ fn client_size(hwnd: HWND) -> Result<(u32, u32)> {
     Ok(((rect.right - rect.left).max(0) as u32, (rect.bottom - rect.top).max(0) as u32))
 }
 
-fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32, layered: bool) -> Result<Window> {
-    let w = i32::try_from(width).context("Preview width too large")?;
-    let h = i32::try_from(height).context("Preview height too large")?;
+fn initialize_windows() -> Result<()> {
     unsafe {
         // Failure can mean DPI awareness was already set by the process.
         if SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) == 0 {
@@ -59,7 +58,6 @@ fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32, layered:
         let module = GetModuleHandleW(null());
         if module.is_null() { return Err(std::io::Error::last_os_error()).context("Get module handle"); }
         let class = wide("FloatpaperPreview");
-        let title = wide("Floatpaper preview");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: module,
@@ -70,6 +68,18 @@ fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32, layered:
         if RegisterClassW(&wc) == 0 {
             return Err(std::io::Error::last_os_error()).context("Register preview window class");
         }
+    }
+    Ok(())
+}
+
+fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32, layered: bool) -> Result<Window> {
+    let w = i32::try_from(width).context("Preview width too large")?;
+    let h = i32::try_from(height).context("Preview height too large")?;
+    unsafe {
+        let module = GetModuleHandleW(null());
+        if module.is_null() { return Err(std::io::Error::last_os_error()).context("Get module handle"); }
+        let class = wide("FloatpaperPreview");
+        let title = wide("Floatpaper preview");
         let live = !parent.is_null();
         // Create the modern layered window as a hidden top-level popup first.
         // The child style and Explorer parent are applied in Host::attach.
@@ -119,33 +129,79 @@ fn build_renderer(gpu: &Gpu, scene: &Scene, base: &Path, config: &wgpu::SurfaceC
     Ok(renderer)
 }
 
+// Field order is intentional: renderer and surface drop before the HWND.
+struct Screen {
+    renderer: Renderer,
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    dpi: u32,
+    window: Window,
+    monitor: Option<Monitor>,
+    visible: bool,
+}
+
+fn make_surface(instance: &wgpu::Instance, window: &Window) -> Result<wgpu::Surface<'static>> {
+    let handle = Win32WindowHandle::new(NonZeroIsize::new(window.0 as isize).context("Null HWND")?);
+    // The caller keeps the Window alive until the surface has been dropped.
+    unsafe { instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
+        raw_display_handle: RawDisplayHandle::Windows(WindowsDisplayHandle::new()),
+        raw_window_handle: RawWindowHandle::Win32(handle),
+    }) }.context("Create Win32 WGPU surface")
+}
+
+fn new_screen(gpu: &Gpu, scene: &Scene, base: &Path, window: Window,
+    surface: wgpu::Surface<'static>, monitor: Option<Monitor>) -> Result<Screen> {
+    let (width, height) = client_size(window.0)?;
+    crate::renderer::check_size(gpu, width, height)?;
+    let mut config = surface.get_default_config(&gpu.adapter, width, height)
+        .context("Selected GPU is incompatible with a monitor surface")?;
+    let caps = surface.get_capabilities(&gpu.adapter);
+    config.format = caps.formats.iter().copied().find(|f| f.is_srgb()).unwrap_or(config.format);
+    config.present_mode = wgpu::PresentMode::Fifo;
+    surface.configure(&gpu.device, &config);
+    let dpi = unsafe { GetDpiForWindow(window.0) };
+    let renderer = build_renderer(gpu, scene, base, &config, dpi)?;
+    Ok(Screen { renderer, surface, config, dpi, window, monitor, visible: true })
+}
+
+fn desktop_window(host: &Host, monitor: &Monitor) -> Result<Window> {
+    let rect = host.monitor_rect(monitor)?;
+    let window = create_window(rect.width, rect.height, host.hwnd(), rect.x, rect.y, host.layered())?;
+    host.attach(window.0, &rect)?;
+    unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE); }
+    eprintln!("Output {}: {}x{}{}", monitor.name, rect.width, rect.height,
+        if monitor.primary { " (primary)" } else { "" });
+    Ok(window)
+}
+
 fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let path = path.canonicalize().context("Scene path does not exist")?;
     let base = path.parent().context("Missing scene directory")?;
     let mut scene = Scene::load(&path)?;
-    if scene.has_commands() { eprintln!("Windows preview: command sources use configured defaults"); }
-    let (window, desktop_host) = match mode {
-        Mode::Preview { width, height } => (create_window(width, height, null_mut(), 0, 0, false)?, None),
+    if scene.has_commands() { eprintln!("Windows: command sources use configured defaults"); }
+    initialize_windows()?;
+    let (desktop_host, output, mut windows) = match mode {
+        Mode::Preview { width, height } => (None, None,
+            vec![(create_window(width, height, null_mut(), 0, 0, false)?, None)]),
         Mode::Live { output } => {
-            if let Some(output) = output.as_deref() {
-                if !output.eq_ignore_ascii_case("primary") {
-                    bail!("Windows live currently supports only the primary monitor (--output primary)");
-                }
+            let host = Host::find()?;
+            let available = wallpaper::monitors()?;
+            let selected = wallpaper::selected(&available, output.as_deref());
+            for monitor in &available {
+                eprintln!("Available output: {}{}", monitor.name, if monitor.primary { " (primary)" } else { "" });
             }
-            let host = super::wallpaper::Host::find()?;
-            let rect = host.primary_rect()?;
-            let window = create_window(rect.width, rect.height, host.hwnd(), rect.x, rect.y, host.layered())?;
-            host.attach(window.0, &rect)?;
-            unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE); }
-            (window, Some(host))
+            if selected.is_empty() { bail!("No connected output matches {:?}", output); }
+            let windows = selected.into_iter().map(|monitor| {
+                let window = desktop_window(&host, &monitor)?;
+                Ok((window, Some(monitor)))
+            }).collect::<Result<Vec<_>>>()?;
+            (Some(host), output, windows)
         }
     };
     let running = Arc::new(AtomicBool::new(true));
     let stop = running.clone();
     ctrlc::set_handler(move || stop.store(false, Ordering::Release)).context("Install Ctrl-C handler")?;
-    if desktop_host.is_some() {
-        eprintln!("Windows live wallpaper: primary monitor; press Ctrl-C to stop");
-    }
+    if desktop_host.is_some() { eprintln!("Windows live wallpaper: press Ctrl-C to stop"); }
     // Explicit backend selection for Windows presentation diagnostics.
     // Do not silently fall back when the user requests a specific backend.
     let instance = match std::env::var("WGPU_BACKEND") {
@@ -176,23 +232,16 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         },
         Err(e) => return Err(e).context("Read WGPU_BACKEND"),
     };
-    // The Window guard outlives surface (reverse declaration order).
-    let handle = Win32WindowHandle::new(NonZeroIsize::new(window.0 as isize).context("Null HWND")?);
-    let surface = unsafe { instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
-        raw_display_handle: RawDisplayHandle::Windows(WindowsDisplayHandle::new()),
-        raw_window_handle: RawWindowHandle::Win32(handle),
-    }) }.context("Create Win32 WGPU surface")?;
+    // Select one GPU using the first surface, then validate all other surfaces.
+    let (window, monitor) = windows.remove(0);
+    let surface = make_surface(&instance, &window)?;
     let gpu = Gpu::new(&instance, Some(&surface))?;
-    let (width, height) = client_size(window.0)?;
-    crate::renderer::check_size(&gpu, width, height)?;
-    let mut config = surface.get_default_config(&gpu.adapter, width, height).context("No compatible surface configuration")?;
-    let caps = surface.get_capabilities(&gpu.adapter);
-    config.format = caps.formats.iter().copied().find(|f| f.is_srgb()).unwrap_or(config.format);
-    config.present_mode = wgpu::PresentMode::Fifo;
-    surface.configure(&gpu.device, &config);
-    let mut dpi = unsafe { GetDpiForWindow(window.0) };
-    let mut renderer = build_renderer(&gpu, &scene, base, &config, dpi)?;
-    let (mut events, mut watcher) = watch(&path, &scene).context("Watch preview scene")?;
+    let mut screens = vec![new_screen(&gpu, &scene, base, window, surface, monitor)?];
+    for (window, monitor) in windows {
+        let surface = make_surface(&instance, &window)?;
+        screens.push(new_screen(&gpu, &scene, base, window, surface, monitor)?);
+    }
+    let (mut events, mut watcher) = watch(&path, &scene).context("Watch scene")?;
     let mut capture = LiveAudio::new();
     let mut audio = Frame::default();
     let mut responses = scene.audio_responses();
@@ -211,8 +260,20 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         if let Some(host) = &desktop_host {
             if now >= check_host_at {
                 check_host_at = now + Duration::from_secs(1);
-                host.verify(window.0)?;
-                host.place(window.0, &host.primary_rect()?)?;
+                let selected = wallpaper::selected(&wallpaper::monitors()?, output.as_deref());
+                screens.retain(|screen| screen.monitor.as_ref().is_some_and(|m|
+                    selected.iter().any(|current| current.name == m.name)));
+                for monitor in selected {
+                    if let Some(screen) = screens.iter_mut().find(|s| s.monitor.as_ref().is_some_and(|m| m.name == monitor.name)) {
+                        host.verify(screen.window.0)?;
+                        host.place(screen.window.0, &host.monitor_rect(&monitor)?)?;
+                        screen.monitor = Some(monitor);
+                    } else {
+                        let window = desktop_window(host, &monitor)?;
+                        let surface = make_surface(&instance, &window)?;
+                        screens.push(new_screen(&gpu, &scene, base, window, surface, Some(monitor))?);
+                    }
+                }
             }
         }
         for event in events.try_iter() {
@@ -221,60 +282,66 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                     reload_at = Some(now + Duration::from_millis(180));
                 }
                 Ok(_) => {}
-                Err(e) => eprintln!("Preview watcher: {e}"),
+                Err(e) => eprintln!("Scene watcher: {e}"),
             }
         }
-        let (w, h) = client_size(window.0)?;
-        if w == 0 || h == 0 || unsafe { IsIconic(window.0) } != 0 {
+        for screen in &mut screens {
+            let (w, h) = client_size(screen.window.0)?;
+            screen.visible = w != 0 && h != 0 && unsafe { IsIconic(screen.window.0) } == 0;
+            if !screen.visible { continue; }
+            let dpi = unsafe { GetDpiForWindow(screen.window.0) };
+            if (w, h) != (screen.config.width, screen.config.height) {
+                crate::renderer::check_size(&gpu, w, h)?;
+                let mut replacement = screen.config.clone();
+                replacement.width = w;
+                replacement.height = h;
+                let renderer = build_renderer(&gpu, &scene, base, &replacement, dpi)?;
+                screen.surface.configure(&gpu.device, &replacement);
+                screen.config = replacement;
+                screen.renderer = renderer;
+            } else if screen.dpi != dpi {
+                screen.renderer.set_pixel_scale(((dpi.max(96) + 48) / 96).max(1));
+            }
+            screen.dpi = dpi;
+        }
+        if reload_at.is_some_and(|at| now >= at) {
+            reload_at = None;
+            let result = (|| -> Result<_> {
+                let new_scene = Scene::load(&path)?;
+                let renderers = screens.iter().map(|s|
+                    build_renderer(&gpu, &new_scene, base, &s.config, s.dpi)
+                ).collect::<Result<Vec<_>>>()?;
+                let new_watch = watch(&path, &new_scene)?;
+                Ok((new_scene, renderers, new_watch))
+            })();
+            match result {
+                Ok((new_scene, renderers, (new_events, new_watcher))) => {
+                    capture.set_active(false, scene.audio.sensitivity);
+                    scene = new_scene;
+                    audio = Frame::default();
+                    responses = scene.audio_responses();
+                    audio_last = Instant::now();
+                    for (screen, renderer) in screens.iter_mut().zip(renderers) {
+                        screen.renderer = renderer;
+                    }
+                    events = new_events;
+                    watcher = new_watcher;
+                    start = Instant::now();
+                    next_frame = start;
+                    eprintln!("Reloaded {}", path.display());
+                    if scene.has_commands() { eprintln!("Windows: command sources use configured defaults"); }
+                }
+                Err(e) => eprintln!("Scene reload rejected, keeping previous scene: {e:#}"),
+            }
+        }
+        let _ = &watcher;
+        if !screens.iter().any(|s| s.visible) {
             capture.set_active(false, scene.audio.sensitivity);
             audio.advance(capture.snapshot(), &responses, 0.0, false);
             audio_last = Instant::now();
             std::thread::sleep(Duration::from_millis(30));
             continue;
         }
-        let new_dpi = unsafe { GetDpiForWindow(window.0) };
-        if (w, h) != (config.width, config.height) {
-            crate::renderer::check_size(&gpu, w, h)?;
-            let mut replacement = config.clone();
-            replacement.width = w;
-            replacement.height = h;
-            let new_renderer = build_renderer(&gpu, &scene, base, &replacement, new_dpi)?;
-            surface.configure(&gpu.device, &replacement);
-            config = replacement;
-            renderer = new_renderer;
-            dpi = new_dpi;
-        } else if dpi != new_dpi {
-            renderer.set_pixel_scale(((new_dpi.max(96) + 48) / 96).max(1));
-            dpi = new_dpi;
-        }
-        if reload_at.is_some_and(|at| now >= at) {
-            reload_at = None;
-            let result = (|| -> Result<_> {
-                let new_scene = Scene::load(&path)?;
-                let new_renderer = build_renderer(&gpu, &new_scene, base, &config, dpi)?;
-                let new_watch = watch(&path, &new_scene)?;
-                Ok((new_scene, new_renderer, new_watch))
-            })();
-            match result {
-                Ok((new_scene, new_renderer, (new_events, new_watcher))) => {
-                    capture.set_active(false, scene.audio.sensitivity);
-                    scene = new_scene;
-                    audio = Frame::default();
-                    responses = scene.audio_responses();
-                    audio_last = Instant::now();
-                    renderer = new_renderer;
-                    events = new_events;
-                    watcher = new_watcher;
-                    start = Instant::now();
-                    next_frame = start;
-                    eprintln!("Reloaded {}", path.display());
-                    if scene.has_commands() { eprintln!("Windows preview: command sources use configured defaults"); }
-                }
-                Err(e) => eprintln!("Preview reload rejected, keeping previous scene: {e:#}"),
-            }
-        }
-        // Keep the watcher alive even when no filesystem events arrive.
-        let _ = &watcher;
         if Instant::now() < next_frame {
             std::thread::sleep(next_frame.saturating_duration_since(Instant::now()).min(Duration::from_millis(5)));
             continue;
@@ -285,21 +352,24 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         let dt = audio_now.saturating_duration_since(audio_last).as_secs_f64().min(0.1);
         audio_last = audio_now;
         audio.advance(capture.snapshot(), &responses, dt, scene.audio.enabled);
-        let frame = match surface.get_current_texture() {
-            Ok(frame) => frame,
-            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
-                surface.configure(&gpu.device, &config);
-                continue;
-            }
-            Err(wgpu::SurfaceError::Timeout) => { eprintln!("Windows preview surface timed out"); continue; }
-            Err(wgpu::SurfaceError::OutOfMemory) => bail!("Windows preview GPU out of memory"),
-        };
-        let view = frame.texture.create_view(&Default::default());
-        let mut encoder = gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Windows preview") });
-        renderer.render(&gpu, &mut encoder, &view, start.elapsed().as_secs_f64(), &audio);
-        gpu.queue.submit(Some(encoder.finish()));
-        frame.present();
-        renderer.profile_submitted();
+        let t = start.elapsed().as_secs_f64();
+        for screen in screens.iter_mut().filter(|s| s.visible) {
+            let frame = match screen.surface.get_current_texture() {
+                Ok(frame) => frame,
+                Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
+                    screen.surface.configure(&gpu.device, &screen.config);
+                    continue;
+                }
+                Err(wgpu::SurfaceError::Timeout) => { eprintln!("Windows surface timed out"); continue; }
+                Err(wgpu::SurfaceError::OutOfMemory) => bail!("Windows GPU out of memory"),
+            };
+            let view = frame.texture.create_view(&Default::default());
+            let mut encoder = gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Windows render") });
+            screen.renderer.render(&gpu, &mut encoder, &view, t, &audio);
+            gpu.queue.submit(Some(encoder.finish()));
+            frame.present();
+            screen.renderer.profile_submitted();
+        }
     }
     Ok(())
 }
