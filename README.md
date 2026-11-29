@@ -6,20 +6,26 @@ Build layered scenes from TOML: geometric shapes, SVGs, animated text, live syst
 
 ## Install (Linux x64 release)
 
-Extract the Linux release archive to a permanent directory, then run `./floatpaper-gui` from that directory. Run `bash scripts/install-linux-launcher.sh` to add an application-menu entry. A compatible Linux graphics stack and Wayland compositor supporting layer-shell are required; FFmpeg is needed only for MP4 export and mpvpaper for video wallpaper playback. Release binaries are built on Ubuntu and may require compatible system libraries.
+Extract the release archive and run:
+
+```bash
+bash scripts/install-linux.sh
+```
+
+The installer copies the engine, GUI, scenes and assets to `$XDG_DATA_HOME/floatpaper` (default `~/.local/share/floatpaper`), links both executables into `~/.local/bin`, and registers a desktop launcher. Ensure `~/.local/bin` is on your PATH. No root privileges needed. Existing installations are not overwritten: back up and move the old installation and links aside before reinstalling.
+
+A compatible Wayland compositor supporting layer-shell and graphics drivers are required. FFmpeg is optional for export; mpvpaper is optional for video playback. Prebuilt binaries require compatible system libraries.
 
 ## Install (Arch Linux from source)
 
-Requires Rust 1.89 or newer and a working Vulkan driver.
-
-```sh
-sudo pacman -S --needed rust base-devel pkgconf wayland vulkan-icd-loader
+```bash
+sudo pacman -S --needed rust base-devel pkgconf wayland vulkan-icd-loader libxkbcommon mesa
 git clone https://github.com/AlexAuragan/floatpaper.git
 cd floatpaper
-cargo install --locked --path .
+bash scripts/install-linux.sh --from-source
 ```
 
-Install the Vulkan driver for your GPU (e.g. `vulkan-radeon` or `vulkan-intel`) if needed. Ensure `~/.cargo/bin` is on your PATH.
+Install the Vulkan driver for your GPU if needed.
 
 ## Install (Windows x64)
 
@@ -58,11 +64,28 @@ Download the ready-to-use native 4K PNGs from [wallpapers/](wallpapers/), or bro
 
 ## Run
 
-```sh
-floatpaper preview scenes/spaceship/spaceship.toml
-floatpaper live scenes/spaceship/spaceship.toml
-floatpaper live scenes/spaceship/spaceship.toml --output DP-1
+From any working directory after installation, use the scene's TOML filename directly.
+
+**Linux (Bash):**
+
+```bash
+floatpaper-gui
+floatpaper preview spaceship.toml
+floatpaper live spaceship.toml
+floatpaper live spaceship.toml --output DP-1
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+floatpaper-gui.exe
+floatpaper preview spaceship.toml
+floatpaper live spaceship.toml
+floatpaper live spaceship.toml --output primary
+floatpaper live spaceship.toml --output DISPLAY2
+```
+
+Explicit paths such as `./scenes/spaceship/spaceship.toml` still work for development and custom scenes. Bare names search the bundled scene families; use an explicit path if a name is ambiguous.
 
 Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`, `toggle`, `status` or `stop` to control a live wallpaper.
 
@@ -86,22 +109,29 @@ Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`,
 On Linux, for the reactive spacecraft, install `wireplumber` for `wpctl` (PipeWire output volume) and `libpulse` for audio capture:
 
 ```sh
-floatpaper trust scenes/spaceship/spaceship_reactive.toml
-floatpaper preview scenes/spaceship/spaceship_reactive.toml
-floatpaper live scenes/spaceship/spaceship_reactive.toml
+floatpaper trust spaceship_reactive.toml
+floatpaper preview spaceship_reactive.toml
+floatpaper live spaceship_reactive.toml
 ```
 
 The standalone `spaceship.toml` requires no command trust or audio capture and can be exported to MP4 for playback on other platforms. Floatpaper also supports native Windows desktop playback.
 
 **Only trust scenes and scripts you have reviewed.** Commands run with your user permissions. Trust is stored per canonical scene path and exact command names/arguments; changed declarations require reauthorization. Scripts and programs invoked by an approved command are not pinned or sandboxed. Use `floatpaper untrust <scene>` to revoke approval, then restart or reload the running scene. Without trust, command text uses defaults.
 
+On Windows use the native variant after reviewing its command declarations:
+
+```powershell
+floatpaper trust spaceship_reactive_windows.toml
+floatpaper live spaceship_reactive_windows.toml
+```
+
 ## Audio reactivity (optional)
 
 On Linux, install `libpulse` for `parec` and use a running PulseAudio-compatible server (such as PipeWire with pipewire-pulse).
 
 ```sh
-floatpaper preview scenes/audio_reactive/audio_reactive.toml
-floatpaper live scenes/audio_reactive/audio_reactive.toml
+floatpaper preview audio_reactive.toml
+floatpaper live audio_reactive.toml
 ```
 
 Playback audio is captured when the scene sets `[audio] enabled = true`. It is processed locally, not recorded to disk. Audio-reactive properties and spectrum bars are described in the reference.
@@ -111,11 +141,11 @@ Playback audio is captured when the scene sets `[audio] enabled = true`. It is p
 Install FFmpeg with libx264 for export. Linux playback requires mpvpaper (AUR); Windows playback uses native Media Foundation. Windows native repeat may exhibit a small loop-boundary stutter.
 
 ```sh
-floatpaper export scenes/pure_black/pure_black.toml -o wallpaper.mp4
+floatpaper export pure_black.toml -o wallpaper.mp4
 floatpaper play wallpaper.mp4
 ```
 
-MP4 cannot display live command output or audio reactivity; export warns and uses base parameters and text defaults. For a native still image without FFmpeg, use `floatpaper screenshot scenes/sistine/sistine.toml -o wallpaper.png --width 3840 --height 2160`.
+MP4 cannot display live command output or audio reactivity; export warns and uses base parameters and text defaults. For a native still image without FFmpeg, use `floatpaper screenshot sistine.toml -o wallpaper.png --width 3840 --height 2160`.
 
 ## Repository layout
 

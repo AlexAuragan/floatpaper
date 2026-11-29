@@ -40,7 +40,7 @@ jobs:
         run: cargo test --locked --manifest-path gui/Cargo.toml --target-dir target
       - name: Check Linux launcher syntax
         if: runner.os == 'Linux'
-        run: bash -n scripts/install-linux-launcher.sh
+        run: bash -n scripts/install-linux-launcher.sh && bash -n scripts/install-linux.sh
 
       - name: Verify CLI commands
         shell: bash
@@ -50,6 +50,14 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
           "$exe" screenshot --help
           "$exe" stop --help
+      - name: Verify short scene names outside checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe="$PWD/target/release/floatpaper"
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          cd "$RUNNER_TEMP"
+          "$exe" validate spaceship.toml
       - name: Build GUI
         run: cargo build --release --locked --manifest-path gui/Cargo.toml --target-dir target
       - name: Smoke-test Linux launcher

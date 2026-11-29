@@ -4,6 +4,7 @@ mod platform;
 mod export;
 mod renderer;
 mod scene;
+mod scene_path;
 mod sprites;
 mod text_commands;
 use platform::desktop;
@@ -110,7 +111,7 @@ fn main() -> Result<()> {
             sensitivity,
         } => platform::audio_test(target, sensitivity),
         Action::Validate { scene: path } => {
-            let scene = scene::Scene::load(&path)?;
+            let scene = scene::Scene::load(&scene_path::resolve(&path)?)?;
             println!(
                 "Valid scene: {} layers, {} shapes, {} fps, loop {:?} s",
                 scene.layers.len(),
@@ -125,17 +126,17 @@ fn main() -> Result<()> {
             scene,
             width,
             height,
-        } => desktop::run(&scene, desktop::Mode::Preview { width, height }),
-        Action::Live { scene, output } => desktop::run(&scene, desktop::Mode::Live { output }),
-        Action::Trust { scene } => platform::change_trust(&scene, true),
-        Action::Untrust { scene } => platform::change_trust(&scene, false),
+        } => desktop::run(&scene_path::resolve(&scene)?, desktop::Mode::Preview { width, height }),
+        Action::Live { scene, output } => desktop::run(&scene_path::resolve(&scene)?, desktop::Mode::Live { output }),
+        Action::Trust { scene } => platform::change_trust(&scene_path::resolve(&scene)?, true),
+        Action::Untrust { scene } => platform::change_trust(&scene_path::resolve(&scene)?, false),
         Action::Pause => control::send(control::Command::Pause),
         Action::Resume => control::send(control::Command::Resume),
         Action::Toggle => control::send(control::Command::Toggle),
         Action::Status => control::send(control::Command::Status),
         Action::Stop => control::send(control::Command::Stop),
         Action::Screenshot { scene, output, width, height, time, overwrite } =>
-            export::screenshot(&scene, &output, width, height, time, overwrite),
+            export::screenshot(&scene_path::resolve(&scene)?, &output, width, height, time, overwrite),
         Action::Export {
             scene,
             output,
@@ -147,7 +148,7 @@ fn main() -> Result<()> {
             allow_non_loop,
             overwrite,
         } => export::run(
-            &scene,
+            &scene_path::resolve(&scene)?,
             &output,
             export::Options {
                 width,

@@ -86,13 +86,13 @@ jobs:
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
           mkdir -p "$stage/scenes"
-          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux-launcher.sh README.md LICENSE CHANGELOG.md | tar -x -C "$stage"
+          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux-launcher.sh scripts/install-linux.sh README.md LICENSE CHANGELOG.md | tar -x -C "$stage"
           cp target/release/floatpaper target/release/floatpaper-gui "$stage/"
           cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
           helper=scenes/ascii_ocean/assets/day_clock/target/release
           mkdir -p "$stage/$helper"
           cp "$helper/day_clock" "$stage/$helper/"
-          "$stage/floatpaper" validate "$stage/scenes/sistine/sistine.toml"
+          (cd "$RUNNER_TEMP" && "$stage/floatpaper" validate spaceship.toml)
           tar -czf "dist/floatpaper-${GITHUB_REF_NAME#v}-linux-x64.tar.gz" -C "$stage" .
       - uses: actions/upload-artifact@v6
         with:
