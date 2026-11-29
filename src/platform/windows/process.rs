@@ -291,14 +291,17 @@ mod tests {
 
     #[test]
     fn stderr_is_separate_and_failure_includes_diagnostic() {
+        // PowerShell -Command accepts standard quoted arguments, unlike cmd /c.
+        // Inline test code does not depend on the script execution policy.
         let run = |code: &str| execute(
-            &["cmd.exe".into(), "/d".into(), "/c".into(), code.into()],
-            Path::new("."), Duration::from_secs(5), || false);
-        let error = run("echo diagnostic 1>&2 & exit /b 7").unwrap_err();
+            &["powershell.exe".into(), "-NoLogo".into(), "-NoProfile".into(),
+                "-NonInteractive".into(), "-Command".into(), code.into()],
+            Path::new("."), Duration::from_secs(10), || false);
+        let error = run("[Console]::Error.WriteLine('diagnostic'); exit 7").unwrap_err();
         let message = format!("{error:#}");
         assert!(message.contains("(7)"), "{message}");
         assert!(message.contains("diagnostic"), "{message}");
-        assert_eq!(run("echo warning 1>&2 & echo HUD").unwrap(), "HUD");
+        assert_eq!(run("[Console]::Error.WriteLine('warning'); [Console]::WriteLine('HUD')").unwrap(), "HUD");
     }
 
     #[test]
