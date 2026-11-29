@@ -48,7 +48,7 @@ fn client_size(hwnd: HWND) -> Result<(u32, u32)> {
     Ok(((rect.right - rect.left).max(0) as u32, (rect.bottom - rect.top).max(0) as u32))
 }
 
-fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32) -> Result<Window> {
+fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32, layered: bool) -> Result<Window> {
     let w = i32::try_from(width).context("Preview width too large")?;
     let h = i32::try_from(height).context("Preview height too large")?;
     unsafe {
@@ -76,11 +76,12 @@ fn create_window(width: u32, height: u32, parent: HWND, x: i32, y: i32) -> Resul
         if !live && AdjustWindowRectEx(&mut rect, style, 0, 0) == 0 {
             return Err(std::io::Error::last_os_error()).context("Adjust preview window size");
         }
-        let hwnd = CreateWindowExW(if live { WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW } else { 0 }, class.as_ptr(), title.as_ptr(), style,
+        let ex_style = if live { WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | if layered { WS_EX_LAYERED | WS_EX_TRANSPARENT } else { 0 } } else { 0 };
+        let hwnd = CreateWindowExW(ex_style, class.as_ptr(), title.as_ptr(), style,
             if live { x } else { CW_USEDEFAULT }, if live { y } else { CW_USEDEFAULT }, rect.right - rect.left, rect.bottom - rect.top,
             parent, null_mut(), module, null());
         if hwnd.is_null() { return Err(std::io::Error::last_os_error()).context("Create preview window"); }
-        ShowWindow(hwnd, if live { SW_SHOWNOACTIVATE } else { SW_SHOW });
+        if !live { ShowWindow(hwnd, SW_SHOW); }
         Ok(Window(hwnd))
     }
 }
@@ -118,7 +119,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let mut scene = Scene::load(&path)?;
     if scene.has_commands() { eprintln!("Windows preview: command sources use configured defaults"); }
     let (window, desktop_host) = match mode {
-        Mode::Preview { width, height } => (create_window(width, height, null_mut(), 0, 0)?, None),
+        Mode::Preview { width, height } => (create_window(width, height, null_mut(), 0, 0, false)?, None),
         Mode::Live { output } => {
             if let Some(output) = output.as_deref() {
                 if !output.eq_ignore_ascii_case("primary") {
@@ -127,8 +128,9 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             }
             let host = super::wallpaper::Host::find()?;
             let rect = host.primary_rect()?;
-            let window = create_window(rect.width, rect.height, host.hwnd(), rect.x, rect.y)?;
-            host.place(window.0, &rect)?;
+            let window = create_window(rect.width, rect.height, host.hwnd(), rect.x, rect.y, host.layered())?;
+            host.attach(window.0, &rect)?;
+            unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE); }
             (window, Some(host))
         }
     };

@@ -105,13 +105,36 @@ impl Host {
             Ok(Self { worker: found.worker, icon_host: found.icon_host, pid, layout: found.layout })
         }
     }
-    pub fn hwnd(&self) -> HWND { self.worker }
+    pub fn hwnd(&self) -> HWND {
+        match self.layout {
+            Layout::Legacy => self.worker,
+            Layout::Nested => self.icon_host,
+        }
+    }
+    pub fn layered(&self) -> bool { self.layout == Layout::Nested }
+
+    // Modern Explorer uses a nonredirected Progman and layered children.
+    // Our own window must be a sibling between DefView and WorkerW.
+    pub fn attach(&self, window: HWND, rect: &Placement) -> Result<()> {
+        self.verify(window)?;
+        if self.layered() {
+            unsafe {
+                if SetLayeredWindowAttributes(window, 0, 255, LWA_ALPHA) == 0 {
+                    return Err(std::io::Error::last_os_error()).context("Set opaque layered wallpaper");
+                }
+            }
+        }
+        self.place(window, rect)?;
+        eprintln!("Wallpaper window positioned ({:?}, {}x{}, layered={})",
+            self.layout, rect.width, rect.height, self.layered());
+        Ok(())
+    }
     pub fn verify(&self, window: HWND) -> Result<()> {
         unsafe {
             let mut pid = 0;
             GetWindowThreadProcessId(self.worker, &mut pid);
             if IsWindow(self.worker) == 0 || IsWindow(self.icon_host) == 0 ||
-                IsWindow(window) == 0 || GetParent(window) != self.worker || pid != self.pid {
+                IsWindow(window) == 0 || GetParent(window) != self.hwnd() || pid != self.pid {
                 bail!("Explorer desktop host changed; restart Floatpaper live");
             }
             let view = FindWindowExW(self.icon_host, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null());
@@ -138,7 +161,7 @@ impl Host {
                 return Err(std::io::Error::last_os_error()).context("Get primary monitor bounds");
             }
             let mut origin = POINT { x: info.rcMonitor.left, y: info.rcMonitor.top };
-            if ScreenToClient(self.worker, &mut origin) == 0 {
+            if ScreenToClient(self.hwnd(), &mut origin) == 0 {
                 return Err(std::io::Error::last_os_error()).context("Map monitor to WorkerW client coordinates");
             }
             Ok(Placement { x: origin.x, y: origin.y,
@@ -154,14 +177,21 @@ impl Host {
                 return Err(std::io::Error::last_os_error()).context("Get wallpaper bounds");
             }
             let mut origin = POINT { x: current.left, y: current.top };
-            if ScreenToClient(self.worker, &mut origin) == 0 {
+            if ScreenToClient(self.hwnd(), &mut origin) == 0 {
                 return Err(std::io::Error::last_os_error()).context("Map wallpaper bounds");
             }
-            if origin.x != rect.x || origin.y != rect.y ||
+            let (after, order_flags, needs_order) = if self.layered() {
+                let view = FindWindowExW(self.icon_host, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null());
+                if view.is_null() { bail!("Desktop icon view disappeared"); }
+                (view, 0, GetWindow(view, GW_HWNDNEXT) != window)
+            } else {
+                (null_mut(), SWP_NOZORDER, false)
+            };
+            if needs_order || origin.x != rect.x || origin.y != rect.y ||
                 current.right - current.left != rect.width as i32 ||
                 current.bottom - current.top != rect.height as i32 {
-                if SetWindowPos(window, null_mut(), rect.x, rect.y, rect.width as i32, rect.height as i32,
-                    SWP_NOZORDER | SWP_NOACTIVATE) == 0 {
+                if SetWindowPos(window, after, rect.x, rect.y, rect.width as i32, rect.height as i32,
+                    order_flags | SWP_NOACTIVATE) == 0 {
                     return Err(std::io::Error::last_os_error()).context("Position desktop wallpaper");
                 }
             }
