@@ -29,7 +29,7 @@ try {
     $target = Join-Path $stage $helper
     New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $root $helper) -Destination $target
-    foreach ($name in @('LICENSE','README.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
+    foreach ($name in @('LICENSE','README.md','CHANGELOG.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
     $versionText = & $exe --version
     if ($LASTEXITCODE -ne 0 -or $versionText -notmatch '^floatpaper ([0-9A-Za-z.+-]+)$') { throw 'Cannot determine package version' }
     $version = $Matches[1]

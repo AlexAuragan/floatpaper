@@ -204,7 +204,7 @@ floatpaper preview scenes/audio_reactive/audio_reactive.toml
 floatpaper audio-test --sensitivity 1.0
 ```
 
-Requires `parec` (Arch package `libpulse`) and a running PulseAudio-compatible server. Preview/live capture the default playback monitor, not the default microphone. The diagnostic accepts an optional `--target` source. Sensitivity is 0.25..4 (default 1). Audio is local PCM, not saved to disk. One capture worker serves all outputs. When disabled or on capture failure, reactive values are zero; capture failures are retried. Manual pause, all-hidden suspension and frozen benchmark modes stop capture. MP4 export uses zero audio signals and does not capture sound.
+Requires `parec` (Arch package `libpulse`) and a running PulseAudio-compatible server. Preview/live capture the default playback monitor, not the default microphone. The diagnostic accepts an optional `--target` source. Sensitivity is 0.25..4 (default 1). Audio is local PCM, not saved to disk. One capture worker serves all outputs. When disabled or on capture failure, reactive values are zero; capture failures are retried. Manual pause, all-hidden suspension and frozen benchmark modes stop capture. Manual pause retains the last audio modulation values and integrated motion; automatic visibility suspension may reset modulation to silence. MP4 export uses zero audio signals and does not capture sound.
 
 ### Shape and effect modulation
 
@@ -345,9 +345,10 @@ floatpaper pause
 floatpaper resume
 floatpaper toggle
 floatpaper status
+floatpaper stop
 ```
 
-Each command prints `paused` or `running` after the render loop acknowledges it. Pause and resume are idempotent. Manual pause presents fallback text once, then retains the buffer and stops routine frame submissions, freezing the logical animation clock so resume continues without a time jump. New or reconfigured outputs can receive one frame while paused. Automatic fullscreen/DPMS suspension remains independent: manually resuming does not override a hidden output. Successful scene edits can trigger one replacement frame while paused. Preview and export are unaffected.
+Pause, resume, toggle and status print `paused` or `running` after the render loop acknowledges the request. Stop prints `stopping` and requests normal process shutdown; wait for the process to exit before starting a replacement. Pause and resume are idempotent. Manual pause on Linux presents fallback command text once, retaining the last audio-reactive values, then retains the buffer and stops routine frame submissions, freezing the logical animation clock so resume continues without a time jump. New or reconfigured outputs can receive one frame while paused. Automatic fullscreen/DPMS suspension remains independent: manually resuming does not override a hidden output. Successful scene edits can trigger one replacement frame while paused. Preview and export are unaffected.
 
 The control socket lives in `XDG_RUNTIME_DIR` and is scoped by the basename of `WAYLAND_DISPLAY` (default `wayland-0`). One controlled live process per display is supported; launch additional independent processes with `FLOATPAPER_DISABLE_CONTROL=1` if needed. Those processes do not respond to control commands. An advisory file lock protects the socket against conflicting instances and permits cleanup after a crash. Runtime controls require Rust 1.89 or newer for the standard library file-lock API; no new dependency is needed.
 

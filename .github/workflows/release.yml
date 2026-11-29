@@ -86,7 +86,7 @@ jobs:
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
           mkdir -p "$stage/scenes"
-          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux-launcher.sh README.md LICENSE | tar -x -C "$stage"
+          git archive HEAD assets materials scenes docs wallpapers scripts/install-linux-launcher.sh README.md LICENSE CHANGELOG.md | tar -x -C "$stage"
           cp target/release/floatpaper target/release/floatpaper-gui "$stage/"
           cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
           helper=scenes/ascii_ocean/assets/day_clock/target/release

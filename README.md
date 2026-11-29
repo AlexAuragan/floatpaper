@@ -4,7 +4,11 @@ A lightweight, programmable animated wallpaper engine for Wayland (Hyprland) and
 
 Build layered scenes from TOML: geometric shapes, SVGs, animated text, live system information, audio-reactive visuals and custom shaders. Run them directly on your desktop or export seamless MP4 loops.
 
-## Install (Arch Linux)
+## Install (Linux x64 release)
+
+Extract the Linux release archive to a permanent directory, then run `./floatpaper-gui` from that directory. Run `bash scripts/install-linux-launcher.sh` to add an application-menu entry. A compatible Linux graphics stack and Wayland compositor supporting layer-shell are required; FFmpeg is needed only for MP4 export and mpvpaper for video wallpaper playback. Release binaries are built on Ubuntu and may require compatible system libraries.
+
+## Install (Arch Linux from source)
 
 Requires Rust 1.89 or newer and a working Vulkan driver.
 
@@ -12,7 +16,7 @@ Requires Rust 1.89 or newer and a working Vulkan driver.
 sudo pacman -S --needed rust base-devel pkgconf wayland vulkan-icd-loader
 git clone https://github.com/AlexAuragan/floatpaper.git
 cd floatpaper
-cargo install --path .
+cargo install --locked --path .
 ```
 
 Install the Vulkan driver for your GPU (e.g. `vulkan-radeon` or `vulkan-intel`) if needed. Ensure `~/.cargo/bin` is on your PATH.
@@ -111,7 +115,7 @@ floatpaper export scenes/pure_black/pure_black.toml -o wallpaper.mp4
 floatpaper play wallpaper.mp4
 ```
 
-MP4 cannot display live command output or audio reactivity; export warns and uses base parameters and text defaults.
+MP4 cannot display live command output or audio reactivity; export warns and uses base parameters and text defaults. For a native still image without FFmpeg, use `floatpaper screenshot scenes/sistine/sistine.toml -o wallpaper.png --width 3840 --height 2160`.
 
 ## Repository layout
 

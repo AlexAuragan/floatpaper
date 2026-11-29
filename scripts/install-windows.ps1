@@ -114,7 +114,7 @@ foreach ($directory in @('assets','materials','scenes','docs','wallpapers')) {
         $files += [pscustomobject]@{ Source = $file.FullName; Relative = $relative; Replace = $false }
     }
 }
-foreach ($name in @('LICENSE','README.md','scripts\uninstall-windows.ps1','scripts\windows-install-common.ps1')) {
+foreach ($name in @('LICENSE','README.md','CHANGELOG.md','scripts\uninstall-windows.ps1','scripts\windows-install-common.ps1')) {
     $file = Join-Path $root $name
     if (Test-Path -LiteralPath $file -PathType Leaf) {
         $files += [pscustomobject]@{ Source = $file; Relative = $name; Replace = $false }
