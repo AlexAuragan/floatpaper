@@ -750,6 +750,11 @@ impl SpriteGeometry {
                 if !shape.kind.is_sprite() {
                     continue;
                 }
+                let mut resolved = shape.clone();
+                if matches!(resolved.kind, ShapeKind::Text) {
+                    resolved.font_family = scene.text_font_family(shape).map(str::to_owned);
+                }
+                let shape = &resolved;
                 let rasters = if let Some(name) = &shape.text_source {
                     crate::sprites::sequence_rasters(
                         shape,
@@ -1195,6 +1200,7 @@ impl Renderer {
                 continue;
             };
             let mut shape = shape.clone();
+            shape.font_family = self.scene.text_font_family(&shape).map(str::to_owned);
             shape.text = Some(value.clone());
             let key = (
                 name.clone(),

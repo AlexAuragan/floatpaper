@@ -83,7 +83,7 @@ Any shape can use `origin` (top_left, top_center, top_right, center_left, center
 
 ### SVG, text and dynamic HUD
 
-SVG shapes use `path` relative to the scene, `raster_size` (16..4096, default 1024), and optionally `preserve_color = true`. Text shapes use `text` (multiline Unicode supported), `font_size` (raster font size), `line_height` (multiplier), and optional `font_family` (defaults to monospace). Shape size controls the displayed dimensions; outlines are not supported on sprites.
+SVG shapes use `path` relative to the scene, `raster_size` (16..4096, default 1024), and optionally `preserve_color = true`. Text shapes use `text` (multiline Unicode supported), `font_size` (raster font size), `line_height` (multiplier), and optional `font_family`. A top-level `font_family` sets the default for all text shapes (including dynamic text sources); an explicit shape-level family overrides it. If neither is specified, text defaults to monospace. Shape size controls the displayed dimensions; outlines are not supported on sprites.
 
 Named text sources can be shared by glow and foreground layers:
 

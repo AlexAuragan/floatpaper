@@ -1,5 +1,6 @@
 # SIGNAL / FORM — Swiss modernist motion study
 fps = 30
+font_family = "Space Grotesk"
 loop_seconds = 96.0
 size_reference_aspect = 1.7777778
 seed = 41
@@ -67,7 +68,6 @@ size = [0.55, 0.13]
 color = "#202421"
 rotation_jitter = 0.0
 text = "SIGNAL"
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers.shapes]]
@@ -77,7 +77,6 @@ size = [0.425, 0.105]
 color = "#202421"
 rotation_jitter = 0.0
 text = "FORM"
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers.shapes]]
@@ -87,7 +86,6 @@ size = [0.4, 0.039]
 color = "#202421"
 rotation_jitter = 0.0
 text = "Studies in rhythm"
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers.shapes]]
@@ -97,7 +95,6 @@ size = [0.38, 0.039]
 color = "#202421"
 rotation_jitter = 0.0
 text = "and repetition."
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers.shapes]]
@@ -107,7 +104,6 @@ size = [0.19, 0.036]
 color = "#202421"
 rotation_jitter = 0.0
 text = "01 / 03"
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers.shapes]]
@@ -117,7 +113,6 @@ size = [0.4, 0.025]
 color = "#202421"
 rotation_jitter = 0.0
 text = "MOTION STUDIES"
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers.shapes]]
@@ -127,7 +122,6 @@ size = [0.39, 0.025]
 color = "#202421"
 rotation_jitter = 0.0
 text = "FLOATPAPER  /  096"
-font_family = "DejaVu Sans"
 font_size = 128.0
 
 [[layers]]

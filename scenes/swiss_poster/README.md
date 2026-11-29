@@ -14,4 +14,4 @@ Generate a native still:
 floatpaper screenshot scenes/swiss_poster/swiss_poster.toml -o signal-form.png --width 3840 --height 2160
 ```
 
-The typography requests DejaVu Sans; the actual font depends on installed system fonts. The composition is designed around 16:9. Verify the native render, typography and alternate aspect ratios before adding gallery images.
+The scene-wide typography requests Space Grotesk; the actual font depends on installed system fonts. The composition is designed around 16:9. Verify the native render, typography and alternate aspect ratios before adding gallery images.
