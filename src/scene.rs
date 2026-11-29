@@ -60,6 +60,9 @@ fn effect_color_default() -> String {
 pub struct Scene {
     #[serde(default = "fps_default")]
     pub fps: u32,
+    /// Default font family for text shapes without an explicit override.
+    #[serde(default)]
+    pub font_family: Option<String>,
     #[serde(default)]
     pub loop_seconds: Option<f64>,
     /// Keep relative shape area proportional to viewport area, calibrated at this aspect ratio.
@@ -727,6 +730,10 @@ pub struct LayerInstances {
 }
 
 impl Scene {
+    pub fn text_font_family<'a>(&'a self, shape: &'a Shape) -> Option<&'a str> {
+        shape.font_family.as_deref().or(self.font_family.as_deref())
+    }
+
     pub fn load(path: &Path) -> Result<Self> {
         let source =
             fs::read_to_string(path).with_context(|| format!("Reading {}", path.display()))?;
@@ -1597,6 +1604,30 @@ pub fn parse_color(s: &str) -> Result<[f32; 4]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scene_font_family_inherits_and_allows_shape_override() {
+        let scene: Scene = toml::from_str(
+            r#"
+font_family = "Space Grotesk"
+[[layers]]
+name = "Typography"
+[[layers.shapes]]
+kind = "text"
+text = "SIGNAL"
+[[layers.shapes]]
+kind = "text"
+text = "01"
+font_family = "JetBrains Mono"
+"#,
+        )
+        .unwrap();
+        let shapes = &scene.layers[0].shapes;
+        assert_eq!(scene.text_font_family(&shapes[0]), Some("Space Grotesk"));
+        assert_eq!(scene.text_font_family(&shapes[1]), Some("JetBrains Mono"));
+        let default: Scene = toml::from_str("").unwrap();
+        assert_eq!(default.text_font_family(&shapes[0]), None);
+    }
+
     #[test]
     fn effect_spacing_defaults_and_explicit_crt_spacing() {
         for (kind, default) in [
