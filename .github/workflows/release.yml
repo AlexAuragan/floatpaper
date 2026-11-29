@@ -1,0 +1,92 @@
+name: Tagged release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libwayland-dev
+      - name: Install Rust
+        run: rustup update stable && rustup default stable
+      - name: Test
+        run: cargo test --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Check tag matches executable version
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe=target/release/floatpaper
+          if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
+          version=$("$exe" --version)
+          test "$version" = "floatpaper ${GITHUB_REF_NAME#v}"
+      - name: Build Windows helper
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+      - name: Package and verify Windows bundle
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          ./scripts/package-windows.ps1
+          $archive = @(Get-ChildItem dist/floatpaper-*-windows-x64.zip)
+          if ($archive.Count -ne 1) { throw 'Expected one archive' }
+          $bundle = Join-Path $env:RUNNER_TEMP 'release-bundle'
+          $installed = Join-Path $env:RUNNER_TEMP 'release-installed'
+          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $bundle
+          & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1') -WhatIf
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1')
+          if (Test-Path (Join-Path $installed 'floatpaper.exe')) { throw 'Uninstall failed' }
+      - name: Package Linux bundle
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/scenes"
+          git archive HEAD assets materials scenes docs README.md LICENSE | tar -x -C "$stage"
+          cp target/release/floatpaper "$stage/"
+          cargo build --release --locked --manifest-path scenes/ascii_ocean/assets/day_clock/Cargo.toml --target-dir scenes/ascii_ocean/assets/day_clock/target
+          helper=scenes/ascii_ocean/assets/day_clock/target/release
+          mkdir -p "$stage/$helper"
+          cp "$helper/day_clock" "$stage/$helper/"
+          "$stage/floatpaper" validate "$stage/scenes/sistine/sistine.toml"
+          tar -czf "dist/floatpaper-${GITHUB_REF_NAME#v}-linux-x64.tar.gz" -C "$stage" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ runner.os }}
+          path: dist/floatpaper-*
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Generate checksums and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum floatpaper-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Floatpaper $GITHUB_REF_NAME" floatpaper-* SHA256SUMS.txt
