@@ -69,12 +69,15 @@ if ($FromSource) {
     Push-Location $root
     try {
         Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--locked')
+        Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--manifest-path','gui/Cargo.toml','--target-dir','target')
         Invoke-Checked 'rustup.exe' @('run','stable-x86_64-pc-windows-msvc','cargo','build','--release','--locked','--manifest-path','scenes/ascii_ocean/assets/day_clock/Cargo.toml','--target-dir','scenes/ascii_ocean/assets/day_clock/target')
     } finally { Pop-Location }
     $exe = Join-Path $root 'target\release\floatpaper.exe'
 } else {
     $exe = Join-Path $root 'floatpaper.exe'
 }
+$gui = Join-Path (Split-Path -Parent $exe) 'floatpaper-gui.exe'
+if (-not (Test-Path -LiteralPath $gui -PathType Leaf)) { throw 'Missing floatpaper-gui.exe' }
 $helperRelative = 'scenes\ascii_ocean\assets\day_clock\target\release\day_clock.exe'
 foreach ($relative in @('assets','materials','scenes')) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $relative) -PathType Container)) {
@@ -99,8 +102,9 @@ if (-not $SkipFFmpeg) {
 # Inventory files for manifest-based ownership tracking.
 $files = @()
 $files += [pscustomobject]@{ Source = $exe; Relative = 'floatpaper.exe'; Replace = $true }
+$files += [pscustomobject]@{ Source = $gui; Relative = 'floatpaper-gui.exe'; Replace = $true }
 $files += [pscustomobject]@{ Source = (Join-Path $root $helperRelative); Relative = $helperRelative; Replace = $true }
-foreach ($directory in @('assets','materials','scenes','docs')) {
+foreach ($directory in @('assets','materials','scenes','docs','wallpapers')) {
     $base = Join-Path $root $directory
     if (-not (Test-Path -LiteralPath $base)) { continue }
     foreach ($file in Get-ChildItem -LiteralPath $base -Recurse -File) {
@@ -138,7 +142,7 @@ foreach ($file in $files) {
             continue
         }
         if (-not $old.ContainsKey($file.Relative) -or $current -ne $old[$file.Relative]) {
-            if ($file.Relative -eq 'floatpaper.exe' -or $file.Relative -eq $helperRelative -or $file.Relative -like 'scripts\*') {
+            if ($file.Relative -eq 'floatpaper.exe' -or $file.Relative -eq 'floatpaper-gui.exe' -or $file.Relative -eq $helperRelative -or $file.Relative -like 'scripts\*') {
                 if (-not ($AdoptLegacy -and $null -eq $previous -and $file.Replace)) {
                     throw "Modified or untracked application file: $target. Back it up before upgrading."
                 }

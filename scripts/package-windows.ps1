@@ -5,8 +5,9 @@ Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDir) { $OutputDir = Join-Path $root 'dist' }
 $exe = Join-Path $root 'target\release\floatpaper.exe'
+$gui = Join-Path $root 'target\release\floatpaper-gui.exe'
 $helper = 'scenes\ascii_ocean\assets\day_clock\target\release\day_clock.exe'
-foreach ($file in @($exe,(Join-Path $root $helper))) {
+foreach ($file in @($exe,$gui,(Join-Path $root $helper))) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Build first; missing $file" }
 }
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
@@ -14,7 +15,8 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) ('floatpaper-package-' + [Guid]::N
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     Copy-Item -LiteralPath $exe -Destination $stage
-    foreach ($dir in @('assets','materials','scenes','docs','scripts')) {
+    Copy-Item -LiteralPath $gui -Destination $stage
+    foreach ($dir in @('assets','materials','scenes','docs','scripts','wallpapers')) {
         $base = Join-Path $root $dir
         foreach ($file in Get-ChildItem -LiteralPath $base -Recurse -File) {
             $relative = $file.FullName.Substring($root.Length + 1)

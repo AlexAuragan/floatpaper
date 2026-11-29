@@ -27,6 +27,17 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/install-wi
 
 For a prebuilt Windows ZIP, extract the complete archive and run the same command without `-FromSource`. The installer defaults to `%LOCALAPPDATA%\Floatpaper`, adds it to the user PATH, and checks FFmpeg with libx264 (optional `-SkipFFmpeg`). Source builds also need Rust MSVC and C++ Build Tools; the installer detects or installs them through WinGet. Reopen your terminal after installation. Rerun the installer to upgrade; modified scene files are preserved. For installations created before manifest support, use `-AdoptLegacy` once. To uninstall, run the installed `scripts/uninstall-windows.ps1` with PowerShell. See [Windows documentation](docs/windows.md).
 
+## Graphical wallpaper browser
+
+Build from a checkout with:
+
+```sh
+cargo build --release --locked
+cargo build --release --manifest-path gui/Cargo.toml --target-dir target
+```
+
+Launch `target/release/floatpaper-gui` (or `floatpaper-gui.exe` on Windows). The Windows installer and release bundles include both executables. The browser discovers one entry per scene family, shares the family preview, selects a variant, and delegates playback and exports to the existing CLI. Generate missing gallery images using `python scripts/generate-wallpapers.py`. The GUI does not automatically authorize scene commands. Stop GUI-owned live playback before closing the GUI if you want to stop it; externally started instances are not killed.
+
 ## Run
 
 ```sh
