@@ -12,9 +12,29 @@ fn wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Layout {
+    Legacy,
+    Nested,
+}
+
 struct Search {
     worker: HWND,
     icon_host: HWND,
+    layout: Layout,
+}
+
+// On newer Explorer versions the icon view and wallpaper WorkerW are
+// siblings under Progman. FindWindowEx starts *after* the icon view, so
+// we only select a WorkerW behind the icons in sibling Z order.
+unsafe fn nested_worker(progman: HWND) -> Option<Search> {
+    let view = FindWindowExW(progman, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null());
+    if view.is_null() { return None; }
+    let worker = FindWindowExW(progman, view, wide("WorkerW").as_ptr(), null());
+    if worker.is_null() || !FindWindowExW(worker, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() {
+        return None;
+    }
+    Some(Search { worker, icon_host: progman, layout: Layout::Nested })
 }
 unsafe extern "system" fn find_worker(hwnd: HWND, param: LPARAM) -> BOOL {
     let search = &mut *(param as *mut Search);
@@ -31,8 +51,10 @@ unsafe extern "system" fn find_worker(hwnd: HWND, param: LPARAM) -> BOOL {
     1
 }
 
-fn discover() -> Option<Search> {
-    let mut search = Search { worker: null_mut(), icon_host: null_mut() };
+fn discover(progman: HWND) -> Option<Search> {
+    // Prefer the specific modern layout over unrelated top-level WorkerWs.
+    if let Some(found) = unsafe { nested_worker(progman) } { return Some(found); }
+    let mut search = Search { worker: null_mut(), icon_host: null_mut(), layout: Layout::Legacy };
     unsafe { EnumWindows(Some(find_worker), &mut search as *mut Search as LPARAM); }
     if search.worker.is_null() { None } else { Some(search) }
 }
@@ -47,6 +69,7 @@ pub struct Host {
     worker: HWND,
     icon_host: HWND,
     pid: u32,
+    layout: Layout,
 }
 impl Host {
     pub fn find() -> Result<Self> {
@@ -56,16 +79,16 @@ impl Host {
             // Ask Explorer to expose its background WorkerW. Never hide, move
             // or destroy Explorer's own windows.
             let mut result = 0usize;
-            if discover().is_none() {
+            if discover(progman).is_none() {
                 if SendMessageTimeoutW(progman, 0x052C, 0, 0, SMTO_ABORTIFHUNG, 1000, &mut result) == 0 {
                     eprintln!("Explorer WorkerW request: {}", std::io::Error::last_os_error());
                 }
             }
             let deadline = Instant::now() + Duration::from_secs(2);
             let found = loop {
-                if let Some(found) = discover() { break found; }
+                if let Some(found) = discover(progman) { break found; }
                 if Instant::now() >= deadline {
-                    bail!("Explorer did not expose a separate background WorkerW; this Windows shell layout is not supported yet");
+                    bail!("Explorer did not expose a background WorkerW behind the desktop icons (checked nested Progman and legacy top-level layouts)");
                 }
                 std::thread::sleep(Duration::from_millis(50));
             };
@@ -78,8 +101,8 @@ impl Host {
             if pid == 0 || pid != shell_pid || pid != icon_pid {
                 bail!("Desktop background and icon host do not belong to the same Explorer process");
             }
-            eprintln!("Explorer desktop WorkerW attached (PID {pid})");
-            Ok(Self { worker: found.worker, icon_host: found.icon_host, pid })
+            eprintln!("Explorer desktop WorkerW attached ({:?} layout, PID {pid})", found.layout);
+            Ok(Self { worker: found.worker, icon_host: found.icon_host, pid, layout: found.layout })
         }
     }
     pub fn hwnd(&self) -> HWND { self.worker }
@@ -91,9 +114,17 @@ impl Host {
                 IsWindow(window) == 0 || GetParent(window) != self.worker || pid != self.pid {
                 bail!("Explorer desktop host changed; restart Floatpaper live");
             }
-            if FindWindowExW(self.icon_host, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() ||
-                FindWindowExW(self.worker, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() == false {
+            let view = FindWindowExW(self.icon_host, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null());
+            if view.is_null() ||
+                !FindWindowExW(self.worker, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() {
                 bail!("Explorer desktop icon layout changed; stopping wallpaper");
+            }
+            let expected = match self.layout {
+                Layout::Nested => FindWindowExW(self.icon_host, view, wide("WorkerW").as_ptr(), null()),
+                Layout::Legacy => FindWindowExW(null_mut(), self.icon_host, wide("WorkerW").as_ptr(), null()),
+            };
+            if expected != self.worker || (self.layout == Layout::Nested && GetParent(self.worker) != self.icon_host) {
+                bail!("Explorer background WorkerW order changed; stopping wallpaper");
             }
         }
         Ok(())
