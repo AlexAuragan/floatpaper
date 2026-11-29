@@ -180,7 +180,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
     let path = path.canonicalize().context("Scene path does not exist")?;
     let base = path.parent().context("Missing scene directory")?;
     let mut scene = Scene::load(&path)?;
-    if scene.has_commands() { eprintln!("Windows: command sources use configured defaults"); }
+    let mut commands = crate::text_commands::Commands::new(&scene, base, super::trust::allowed(&path, &scene))?;
     initialize_windows()?;
     let (desktop_host, output, mut windows) = match mode {
         Mode::Preview { width, height } => (None, None,
@@ -276,6 +276,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                 if was_paused != clock.paused() {
                     eprintln!("Wallpaper {}", clock.status());
                     if clock.paused() {
+                        commands.set_active(false);
                         capture.set_active(false, scene.audio.sensitivity);
                     } else {
                         audio_last = Instant::now();
@@ -374,10 +375,12 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                     build_renderer(&gpu, &new_scene, base, &s.config, s.dpi)
                 ).collect::<Result<Vec<_>>>()?;
                 let new_watch = watch(&path, &new_scene)?;
-                Ok((new_scene, renderers, new_watch))
+                let new_commands = crate::text_commands::Commands::new(&new_scene, base, super::trust::allowed(&path, &new_scene))?;
+                Ok((new_scene, renderers, new_watch, new_commands))
             })();
             match result {
-                Ok((new_scene, renderers, (new_events, new_watcher))) => {
+                Ok((new_scene, renderers, (new_events, new_watcher), new_commands)) => {
+                    commands = new_commands;
                     capture.set_active(false, scene.audio.sensitivity);
                     scene = new_scene;
                     audio = Frame::default();
@@ -395,13 +398,14 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
                     next_frame = now;
                     paused_redraw = true;
                     eprintln!("Reloaded {}", path.display());
-                    if scene.has_commands() { eprintln!("Windows: command sources use configured defaults"); }
                 }
                 Err(e) => eprintln!("Scene reload rejected, keeping previous scene: {e:#}"),
             }
         }
         let _ = &watcher;
-        if !screens.iter().any(|s| s.visible && !s.fullscreen) {
+        let visible = screens.iter().any(|s| s.visible && !s.fullscreen);
+        commands.set_active(visible && !clock.paused());
+        if !visible {
             capture.set_active(false, scene.audio.sensitivity);
             if !clock.paused() { audio.advance(capture.snapshot(), &responses, 0.0, false); }
             audio_last = Instant::now();
@@ -426,6 +430,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
         }
         let t = clock.elapsed(Instant::now()).as_secs_f64();
         paused_redraw = false;
+        let command_values = commands.snapshot();
         for screen in screens.iter_mut().filter(|s| s.visible && !s.fullscreen) {
             let frame = match screen.surface.get_current_texture() {
                 Ok(frame) => frame,
@@ -439,6 +444,7 @@ fn render_window(path: &Path, mode: Mode) -> Result<()> {
             };
             let view = frame.texture.create_view(&Default::default());
             let mut encoder = gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Windows render") });
+            if !clock.paused() { screen.renderer.update_command_text(&gpu, &command_values); }
             screen.renderer.render(&gpu, &mut encoder, &view, t, &audio);
             gpu.queue.submit(Some(encoder.finish()));
             frame.present();
