@@ -3,7 +3,7 @@ fps = 30
 loop_seconds = 48.0
 seed = 302
 background = "#10131d"
-effects = [{ kind = "custom", shader = "../../assets/shaders/glitch_1.wgsl", intensity = 0.7, spacing = 2, period = 8, rotation = -18, color = "#ffffff" }]
+effects = [{ kind = "chromatic_aberration", intensity = 0.8, spacing = 48, period = 8, rotation = -18, color = "#ffffff" }]
 
 [[layers]]
 name = "contrast target"

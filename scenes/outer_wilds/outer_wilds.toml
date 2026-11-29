@@ -5,7 +5,7 @@ loop_seconds = 600.0
 seed = 2407
 background = "#030710"
 effects = [
-  { kind = "custom", shader = "../../assets/shaders/custom_vignette.wgsl", intensity = 0.18 },
+  { kind = "vignette", intensity = 0.18 },
 ]
 
 [[layers]]
@@ -83,7 +83,7 @@ stops = [
 [[layers]]
 name = "rotating world and campfire"
 effects = [
-  { kind = "custom", shader = "../../materials/grass.wgsl", intensity = 0.82, offset = [
+  { kind = "grass", intensity = 0.82, offset = [
     1.0,
     1.0,
   ], spacing = 4.0, rotation = -90, period = 600.0, color = "#344847" },

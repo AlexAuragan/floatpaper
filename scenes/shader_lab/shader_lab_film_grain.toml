@@ -3,7 +3,7 @@ fps = 30
 loop_seconds = 48.0
 seed = 302
 background = "#10131d"
-effects = [{ kind = "custom", shader = "../../assets/shaders/chromatic_aberration_1.wgsl", intensity = 0.8, spacing = 48, period = 8, rotation = -18, color = "#ffffff" }]
+effects = [{ kind = "film_grain", intensity = 0.65, spacing = 1, period = 4, rotation = -18, color = "#ffffff" }]
 
 [[layers]]
 name = "contrast target"
