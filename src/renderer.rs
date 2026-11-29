@@ -751,7 +751,7 @@ impl SpriteGeometry {
                     continue;
                 }
                 let mut resolved = shape.clone();
-                if matches!(resolved.kind, ShapeKind::Text) {
+                if matches!(resolved.kind, scene::ShapeKind::Text) {
                     resolved.font_family = scene.text_font_family(shape).map(str::to_owned);
                 }
                 let shape = &resolved;
