@@ -839,7 +839,9 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
             .as_secs_f64()
             .min(0.1);
         audio_last = audio_now;
-        if scene.audio.enabled {
+        // Stop capture while paused, but retain the last modulation values and
+        // integrals for the fallback redraw and any newly configured output.
+        if scene.audio.enabled && !paused {
             audio_frame.advance(audio.snapshot(), &audio_responses, audio_dt, audio_active);
         }
         let command_values = commands.snapshot();
