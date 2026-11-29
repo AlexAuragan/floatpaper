@@ -81,3 +81,5 @@ The non-reactive ASCII Ocean and Spaceship scenes require no platform-specific c
 Spaceship's Windows command declarations request PowerShell `-ExecutionPolicy RemoteSigned` per subprocess, avoiding persistent policy changes. The navigation helper was verified directly with this option; core and uplink still require runtime testing. Reauthorize after command changes.
 
 Windows command diagnostics capture stdout and stderr separately. Stderr is drained concurrently with stdout, retained up to 16 KiB, and included in exit/timeout errors; successful commands with stderr also log diagnostics. HUD text uses stdout only. This does not change the process-tree cancellation or authorization policy.
+
+PowerShell can reject scripts resolved through a verbatim (`\\?\`) local working directory under RemoteSigned even when the normal local path succeeds. The Windows process backend now passes ordinary local drive paths to child processes where conversion is safe, retaining canonical paths for authorization and preserving UNC, long and normalization-sensitive paths. The original execution policy is retained. Runtime verification pending.

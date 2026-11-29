@@ -123,6 +123,40 @@ impl Drop for Attributes {
     fn drop(&mut self) { unsafe { DeleteProcThreadAttributeList(self.ptr()); } }
 }
 
+// Rust canonicalization returns verbatim paths. Some Windows applications
+// (notably Windows PowerShell's script zone checks) interpret these
+// differently from ordinary drive paths. Normalize only safe local drive
+// paths for the child working directory; leave trust keys and UNC paths
+// unchanged. Preserve verbatim syntax when ordinary Win32 normalization
+// could change the target or when the path exceeds legacy MAX_PATH.
+fn child_working_directory(base: &Path) -> Vec<u16> {
+    let original: Vec<u16> = base.as_os_str().encode_wide().collect();
+    let prefix: Vec<u16> = r"\\?\".encode_utf16().collect();
+    let ordinary = original.strip_prefix(prefix.as_slice()).filter(|path| {
+        path.len() >= 3 && path.len() < 260 &&
+            matches!(path[0], 65..=90 | 97..=122) &&
+            path[1] == b':' as u16 && path[2] == b'\\' as u16 &&
+            path[3..].split(|&c| c == b'\\' as u16).all(|part| {
+                !part.is_empty() &&
+                    !part.ends_with(&[b'.' as u16]) &&
+                    !part.ends_with(&[b' ' as u16]) &&
+                    !part.iter().any(|&c| c < 32 || matches!(c, 34 | 42 | 47 | 58 | 60 | 62 | 63 | 124)) &&
+                    !reserved_dos_component(part)
+            })
+    });
+    ordinary.unwrap_or(&original).iter().copied().chain(std::iter::once(0)).collect()
+}
+
+fn reserved_dos_component(part: &[u16]) -> bool {
+    let stem = part.split(|&c| c == b'.' as u16).next().expect("split yields a component");
+    let stem = String::from_utf16_lossy(stem).trim_end_matches(' ').to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") ||
+        ["COM", "LPT"].iter().any(|prefix| {
+            stem.strip_prefix(prefix).is_some_and(|suffix| matches!(suffix,
+                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"))
+        })
+}
+
 pub(crate) fn execute(command: &[String], base: &Path, timeout: Duration, cancelled: impl Fn() -> bool) -> Result<String> {
     if cancelled() { bail!("cancelled"); }
     if command.is_empty() || command.iter().any(|arg| arg.contains('\0')) { bail!("Invalid command arguments"); }
@@ -140,7 +174,7 @@ pub(crate) fn execute(command: &[String], base: &Path, timeout: Duration, cancel
     } else { program.to_path_buf() };
     let executable = executable.to_str().context("Command executable must be UTF-8")?;
     let mut line = wide(&std::iter::once(quote(executable)).chain(command[1..].iter().map(|s| quote(s))).collect::<Vec<_>>().join(" "));
-    let base: Vec<u16> = base.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let base = child_working_directory(base);
 
     let job = Handle(unsafe { CreateJobObjectW(null(), null()) });
     if job.0.is_null() { return Err(std::io::Error::last_os_error()).context("Create command job"); }
@@ -240,6 +274,21 @@ pub(crate) fn execute(command: &[String], base: &Path, timeout: Duration, cancel
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_child_directory_uses_normal_drive_path() {
+        let convert = |path: &str| {
+            let value = child_working_directory(Path::new(path));
+            assert_eq!(value.last(), Some(&0));
+            String::from_utf16(&value[..value.len()-1]).unwrap()
+        };
+        assert_eq!(convert(r"\\?\C:\Users\alex\My Scene"), r"C:\Users\alex\My Scene");
+        assert_eq!(convert(r"\\?\UNC\server\share\scene"), r"\\?\UNC\server\share\scene");
+        assert_eq!(convert(r"\\?\C:\scene.\assets"), r"\\?\C:\scene.\assets");
+        assert_eq!(convert(r"\\?\C:\NUL\assets"), r"\\?\C:\NUL\assets");
+        let long = format!(r"\\?\C:\{}", "a".repeat(260));
+        assert_eq!(convert(&long), long);
+    }
+
     #[test]
     fn stderr_is_separate_and_failure_includes_diagnostic() {
         let run = |code: &str| execute(
