@@ -33,16 +33,31 @@ jobs:
           ./scripts/package-windows.ps1
           $bundle = Join-Path $env:RUNNER_TEMP 'floatpaper-bundle'
           $installed = Join-Path $env:RUNNER_TEMP 'floatpaper-installed'
-          Expand-Archive -LiteralPath dist/floatpaper-windows-x64.zip -DestinationPath $bundle
+          $archive = @(Get-ChildItem dist/floatpaper-*-windows-x64.zip)
+          if ($archive.Count -ne 1) { throw 'Expected one versioned bundle' }
+          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath $bundle
           & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
           & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/ascii_ocean/ascii_ocean_reactive_windows.toml')
           if ($LASTEXITCODE -ne 0) { throw 'Packaged ASCII Ocean validation failed' }
           & (Join-Path $installed 'floatpaper.exe') validate (Join-Path $installed 'scenes/spaceship/spaceship_reactive_windows.toml')
           if ($LASTEXITCODE -ne 0) { throw 'Packaged Spaceship validation failed' }
+          $scene = Join-Path $installed 'scenes/sistine/sistine.toml'
+          Add-Content -LiteralPath $scene -Value '# user customization'
+          $hash = (Get-FileHash -LiteralPath $scene).Hash
+          $extra = Join-Path $installed 'my-wallpaper.txt'
+          Set-Content -LiteralPath $extra -Value 'user data'
+          $readme = Join-Path $bundle 'README.md'
+          Add-Content -LiteralPath $readme -Value 'upgrade test'
+          & (Join-Path $bundle 'scripts/install-windows.ps1') -InstallDir $installed -SkipFFmpeg -NoPath
+          if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash) { throw 'Upgrade overwrote user scene' }
+          if ((Get-FileHash -LiteralPath (Join-Path $installed 'README.md')).Hash -ne (Get-FileHash -LiteralPath $readme).Hash) { throw 'Upgrade did not update unchanged file' }
+          & (Join-Path $installed 'scripts/uninstall-windows.ps1')
+          if (Test-Path (Join-Path $installed 'floatpaper.exe')) { throw 'Uninstall left executable' }
+          if ((Get-FileHash -LiteralPath $scene).Hash -ne $hash -or -not (Test-Path $extra)) { throw 'Uninstall lost user data' }
       - name: Upload Windows bundle
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: floatpaper-windows-x64
-          path: dist/floatpaper-windows-x64.zip
+          path: dist/floatpaper-*-windows-x64.zip
           if-no-files-found: error

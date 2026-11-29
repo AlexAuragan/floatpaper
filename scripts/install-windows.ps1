@@ -3,11 +3,13 @@ param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Floatpaper'),
     [switch]$FromSource,
     [switch]$SkipFFmpeg,
-    [switch]$NoPath
+    [switch]$NoPath,
+    [switch]$AdoptLegacy
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'windows-install-common.ps1')
 function Invoke-Checked {
     param([string]$Program, [string[]]$Arguments)
     & $Program @Arguments
@@ -94,7 +96,7 @@ if (-not $SkipFFmpeg) {
     }
     Write-Host 'FFmpeg with libx264 is available.'
 }
-# Never overwrite differing user scene files. Check all conflicts first.
+# Inventory files for manifest-based ownership tracking.
 $files = @()
 $files += [pscustomobject]@{ Source = $exe; Relative = 'floatpaper.exe'; Replace = $true }
 $files += [pscustomobject]@{ Source = (Join-Path $root $helperRelative); Relative = $helperRelative; Replace = $true }
@@ -107,38 +109,79 @@ foreach ($directory in @('assets','materials','scenes','docs')) {
         $files += [pscustomobject]@{ Source = $file.FullName; Relative = $relative; Replace = $false }
     }
 }
-foreach ($name in @('LICENSE','README.md')) {
+foreach ($name in @('LICENSE','README.md','scripts\uninstall-windows.ps1','scripts\windows-install-common.ps1')) {
     $file = Join-Path $root $name
     if (Test-Path -LiteralPath $file -PathType Leaf) {
         $files += [pscustomobject]@{ Source = $file; Relative = $name; Replace = $false }
     }
 }
+$manifestPath = Join-Path $destination '.floatpaper-install.json'
+$previous = Read-InstallManifest $destination
+if ($null -eq $previous -and (Test-Path -LiteralPath (Join-Path $destination 'floatpaper.exe')) -and -not $AdoptLegacy) {
+    throw 'Existing installation has no manifest. Use -AdoptLegacy to register matching files and preserve differing files.'
+}
+$old = @{}
+$pathOwned = $false
+if ($null -ne $previous) {
+    $pathOwned = [bool]$previous.pathOwned
+    foreach ($entry in $previous.files) { $old[$entry.path] = $entry.sha256 }
+}
+$plan = @()
+$next = @{}
 foreach ($file in $files) {
-    $target = Join-Path $destination $file.Relative
-    if ((Test-Path -LiteralPath $target) -and -not $file.Replace) {
-        if ((Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath $file.Source).Hash) {
-            throw "Existing file differs: $target. Back it up or choose another InstallDir."
+    $target = Get-ManagedPath $destination $file.Relative
+    $incoming = (Get-FileHash -LiteralPath $file.Source).Hash
+    if (Test-Path -LiteralPath $target) {
+        $current = (Get-FileHash -LiteralPath $target).Hash
+        if ($current -eq $incoming) {
+            $next[$file.Relative] = $incoming
+            continue
+        }
+        if (-not $old.ContainsKey($file.Relative) -or $current -ne $old[$file.Relative]) {
+            if ($file.Relative -eq 'floatpaper.exe' -or $file.Relative -eq $helperRelative -or $file.Relative -like 'scripts\*') {
+                if (-not ($AdoptLegacy -and $null -eq $previous -and $file.Replace)) {
+                    throw "Modified or untracked application file: $target. Back it up before upgrading."
+                }
+            } else {
+                Write-Warning "Preserving modified or untracked file: $target"
+                if ($old.ContainsKey($file.Relative)) { $next[$file.Relative] = $old[$file.Relative] }
+                continue
+            }
         }
     }
+    $plan += $file
+    $next[$file.Relative] = $incoming
 }
-foreach ($file in $files) {
-    $target = Join-Path $destination $file.Relative
-    if (Test-Path -LiteralPath $target) {
-        if ((Get-FileHash -LiteralPath $target).Hash -eq (Get-FileHash -LiteralPath $file.Source).Hash) { continue }
-    }
+# Retain ownership of obsolete files so uninstall can remove unchanged copies.
+foreach ($key in $old.Keys) {
+    if (-not $next.ContainsKey($key)) { $next[$key] = $old[$key] }
+}
+foreach ($file in $plan) {
+    $target = Get-ManagedPath $destination $file.Relative
     New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
     Copy-Item -LiteralPath $file.Source -Destination $target -Force
 }
-Invoke-Checked (Join-Path $destination 'floatpaper.exe') @('--version')
-Invoke-Checked (Join-Path $destination 'floatpaper.exe') @('validate',(Join-Path $destination 'scenes\sistine\sistine.toml'))
+$installedExe = Join-Path $destination 'floatpaper.exe'
+$version = (& $installedExe --version)
+if ($LASTEXITCODE -ne 0) { throw 'Installed executable version check failed' }
+Write-Host $version
+Invoke-Checked $installedExe @('validate',(Join-Path $destination 'scenes\sistine\sistine.toml'))
 if (-not $NoPath) {
     $userPath = [Environment]::GetEnvironmentVariable('Path','User')
     $entries = @($userPath -split ';' | Where-Object { $_ })
     if ($entries -notcontains $destination) {
         [Environment]::SetEnvironmentVariable('Path', (($entries + $destination) -join ';'), 'User')
+        $pathOwned = $true
     }
     if (($env:Path -split ';') -notcontains $destination) { $env:Path += ";$destination" }
 }
+$manifest = [ordered]@{
+    schema = 1
+    version = [string]$version
+    pathOwned = $pathOwned
+    files = @($next.Keys | Sort-Object | ForEach-Object { @{ path = $_; sha256 = $next[$_] } })
+}
+Save-InstallManifest $destination $manifest
 if (-not (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\mfplat.dll'))) {
     Write-Warning 'Media Foundation is missing. Enable the Media Feature Pack for Windows N before using play.'
 }

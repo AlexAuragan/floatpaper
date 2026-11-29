@@ -25,7 +25,7 @@ From a reviewed source checkout, in PowerShell:
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/install-windows.ps1 -FromSource
 ```
 
-For a prebuilt Windows ZIP, extract the complete archive and run the same command without `-FromSource`. The installer defaults to `%LOCALAPPDATA%\Floatpaper`, adds it to the user PATH, and checks FFmpeg with libx264 (optional `-SkipFFmpeg`). Source builds also need Rust MSVC and C++ Build Tools; the installer detects or installs them through WinGet. Reopen your terminal after installation. See [Windows documentation](docs/windows.md).
+For a prebuilt Windows ZIP, extract the complete archive and run the same command without `-FromSource`. The installer defaults to `%LOCALAPPDATA%\Floatpaper`, adds it to the user PATH, and checks FFmpeg with libx264 (optional `-SkipFFmpeg`). Source builds also need Rust MSVC and C++ Build Tools; the installer detects or installs them through WinGet. Reopen your terminal after installation. Rerun the installer to upgrade; modified scene files are preserved. For installations created before manifest support, use `-AdoptLegacy` once. To uninstall, run the installed `scripts/uninstall-windows.ps1` with PowerShell. See [Windows documentation](docs/windows.md).
 
 ## Run
 

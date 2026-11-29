@@ -27,7 +27,16 @@ try {
     New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $root $helper) -Destination $target
     foreach ($name in @('LICENSE','README.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
-    $archive = Join-Path $OutputDir 'floatpaper-windows-x64.zip'
+    $versionText = & $exe --version
+    if ($LASTEXITCODE -ne 0 -or $versionText -notmatch '^floatpaper ([0-9A-Za-z.+-]+)
+    Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
+    Write-Host "Created $archive"
+} finally {
+    Remove-Item -LiteralPath $stage -Recurse -Force
+}
+) { throw 'Cannot determine package version' }
+    $version = $Matches[1]
+    $archive = Join-Path $OutputDir "floatpaper-$version-windows-x64.zip"
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
     Write-Host "Created $archive"
 } finally {
