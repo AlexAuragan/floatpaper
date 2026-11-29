@@ -56,11 +56,9 @@ Download the ready-to-use native 4K PNGs from [wallpapers/](wallpapers/), or bro
 
 | | | |
 |---|---|---|
-| [![ascii ocean](scenes/ascii_ocean/preview.png)](wallpapers/ascii_ocean.png) | [![audio reactive](scenes/audio_reactive/preview.png)](wallpapers/audio_reactive.png) | [![circles of death](scenes/circles_of_death/preview.png)](wallpapers/circles_of_death.png) |
-| [![crystallized](scenes/crystallized/preview.png)](wallpapers/crystallized.png) | [![cutout](scenes/cutout/preview.png)](wallpapers/cutout.png) | [![minimal](scenes/minimal/preview.png)](wallpapers/minimal.png) |
-| [![outer wilds](scenes/outer_wilds/preview.png)](wallpapers/outer_wilds.png) | [![png gradients](scenes/png_gradients/preview.png)](wallpapers/png_gradients.png) | [![pure black](scenes/pure_black/preview.png)](wallpapers/pure_black.png) |
-| [![shader lab](scenes/shader_lab/preview.png)](wallpapers/shader_lab.png) | [![sistine](scenes/sistine/preview.png)](wallpapers/sistine.png) | [![spaceship](scenes/spaceship/preview.png)](wallpapers/spaceship.png) |
-| [![sweet and wicked](scenes/sweet_and_wicked/preview.png)](wallpapers/sweet_and_wicked.png) |  |  |
+| [![ascii ocean](scenes/ascii_ocean/preview.png)](wallpapers/ascii_ocean.png) | [![circles of death](scenes/circles_of_death/preview.png)](wallpapers/circles_of_death.png) | [![crystallized](scenes/crystallized/preview.png)](wallpapers/crystallized.png) |
+| [![cutout](scenes/cutout/preview.png)](wallpapers/cutout.png) | [![outer wilds](scenes/outer_wilds/preview.png)](wallpapers/outer_wilds.png) | [![pure black](scenes/pure_black/preview.png)](wallpapers/pure_black.png) |
+| [![sistine](scenes/sistine/preview.png)](wallpapers/sistine.png) | [![spaceship](scenes/spaceship/preview.png)](wallpapers/spaceship.png) | [![sweet and wicked](scenes/sweet_and_wicked/preview.png)](wallpapers/sweet_and_wicked.png) |
 
 ## Run
 
@@ -95,16 +93,13 @@ Edit the scene while running to hot-reload it. Use `floatpaper pause`, `resume`,
 |---|---|
 | [circles_of_death](scenes/circles_of_death/circles_of_death.toml) | Crimson battlefield, rotating cog and procedural snowfall |
 | [outer_wilds](scenes/outer_wilds/outer_wilds.toml) | Quiet rotating planet, campfire, drifting smoke and stars |
-| [png_gradients](scenes/png_gradients/png_gradients.toml) | Native PNG sprites and linear/radial gradients |
 | [crystallized](scenes/crystallized/crystallized.toml) | Layered crystal cavern, procedural materials and floating diamond emblem |
-| [minimal](scenes/minimal/minimal.toml) | Basic shapes and animation |
 | [pure_black](scenes/pure_black/pure_black.toml) | Layered effects |
 | [cutout](scenes/cutout/cutout.toml) | Cutouts, grids and glitch |
 | [cutout_reactive](scenes/cutout/cutout_reactive.toml) | Kick-driven glitch accents |
 | [pure_black_reactive](scenes/pure_black/pure_black_reactive.toml) | Kick-driven glitch and bass-driven motion/rotation |
 | [spaceship](scenes/spaceship/spaceship.toml) | Standalone sci-fi flight HUD; suitable for video export |
 | [spaceship_reactive](scenes/spaceship/spaceship_reactive.toml) | Live ASCII telemetry, output volume and reactive orbital glow |
-| [audio_reactive](scenes/audio_reactive/audio_reactive.toml) | Audio-driven glow, glitch, rotation and spectrum |
 
 On Linux, for the reactive spacecraft, install `wireplumber` for `wpctl` (PipeWire output volume) and `libpulse` for audio capture:
 
@@ -130,8 +125,8 @@ floatpaper live spaceship_reactive_windows.toml
 On Linux, install `libpulse` for `parec` and use a running PulseAudio-compatible server (such as PipeWire with pipewire-pulse).
 
 ```sh
-floatpaper preview audio_reactive.toml
-floatpaper live audio_reactive.toml
+floatpaper preview cutout_reactive.toml
+floatpaper live cutout_reactive.toml
 ```
 
 Playback audio is captured when the scene sets `[audio] enabled = true`. It is processed locally, not recorded to disk. Audio-reactive properties and spectrum bars are described in the reference.
@@ -146,6 +141,8 @@ floatpaper play wallpaper.mp4
 ```
 
 MP4 cannot display live command output or audio reactivity; export warns and uses base parameters and text defaults. For a native still image without FFmpeg, use `floatpaper screenshot sistine.toml -o wallpaper.png --width 3840 --height 2160`.
+
+Development-only scene fixtures (minimal geometry, audio diagnostics, PNG gradients and shader comparisons) are available in [examples/](examples/) in the source checkout, not in the installed wallpaper gallery.
 
 ## Repository layout
 

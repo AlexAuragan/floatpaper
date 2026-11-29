@@ -10,7 +10,7 @@ First cross-platform release candidate.
 - Native deterministic PNG export and seamless-loop MP4 export.
 - Native Windows video wallpaper playback; external mpvpaper playback on Linux.
 - Graphical wallpaper browser with scene variants, shared previews, output selection, live controls, export and persistent preferences.
-- Thirteen scene-family previews and native 4K static wallpapers.
+- Nine curated scene-family previews and native 4K static wallpapers.
 - Windows per-user installer, upgrade and manifest-based safe uninstaller, plus desktop launcher integration.
 - Locked Rust dependencies for engine and GUI; automated Linux and Windows builds and packaging.
 

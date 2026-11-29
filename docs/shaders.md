@@ -323,7 +323,7 @@ See [REFERENCE.md](REFERENCE.md) for shared uniform types, linear premultiplied 
 
 ## Isolated previews
 
-The fixtures in [scenes/shader_lab](../scenes/shader_lab) use identical geometry to compare the different algorithms. They are named shader_lab_chromatic_aberration, shader_lab_film_grain, shader_lab_fog, shader_lab_glitch_2, shader_lab_glitch_3 and shader_lab_snow.
+The fixtures in [examples/shader_lab](../examples/shader_lab) use identical geometry to compare the different algorithms. They are named shader_lab_chromatic_aberration, shader_lab_film_grain, shader_lab_fog, shader_lab_glitch_2, shader_lab_glitch_3 and shader_lab_snow.
 
 ## Technique references
 

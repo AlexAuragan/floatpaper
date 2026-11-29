@@ -306,7 +306,8 @@ mod tests {
     fn bundled_gallery_has_shared_images_and_platform_variants() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let families = discover(root).unwrap();
-        assert!(!families.is_empty());
+        let expected = ["ascii_ocean", "circles_of_death", "crystallized", "cutout", "outer_wilds", "pure_black", "sistine", "spaceship", "sweet_and_wicked"];
+        assert_eq!(families.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), expected.to_vec());
         for family in &families {
             let preview = image::open(&family.preview).unwrap_or_else(|e| panic!("{}: {e}", family.preview.display()));
             assert_eq!((preview.width(), preview.height()), (640, 360));

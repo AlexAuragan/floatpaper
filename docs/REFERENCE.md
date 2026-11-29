@@ -200,7 +200,7 @@ sensitivity = 1.0
 ```
 
 ```sh
-floatpaper preview scenes/audio_reactive/audio_reactive.toml
+floatpaper preview examples/audio_reactive/audio_reactive.toml
 floatpaper audio-test --sensitivity 1.0
 ```
 
@@ -447,7 +447,7 @@ stops = [
 
 Use 2..4 strictly increasing stops in [0,1]. Colors may include alpha; interpolation is linear-premultiplied. Outside the first/last stop the endpoint color is held. Radial gradients use normalized shape-local distance from the center to the ellipse edge. Linear gradients use `kind = "linear"` and optional `rotation` in degrees (0 = left to right, 90 = top to bottom); the direction spans the local bounding box. Gradients replace the solid shape color, respect shape opacity, audio opacity, outlines and cutouts, and move/rotate with the shape. Audio color modulation is rejected for gradient shapes. There are no extra render passes or textures, but instance data grows to carry the stops.
 
-Preview `scenes/png_gradients/png_gradients.toml` for both features.
+Preview `examples/png_gradients/png_gradients.toml` for both features.
 
 
 ### Command-driven day clock
