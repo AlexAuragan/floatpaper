@@ -13,7 +13,7 @@ The Linux implementations are moved, not replaced: Wayland desktop, PulseAudio-c
 | validate | existing implementation | shared implementation, awaiting Windows CI |
 | export | existing implementation | shared implementation; FFmpeg on PATH and a suitable GPU required; runtime not yet tested |
 | preview | existing Wayland backend | native Win32/WGPU preview, pending runtime verification |
-| live | existing Wayland backend | explicit unsupported error |
+| live | existing Wayland backend | experimental primary-monitor WorkerW attachment |
 | audio-test | parec | WASAPI loopback, pending runtime verification |
 | pause/resume/toggle/status | Unix IPC | explicit unsupported error |
 | trust/untrust | private POSIX store | explicit unsupported error; no authorization granted |
@@ -56,8 +56,16 @@ CI compilation does not prove GPU compatibility or Windows desktop integration.
 1. Get both CI targets green and verify Linux preview/live regressions.
 2. Verify native Win32 preview, resizing, DPI, close events, frame pacing and scene reload. DPI currently rounds to the shared renderer's integer scale.
 3. Verify WASAPI loopback capture feeding the existing 48 kHz mono analyzer; Windows performs format conversion. Run audio-test while playing music, then preview Sistine Reactive.
-4. Implement Windows desktop attachment, testing Explorer restart, multi-monitor layouts and Windows 11 shell variations.
+4. Verify primary-monitor WorkerW attachment. Extend to alternative Windows 11 shell layouts and multiple monitors; Explorer restart currently requires restarting Floatpaper.
 5. Implement current-user-only IPC, secure command trust storage and cancellable process trees using Windows Job Objects. Do not enable command execution before those protections exist.
 6. Add visibility suspension and native video playback; port optional shell-script helpers separately.
 
 Keep the Linux native backend and performance optimizations intact. Share platform-independent behavior rather than forcing both desktop implementations through identical window-system assumptions.
+
+## Experimental live wallpaper
+
+```powershell
+.\target\release\floatpaper.exe live scenes/sistine/sistine_reactive.toml --output primary
+```
+
+Only the primary monitor is supported; omitting --output also selects primary. Ctrl-C stops the process and destroys its own child window. The backend requires a separate Explorer WorkerW behind the icon host; it refuses unknown shell layouts rather than covering icons. Explorer restart or host changes stop the wallpaper with an error. No shell windows are hidden or destroyed. Audio and reload use the preview render loop. Command-backed text still uses defaults. Fullscreen suspension and runtime controls are not implemented.

@@ -1,0 +1,140 @@
+//! Explorer desktop attachment. WorkerW is an undocumented shell convention;
+//! fail closed if Explorer does not expose a separate background host.
+use anyhow::{bail, Context, Result};
+use std::{ptr::{null, null_mut}, time::{Duration, Instant}};
+use windows_sys::Win32::{
+    Foundation::{BOOL, HWND, LPARAM, POINT, RECT},
+    Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY, ScreenToClient},
+    UI::WindowsAndMessaging::*,
+};
+
+fn wide(value: &str) -> Vec<u16> {
+    value.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+struct Search {
+    worker: HWND,
+    icon_host: HWND,
+}
+unsafe extern "system" fn find_worker(hwnd: HWND, param: LPARAM) -> BOOL {
+    let search = &mut *(param as *mut Search);
+    let view = FindWindowExW(hwnd, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null());
+    if view.is_null() { return 1; }
+    // Traditional Explorer layout: a separate WorkerW follows the window
+    // containing the desktop icons in top-level Z order.
+    let worker = FindWindowExW(null_mut(), hwnd, wide("WorkerW").as_ptr(), null());
+    if !worker.is_null() && FindWindowExW(worker, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() {
+        search.worker = worker;
+        search.icon_host = hwnd;
+        return 0;
+    }
+    1
+}
+
+fn discover() -> Option<Search> {
+    let mut search = Search { worker: null_mut(), icon_host: null_mut() };
+    unsafe { EnumWindows(Some(find_worker), &mut search as *mut Search as LPARAM); }
+    if search.worker.is_null() { None } else { Some(search) }
+}
+
+pub struct Placement {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+pub struct Host {
+    worker: HWND,
+    icon_host: HWND,
+    pid: u32,
+}
+impl Host {
+    pub fn find() -> Result<Self> {
+        unsafe {
+            let progman = FindWindowW(wide("Progman").as_ptr(), null());
+            if progman.is_null() { bail!("Explorer desktop window (Progman) not found"); }
+            // Ask Explorer to expose its background WorkerW. Never hide, move
+            // or destroy Explorer's own windows.
+            let mut result = 0usize;
+            if discover().is_none() {
+                if SendMessageTimeoutW(progman, 0x052C, 0, 0, SMTO_ABORTIFHUNG, 1000, &mut result) == 0 {
+                    eprintln!("Explorer WorkerW request: {}", std::io::Error::last_os_error());
+                }
+            }
+            let deadline = Instant::now() + Duration::from_secs(2);
+            let found = loop {
+                if let Some(found) = discover() { break found; }
+                if Instant::now() >= deadline {
+                    bail!("Explorer did not expose a separate background WorkerW; this Windows shell layout is not supported yet");
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            };
+            let mut pid = 0;
+            let mut icon_pid = 0;
+            let mut shell_pid = 0;
+            GetWindowThreadProcessId(found.worker, &mut pid);
+            GetWindowThreadProcessId(found.icon_host, &mut icon_pid);
+            GetWindowThreadProcessId(progman, &mut shell_pid);
+            if pid == 0 || pid != shell_pid || pid != icon_pid {
+                bail!("Desktop background and icon host do not belong to the same Explorer process");
+            }
+            eprintln!("Explorer desktop WorkerW attached (PID {pid})");
+            Ok(Self { worker: found.worker, icon_host: found.icon_host, pid })
+        }
+    }
+    pub fn hwnd(&self) -> HWND { self.worker }
+    pub fn verify(&self, window: HWND) -> Result<()> {
+        unsafe {
+            let mut pid = 0;
+            GetWindowThreadProcessId(self.worker, &mut pid);
+            if IsWindow(self.worker) == 0 || IsWindow(self.icon_host) == 0 ||
+                IsWindow(window) == 0 || GetParent(window) != self.worker || pid != self.pid {
+                bail!("Explorer desktop host changed; restart Floatpaper live");
+            }
+            if FindWindowExW(self.icon_host, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() ||
+                FindWindowExW(self.worker, null_mut(), wide("SHELLDLL_DefView").as_ptr(), null()).is_null() == false {
+                bail!("Explorer desktop icon layout changed; stopping wallpaper");
+            }
+        }
+        Ok(())
+    }
+    pub fn primary_rect(&self) -> Result<Placement> {
+        unsafe {
+            let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+            let mut info: MONITORINFO = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(monitor, &mut info) == 0 {
+                return Err(std::io::Error::last_os_error()).context("Get primary monitor bounds");
+            }
+            let mut origin = POINT { x: info.rcMonitor.left, y: info.rcMonitor.top };
+            if ScreenToClient(self.worker, &mut origin) == 0 {
+                return Err(std::io::Error::last_os_error()).context("Map monitor to WorkerW client coordinates");
+            }
+            Ok(Placement { x: origin.x, y: origin.y,
+                width: (info.rcMonitor.right - info.rcMonitor.left) as u32,
+                height: (info.rcMonitor.bottom - info.rcMonitor.top) as u32 })
+        }
+    }
+    pub fn place(&self, window: HWND, rect: &Placement) -> Result<()> {
+        self.verify(window)?;
+        unsafe {
+            let mut current: RECT = std::mem::zeroed();
+            if GetWindowRect(window, &mut current) == 0 {
+                return Err(std::io::Error::last_os_error()).context("Get wallpaper bounds");
+            }
+            let mut origin = POINT { x: current.left, y: current.top };
+            if ScreenToClient(self.worker, &mut origin) == 0 {
+                return Err(std::io::Error::last_os_error()).context("Map wallpaper bounds");
+            }
+            if origin.x != rect.x || origin.y != rect.y ||
+                current.right - current.left != rect.width as i32 ||
+                current.bottom - current.top != rect.height as i32 {
+                if SetWindowPos(window, null_mut(), rect.x, rect.y, rect.width as i32, rect.height as i32,
+                    SWP_NOZORDER | SWP_NOACTIVATE) == 0 {
+                    return Err(std::io::Error::last_os_error()).context("Position desktop wallpaper");
+                }
+            }
+        }
+        Ok(())
+    }
+}

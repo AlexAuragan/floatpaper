@@ -1,6 +1,7 @@
 //! Windows bring-up: offline scene validation/export work without a desktop backend.
 pub(crate) mod capture;
 pub(crate) mod desktop;
+mod wallpaper;
 pub(crate) mod process;
 
 use anyhow::{bail, Result};
