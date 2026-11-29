@@ -1,0 +1,58 @@
+# Windows port groundwork
+
+## Architecture
+
+The shared scene loader, renderer, sprite cache, effects, export pipeline, FFT analysis, playback clock and text-command scheduling remain at the root of src. Native platform services are selected through src/platform. Linux dependencies are Cargo target-specific; no new dependencies or lockfile changes are needed for this refactor.
+
+The Linux implementations are moved, not replaced: Wayland desktop, PulseAudio-compatible capture, Unix IPC, POSIX process-group cancellation, command trust storage and Hyprland visibility keep their existing semantics.
+
+## Current capability
+
+| Command | Linux | Windows groundwork |
+|---|---|---|
+| validate | existing implementation | shared implementation, awaiting Windows CI |
+| export | existing implementation | shared implementation; FFmpeg on PATH and a suitable GPU required; runtime not yet tested |
+| preview | existing Wayland backend | explicit unsupported error |
+| live | existing Wayland backend | explicit unsupported error |
+| audio-test | parec | explicit unsupported error |
+| pause/resume/toggle/status | Unix IPC | explicit unsupported error |
+| trust/untrust | private POSIX store | explicit unsupported error; no authorization granted |
+| play | mpvpaper | explicit unsupported error |
+
+Windows does not execute scene commands in this milestone. Export retains the existing deterministic defaults for command text and silence for audio. No security checks are relaxed.
+
+## Verification
+
+GitHub Actions builds and tests on ubuntu-latest and windows-latest, using cargo test --locked and cargo build --release --locked. The Windows-port branch triggers this workflow directly.
+
+On Linux:
+```sh
+cargo test --locked
+cargo build --release --locked
+./target/release/floatpaper preview scenes/sistine/sistine.toml
+```
+
+On Windows (PowerShell, Rust stable MSVC toolchain, Visual Studio C++ build tools):
+```powershell
+cargo test --locked
+cargo build --release --locked
+.\target\release\floatpaper.exe validate scenes/sistine/sistine.toml
+```
+
+After installing an FFmpeg build with libx264 and confirming a working GPU:
+```powershell
+.\target\release\floatpaper.exe export scenes/sistine/sistine.toml -o smoke.mp4 --width 640 --height 360 --duration 1 --allow-non-loop
+```
+
+CI compilation does not prove GPU compatibility or Windows desktop integration.
+
+## Next milestones
+
+1. Get both CI targets green and verify Linux preview/live regressions.
+2. Add Windows preview window and native WGPU surface, with resize, DPI, close events and frame pacing.
+3. Add WASAPI loopback capture feeding the existing 48 kHz mono analyzer (format conversion/resampling when needed).
+4. Implement Windows desktop attachment, testing Explorer restart, multi-monitor layouts and Windows 11 shell variations.
+5. Implement current-user-only IPC, secure command trust storage and cancellable process trees using Windows Job Objects. Do not enable command execution before those protections exist.
+6. Add visibility suspension and native video playback; port optional shell-script helpers separately.
+
+Keep the Linux native backend and performance optimizations intact. Share platform-independent behavior rather than forcing both desktop implementations through identical window-system assumptions.

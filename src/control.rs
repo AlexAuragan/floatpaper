@@ -84,7 +84,7 @@ impl Clock {
 
 
 #[cfg(target_os = "linux")]
-pub use crate::platform::control::{send, Server};
+pub use crate::platform::control::{send, Request, Server};
 #[cfg(target_os = "windows")]
 pub fn send(_command: Command) -> Result<()> {
     bail!("Windows runtime controls are not implemented yet");

@@ -6,8 +6,6 @@ mod renderer;
 mod scene;
 mod sprites;
 mod text_commands;
-#[cfg(target_os = "linux")]
-use platform::{trust, visibility};
 use platform::desktop;
 
 use anyhow::Result;

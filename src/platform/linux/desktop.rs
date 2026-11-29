@@ -1,6 +1,6 @@
 //! Minimal native Wayland backend. The renderer never sees Wayland objects.
 use crate::control::{self, Clock};
-use crate::visibility::{self, HiddenOutputs, Reason};
+use super::visibility::{self, HiddenOutputs, Reason};
 use crate::{
     renderer::{Gpu, Renderer},
     scene::Scene,
@@ -554,7 +554,7 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
     let base = path.parent().context("Missing scene directory")?;
     let mut scene = Scene::load(&path)?;
     let mut commands =
-        crate::text_commands::Commands::new(&scene, base, crate::trust::allowed(&path, &scene))?;
+        crate::text_commands::Commands::new(&scene, base, super::trust::allowed(&path, &scene))?;
     let mut audio = crate::audio::LiveAudio::new();
     let mut audio_frame = crate::audio::Frame::default();
     let mut audio_responses = scene.audio_responses();
@@ -758,7 +758,7 @@ pub fn run(path: &Path, mode: Mode) -> Result<()> {
                     commands = crate::text_commands::Commands::new(
                         &scene,
                         base,
-                        crate::trust::allowed(&path, &scene),
+                        super::trust::allowed(&path, &scene),
                     )?;
                     if benchmark.frozen() || state.clock.paused() {
                         for screen in state.surfaces.values_mut() {

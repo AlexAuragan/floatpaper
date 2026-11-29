@@ -104,3 +104,7 @@ Each scene family owns its TOML variants and private assets. Relative paths reso
 - `floatpaper --help` and `floatpaper <command> --help`
 
 License: [MIT](LICENSE).
+
+## Platform development
+
+Linux remains the complete desktop backend. Windows support is under development: the shared scene validator and offline exporter are the first targets, while Windows preview, live wallpaper, playback capture, runtime control and trusted commands are not implemented yet. See [Windows port plan](docs/windows.md).
