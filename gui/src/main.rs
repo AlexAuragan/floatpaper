@@ -243,6 +243,7 @@ impl eframe::App for App {
                         }
                         if ui.button("Preview").clicked() { self.start("preview", vec!["preview".into(), scene.as_os_str().to_owned()]); }
                         if ui.button("Pause / resume").clicked() { self.start("toggle", vec!["toggle".into()]); }
+                        if ui.button("Status").clicked() { self.start("status", vec!["status".into()]); }
                         if ui.button("Stop GUI-started live").clicked() {
                             if let Some(job) = self.jobs.iter_mut().find(|j| j.kind == "live") {
                                 self.status = match job.child.kill() { Ok(()) => "Stop requested".into(), Err(e) => format!("Stop failed: {e}") };
@@ -259,8 +260,9 @@ impl eframe::App for App {
                     ui.horizontal(|ui| { ui.label("MP4 duration (blank = full loop)"); ui.text_edit_singleline(&mut self.duration); });
                     ui.checkbox(&mut self.allow_non_loop, "Allow partial (non-seamless) video loop");
                     ui.horizontal_wrapped(|ui| {
-                        if ui.button("Export PNG").clicked() { self.export(&scene, false); }
-                        if ui.button("Export MP4").clicked() { self.export(&scene, true); }
+                        let busy = self.jobs.iter().any(|j| j.kind == "PNG export" || j.kind == "MP4 export");
+                        if ui.add_enabled(!busy, egui::Button::new("Export PNG")).clicked() { self.export(&scene, false); }
+                        if ui.add_enabled(!busy, egui::Button::new("Export MP4")).clicked() { self.export(&scene, true); }
                         if ui.add_enabled(static_png.is_file(), egui::Button::new("Save bundled 4K PNG")).clicked() {
                             if let Some(dest) = rfd::FileDialog::new().add_filter("PNG", &["png"]).set_file_name(static_png.file_name().unwrap_or_default().to_string_lossy().as_ref()).save_file() {
                                 self.status = match fs::OpenOptions::new().write(true).create_new(true).open(&dest).and_then(|mut out| std::io::copy(&mut fs::File::open(&static_png)?, &mut out)) {

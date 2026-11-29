@@ -38,6 +38,18 @@ cargo build --release --manifest-path gui/Cargo.toml --target-dir target
 
 Launch `target/release/floatpaper-gui` (or `floatpaper-gui.exe` on Windows). The Windows installer and release bundles include both executables. The browser discovers one entry per scene family, shares the family preview, selects a variant, and delegates playback and exports to the existing CLI. Generate missing gallery images using the Bash commands in [wallpapers/README.md](wallpapers/README.md). The GUI does not automatically authorize scene commands. Stop GUI-owned live playback before closing the GUI if you want to stop it; externally started instances are not killed.
 
+## Wallpaper gallery
+
+Download the ready-to-use native 4K PNGs from [wallpapers/](wallpapers/), or browse the shared scene previews below. Each family can have several interactive or static variants.
+
+| | | |
+|---|---|---|
+| [![ascii ocean](scenes/ascii_ocean/preview.png)](wallpapers/ascii_ocean.png) | [![audio reactive](scenes/audio_reactive/preview.png)](wallpapers/audio_reactive.png) | [![circles of death](scenes/circles_of_death/preview.png)](wallpapers/circles_of_death.png) |
+| [![crystallized](scenes/crystallized/preview.png)](wallpapers/crystallized.png) | [![cutout](scenes/cutout/preview.png)](wallpapers/cutout.png) | [![minimal](scenes/minimal/preview.png)](wallpapers/minimal.png) |
+| [![outer wilds](scenes/outer_wilds/preview.png)](wallpapers/outer_wilds.png) | [![png gradients](scenes/png_gradients/preview.png)](wallpapers/png_gradients.png) | [![pure black](scenes/pure_black/preview.png)](wallpapers/pure_black.png) |
+| [![shader lab](scenes/shader_lab/preview.png)](wallpapers/shader_lab.png) | [![sistine](scenes/sistine/preview.png)](wallpapers/sistine.png) | [![spaceship](scenes/spaceship/preview.png)](wallpapers/spaceship.png) |
+| [![sweet and wicked](scenes/sweet_and_wicked/preview.png)](wallpapers/sweet_and_wicked.png) |  |  |
+
 ## Run
 
 ```sh
