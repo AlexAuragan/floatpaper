@@ -9,4 +9,4 @@ cargo build --release --locked
 python scripts/generate-wallpapers.py
 ```
 
-Each scene variant gets a separate 640 × 360 image next to its TOML, named `<scene>.preview.png`, and a 4K PNG in this directory. The script skips existing files unless `--overwrite` is supplied. Use `--time` to choose an animation timestamp. Offline renders use default command text and no live audio input.
+Each scene family gets a shared 640 × 360 `preview.png` next to its TOML files and a 4K `<family>.png` in this directory. The family-named TOML is the representative scene; if absent, the first TOML alphabetically is used. The script skips existing files unless `--overwrite` is supplied. Use `--time` to choose an animation timestamp. Offline renders use default command text and no live audio input.
