@@ -59,6 +59,7 @@ jobs:
           cd "$RUNNER_TEMP"
           "$exe" validate spaceship.toml
           "$exe" validate ascii_skyline.toml
+          "$exe" validate ascii_skyline_reactive.toml
       - name: Build GUI
         run: cargo build --release --locked --manifest-path gui/Cargo.toml --target-dir target
       - name: Smoke-test Linux launcher
