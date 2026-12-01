@@ -1080,7 +1080,7 @@ text = '''
 │ □  □  □  □  □ │
 │ □  □  □  □  □ │
 │               │
-│ □  □     □  □ │
+│ □  □  □  □  □ │
 │ □  □  □  □  □ │
 │               │
 │ □  □  □  □  □ │
@@ -1138,7 +1138,7 @@ text = '''
 │ □  □  □  □  │
 │             │
 │─────────────│
-│ □  □  □  □  │
+│ □     □  □  │
 │             │
 │ □  □  □  □  │
 │─────────────│
@@ -1237,15 +1237,15 @@ effects = [{ kind = "custom", shader = "assets/window_halo.wgsl", intensity = 1.
 
 [[layers.shapes]]
 kind = "circle"
-center = [0.5, 0.553150]
-size = [0.145, 0.145]
+center = [0.670343, 0.553150]
+size = [0.120, 0.120]
 color = "#FFFFFF"
 [layers.shapes.gradient]
 kind = "radial"
 stops = [
-  { position = 0.0, color = "#FFFFFF80" },
-  { position = 0.25, color = "#FFFFFF38" },
-  { position = 0.60, color = "#FFFFFF10" },
+  { position = 0.0, color = "#FFFFFF12" },
+  { position = 0.25, color = "#FFFFFF08" },
+  { position = 0.60, color = "#FFFFFF03" },
   { position = 1.0, color = "#FFFFFF00" },
 ]
 
@@ -1256,8 +1256,8 @@ kind = "text"
 text = "□"
 font_size = 24.0
 line_height = 1.0
-center = [0.5, 0.553150]
-size = [0.009000, 0.029700]
+center = [0.670343, 0.553150]
+size = [0.010200, 0.029700]
 color = "#646464"
 
 [[layers]]
@@ -1268,8 +1268,8 @@ kind = "text"
 text = "■"
 font_size = 24.0
 line_height = 1.0
-center = [0.5, 0.553150]
-size = [0.009000, 0.029700]
+center = [0.670343, 0.553150]
+size = [0.010200, 0.029700]
 color = "#FFFFFF"
 
 [[layers]]
@@ -1307,6 +1307,7 @@ text = '''
 
 [[layers]]
 name = "Sidewalk traffic"
+effects = [{ kind = "custom", shader = "assets/traffic_bob.wgsl", spacing = 320.0, intensity = 1.0, rotation = 0.0 }]
 
 [[layers.shapes]]
 kind = "text"
@@ -1324,7 +1325,8 @@ text = '''
 / \'''
 
 [[layers]]
-name = "Road traffic"
+name = "Road traffic — car"
+effects = [{ kind = "custom", shader = "assets/traffic_bob.wgsl", spacing = 160.0, intensity = 0.7, rotation = 45.0 }]
 
 [[layers.shapes]]
 kind = "text"
@@ -1340,6 +1342,10 @@ text = '''
   __  
 _/__\_
 o----o'''
+
+[[layers]]
+name = "Road traffic — truck"
+effects = [{ kind = "custom", shader = "assets/traffic_bob.wgsl", spacing = 120.0, intensity = 0.5, rotation = 120.0 }]
 
 [[layers.shapes]]
 kind = "text"
