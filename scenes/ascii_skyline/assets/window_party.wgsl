@@ -18,8 +18,8 @@ fn party_hue(t: f32, channel: f32) -> f32 {
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let src = sample_source(uv);
     let quiet_lit = step(0.8, fract(params.loop_phase * 4.0));
-    let active = smoothstep(0.001, 0.008, params.volume);
-    let visibility = max(quiet_lit, active);
+    let party_mix = smoothstep(0.001, 0.008, params.volume);
+    let visibility = max(quiet_lit, party_mix);
     // Four color transitions per second, with different channel offsets.
     let t = params.loop_phase * 960.0;
     let h = party_hue(t, 11.0);
@@ -37,5 +37,5 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     }
     // Bass accents the colors, not the opacity: no black flashes during playback.
     let energy = 0.82 + 0.18 * clamp(params.bass * 4.0, 0.0, 1.0);
-    return vec4(src.rgb * mix(vec3(1.0), tint * energy, active), src.a) * visibility;
+    return vec4(src.rgb * mix(vec3(1.0), tint * energy, party_mix), src.a) * visibility;
 }
