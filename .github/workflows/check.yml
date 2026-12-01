@@ -58,6 +58,7 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then exe+=.exe; fi
           cd "$RUNNER_TEMP"
           "$exe" validate spaceship.toml
+          "$exe" validate ascii_skyline.toml
       - name: Build GUI
         run: cargo build --release --locked --manifest-path gui/Cargo.toml --target-dir target
       - name: Smoke-test Linux launcher
