@@ -136,13 +136,13 @@ text = '''
 
 [[layers.shapes]]
 kind = "rectangle"
-center = [0.3900000, 0.6175000]
+center = [0.4600000, 0.6175000]
 size = [0.1500000, 0.4950000]
 color = "#091117"
 
 [[layers.shapes]]
 kind = "text"
-center = [0.3900000, 0.6175000]
+center = [0.4600000, 0.6175000]
 size = [0.1500000, 0.4950000]
 color = "#646464"
 font_size = 24.0
