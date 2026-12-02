@@ -27,7 +27,7 @@ effects = [
 name = "alice"
 background = "#00000000"
 effects = [
-    { kind = "chromatic_aberration", intensity = 1, offset = [10, 600]}
+    { kind = "glitch_3", intensity = 1, spacing = 5, period = 20}
 ]
 
 [[layers.shapes]]
@@ -38,6 +38,9 @@ center = [0.28, 0.72]
 size = [0.32, 0.32]
 period = 36.0
 phase = 0.0
+rotation = 0.0
+sway = 5.0
+sway_period = 12.0
 
 [[layers.shapes]]
 kind = "png"
@@ -47,3 +50,6 @@ center = [0.72, 0.28]
 size = [0.32, 0.32]
 period = 36.0
 phase = 0.5
+rotation = 0.0
+sway = 5.0
+sway_period = 12.0
