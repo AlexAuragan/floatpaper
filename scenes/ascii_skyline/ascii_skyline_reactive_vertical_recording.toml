@@ -32,7 +32,7 @@ color = "#393939"
 font_size = 24.0
 line_height = 1.0
 text = '''
-      │      
+      │
 ┌───────────┐
 │ □  □  □  □│
 │           │
@@ -152,7 +152,7 @@ color = "#646464"
 font_size = 24.0
 line_height = 1.0
 text = '''
-       │       
+       │
 ┌─────────────┐
 │ □  □  □  □  │
 │             │
@@ -557,7 +557,10 @@ text = "□"
 [[layers]]
 name = "Protagonist halo"
 effects = [
-  { kind = "custom", shader = "assets/window_party_recording.wgsl", intensity = 1.0, rotation = 1.0, offset = [0.6667778, 0.5008871] },
+  { kind = "custom", shader = "assets/window_party_recording.wgsl", intensity = 1.0, rotation = 1.0, offset = [
+    0.6667778,
+    0.5008871,
+  ] },
 ]
 
 [[layers.shapes]]
@@ -578,7 +581,10 @@ stops = [
 [[layers]]
 name = "Protagonist window — lit"
 effects = [
-  { kind = "custom", shader = "assets/window_party_recording.wgsl", intensity = 1.0, rotation = 0.0, offset = [0.6667778, 0.5008871] },
+  { kind = "custom", shader = "assets/window_party_recording.wgsl", intensity = 1.0, rotation = 0.0, offset = [
+    0.6667778,
+    0.5008871,
+  ] },
 ]
 [[layers.shapes]]
 kind = "text"
@@ -654,7 +660,7 @@ effects = [
 kind = "text"
 font_size = 24.0
 line_height = 1.0
-center = [0.1, 0.922]
+center = [0.14, 0.922]
 size = [0.048, 0.026]
 color = "#707070"
 motion = "wrap"

@@ -1,0 +1,49 @@
+fps = 30
+# Preserve the 16:9 composition's relative shape area on other displays.
+size_reference_aspect = 1.7777778
+loop_seconds = 300
+seed = 7
+background = "#050505"
+
+# Optional global effects
+effects = [
+  { kind = "noise", intensity = 0.02, period = 12.0, pulse = 0.0 },
+]
+
+
+# =========================
+# Background layer
+# =========================
+
+[[layers]]
+name = "panel_5_front"
+opacity = 1.0
+background = "#a8a8a8"
+effects = [
+    { kind = "grid", intensity= 1, period = 10, pulse = 0, offset = [120, 80], spacing=48},
+]
+
+[[layers]]
+name = "alice"
+background = "#00000000"
+effects = [
+    { kind = "chromatic_aberration", intensity = 1, offset = [10, 600]}
+]
+
+[[layers.shapes]]
+kind = "png"
+path = "assets/alice.png"
+preserve_color = true
+center = [0.28, 0.72]
+size = [0.32, 0.32]
+period = 36.0
+phase = 0.0
+
+[[layers.shapes]]
+kind = "png"
+path = "assets/mirror.png"
+preserve_color = true
+center = [0.72, 0.28]
+size = [0.32, 0.32]
+period = 36.0
+phase = 0.5
