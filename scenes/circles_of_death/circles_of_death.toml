@@ -4,7 +4,7 @@ loop_seconds = 120.0
 seed = 671
 background = "#14090d"
 effects = [
-    { kind = "snow", intensity = 0.65, spacing = 48, rotation = -18, color = "#999093", period = 24.0 },
+    { kind = "snow", intensity = 0.65, spacing = 48, rotation = -18, color = "#99909399", period = 24.0 },
     { kind = "vignette", intensity = 0.32 },
     { kind = "crt", intensity = 0.4, spacing = 6}
 ]
@@ -35,7 +35,7 @@ opacity = 0.32
 
 [[layers]]
 name = "distant weapons"
-effects = [{ kind = "ground", static = true, intensity = 0.005, spacing = 85, rotation = -12, color = "#68505a" }]
+effects = [{ kind = "ground", static = true, intensity = 0.005, spacing = 85, rotation = -12, color = "#473e42" }]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/battle_field_distant.svg"
@@ -47,7 +47,7 @@ raster_size = 2048
 
 [[layers]]
 name = "middle weapons"
-effects = [{ kind = "ground", static = true, intensity = 0.05, spacing = 105, rotation = -12, color = "#68505a" }]
+effects = [{ kind = "ground", static = true, intensity = 0.05, spacing = 105, rotation = -12, color = "#473e42" }]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/battle_field_middle.svg"
@@ -59,7 +59,7 @@ raster_size = 2048
 
 [[layers]]
 name = "foreground weapons"
-effects = [{ kind = "ground", static = true, intensity = 0.15, spacing = 135, rotation = -12, color = "#68505a" }]
+effects = [{ kind = "ground", static = true, intensity = 0.1, spacing = 135, rotation = -12, color = "#473e42" }]
 [[layers.shapes]]
 kind = "svg"
 path = "assets/battle_field_foreground.svg"
@@ -87,7 +87,7 @@ kind = "svg"
 path = "assets/battle_gear.svg"
 center = [1.0,1.0]
 size = [0.74,0.74]
-color = "#100b10"
+color = "#000000"
 spin = 0.0083333333
 opacity = 0.32
 raster_size = 512

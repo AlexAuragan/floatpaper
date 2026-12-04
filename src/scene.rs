@@ -421,6 +421,12 @@ pub struct Shape {
     /// Maximum random angle offset in degrees; omitted preserves the original random rotation.
     #[serde(default)]
     pub rotation_jitter: Option<f64>,
+    /// Maximum rocking angle in degrees on either side of the base rotation.
+    #[serde(default)]
+    pub sway: f64,
+    /// Requested rocking cycle in seconds; snapped to the scene loop.
+    #[serde(default = "period_default")]
+    pub sway_period: f64,
     #[serde(default)]
     pub pulse: f32,
     #[serde(default)]
@@ -941,6 +947,7 @@ impl Scene {
                         || shape.audio.is_some()
                         || !matches!(shape.motion, Motion::Static)
                         || shape.spin != 0.
+                        || shape.sway != 0.
                         || shape.rotation != 0.
                         || shape.pulse != 0.
                         || shape.spread != [0., 0.]
@@ -1080,6 +1087,10 @@ impl Scene {
                 unit(shape.size_jitter, "shape.size_jitter")?;
                 unit(shape.pulse, "shape.pulse")?;
                 positive(shape.period, "shape.period")?;
+                positive(shape.sway_period, "shape.sway_period")?;
+                if !(0.0..=360.0).contains(&shape.sway) {
+                    bail!("sway must be in [0,360] degrees");
+                }
                 if shape.count == 0 || !(3..=32).contains(&shape.sides) {
                     bail!("Invalid shape count or polygon sides");
                 }
@@ -1384,11 +1395,18 @@ impl Scene {
                         } else {
                             0.0
                         };
+                        let sway_angle = if shape.sway == 0.0 {
+                            0.0
+                        } else {
+                            let rate = cyclic_rate(1.0 / shape.sway_period, self.loop_seconds);
+                            shape.sway.to_radians() * (TAU * rate * t + phase).sin()
+                        };
                         let angle = (shape.rotation / 360.0
                             + cyclic_rate(shape.spin, self.loop_seconds) * t
                             + angle_offset
                             + audio_spin)
                             * TAU
+                            + sway_angle
                             + if shape.align_to_motion {
                                 motion_angle
                             } else {
@@ -1604,6 +1622,43 @@ pub fn parse_color(s: &str) -> Result<[f32; 4]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sway_is_bounded_additive_and_loopable() {
+        let s: Scene = toml::from_str(
+            r#"
+loop_seconds = 24.0
+[[layers]]
+name = "rocking"
+[[layers.shapes]]
+kind = "rectangle"
+rotation = 10.0
+sway = 5.0
+sway_period = 8.0
+[[layers.shapes]]
+kind = "rectangle"
+rotation = 10.0
+sway = 5.0
+sway_period = 8.0
+phase = 0.5
+motion = "drift"
+period = 12.0
+"#,
+        )
+        .unwrap();
+        s.validate(Path::new(".")).unwrap();
+        for (t, first, second) in [(0.0, 10.0, 10.0), (2.0, 15.0, 5.0), (6.0, 5.0, 15.0), (24.0, 10.0, 10.0)] {
+            let frame = s.instances(t);
+            assert!((frame[0].over[0].params[0].to_degrees() - first).abs() < 0.001);
+            assert!((frame[0].over[1].params[0].to_degrees() - second).abs() < 0.001);
+        }
+        let mut invalid = s.clone();
+        invalid.layers[0].shapes[0].sway_period = 0.0;
+        assert!(invalid.validate(Path::new(".")).is_err());
+        invalid.layers[0].shapes[0].sway_period = 8.0;
+        invalid.layers[0].shapes[0].sway = -1.0;
+        assert!(invalid.validate(Path::new(".")).is_err());
+    }
+
     #[test]
     fn scene_font_family_inherits_and_allows_shape_override() {
         let scene: Scene = toml::from_str(

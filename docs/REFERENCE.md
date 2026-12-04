@@ -38,6 +38,16 @@ pulse = 0.15
 
 Layers are painted in file order, back to front. Each shape declaration generates `count` instances with deterministic random offsets, size variation and phases; use separate declarations with `count=1` to control shapes individually. Coordinates use the top-left origin and normalized screen coordinates (x and y each 0..1). Sizes are full bounding-box dimensions relative to viewport **height**, so equal x/y sizes retain their aspect ratio on wide monitors. For consistent relative shape area on portrait and landscape screens, set scene-level `size_reference_aspect = 1.7777778` (16:9). Relative sizes are then multiplied by `sqrt((width / height) / size_reference_aspect)`; shapes retain their proportions, and pixel sizes, positions, counts and motion radii are unchanged. Omitting the setting preserves height-based sizing. Allowed reference aspects: 0.1..10. Motion radii are in normalized screen coordinates. Shapes can drift offscreen. `wrap` moves horizontally, drawing translated edge copies. Set `wrap_left = true` to reverse direction (default false); use `radius = [0, 0]` for straight horizontal travel. Colors accept `#RRGGBB` or `#RRGGBBAA`; layer and shape opacity multiply existing alpha. `outline=0` fills the shape; positive values produce a stroke. Shape rotation is in degrees, `spin` in signed turns per second, `phase` in cycles. `pulse` (0..1) modulates size.
 
+For gentle rocking around the base rotation, set `sway` (maximum angle in degrees, 0..360, default 0) and `sway_period` (seconds per complete oscillation, default 10). Sway is sinusoidal, additive to rotation and spin, independent of positional motion, and uses `phase` (cycles) including the seeded phase for multiple instances. Looping scenes snap the requested frequency to a whole number of cycles per loop. For example:
+
+```toml
+rotation = 0.0
+sway = 5.0
+sway_period = 8.0
+```
+
+This rocks between -5 and +5 degrees around the shape's existing attachment pivot. Keep `spin = 0.0` and `align_to_motion = false` to remain upright. Sway is unsupported for spectrum shapes.
+
 Shape types: `circle`, `rectangle`, `triangle`, `polygon` (3–32 `sides`), `ray`, `svg`, `png`, `text`, `spectrum`. Motion types: `static`, `orbit`, `drift` (combined harmonics), `wrap`, `radial`, `linear`.
 
 ### Rays, directional motion and anchors
@@ -71,7 +81,7 @@ opacity = 0.46
 - Rays are analytic quads: local +X is the head, `fade` (0..1) attenuates the tail, and `glow` (0..1) creates a soft transverse halo inside the specified width. No extra render pass or texture. Outline is unsupported for rays.
 - Radial motion uses `radius = [inner, outer]` in viewport-height units, `direction = "inward"` (default) or `"outward"`, and `heading` in clockwise degrees from screen right (90 is down). Multiple instances sample an emission cone of full angular width `angle_spread` (default 360); a single instance uses heading exactly. Existing spread offsets move individual centers independently; leave spread zero for a common convergence point.
 - Linear motion uses `travel = [dx, dy]` in viewport-height units, from center minus half travel to center plus half travel. Both motions repeat each period with seeded phase offsets for multiple instances. `recycle_fade` (0..0.5, default 0.15) fades opacity at the start/end of the cycle; zero disables fading.
-- `align_to_motion = true` points local +X along radial/linear velocity. Explicit rotation, spin and rotation_jitter remain additive. When aligned, omitted rotation_jitter defaults to zero instead of random rotation. To point an upright SVG along motion, add 90 degrees of rotation.
+- `align_to_motion = true` points local +X along radial/linear velocity. Explicit rotation, spin, sway and rotation_jitter remain additive. When aligned, omitted rotation_jitter defaults to zero instead of random rotation. To point an upright SVG along motion, add 90 degrees of rotation.
 - Anchors are static named normalized-screen positions shared across layers. `anchor = "ship"` replaces the shape's center; optional `anchor_offset = [dx, dy]` adds a normalized-screen offset by default. Set `offset_unit = "height"` on the anchor to interpret both offset components in viewport-height units, with the same optional `size_reference_aspect` scaling as relative shape sizes. The anchor center remains normalized screen coordinates. This keeps relative-sized components aligned across aspect ratios. Existing anchors default to `offset_unit = "screen"`. Pixel-sized shapes, motion radii and spread retain their existing semantics. Changing the anchor moves all dependent shapes. Anchors are not hierarchical or animated in this version. Individual shapes can animate relative to their anchor.
 - Existing orbit/drift/wrap coordinates and behavior are unchanged; only radial/linear distances use viewport-height units for aspect-correct direction.
 
@@ -270,7 +280,7 @@ attack = 0.005
 decay = 0.08
 ```
 
-Spectrum uses the same FFT as audio modulation, with 64 logarithmically spaced bands from 30 Hz to 16 kHz. Fewer bars take the maximum of adjacent band responses. Bars grow upwards within the maximum-size bounding box and vanish in silence. Sizes and attachment follow ordinary shape layout (relative sizes follow the scene's size reference). Bars default to 64 (1..64), gap to 0.25 (0..0.95), attack to 0.005s, decay to 0.08s, and logarithmic to true. These fields are directly on the spectrum shape, not an audio subtable. The spectrum does not support count other than 1, motion, rotation, spin, pulse, spread, size_jitter or an additional shape audio block. Color, opacity, outline and compositing use the normal rectangle renderer. Adjacent bass bars can share FFT bins due to the roughly 23 Hz frequency resolution. No external CAVA process is needed.
+Spectrum uses the same FFT as audio modulation, with 64 logarithmically spaced bands from 30 Hz to 16 kHz. Fewer bars take the maximum of adjacent band responses. Bars grow upwards within the maximum-size bounding box and vanish in silence. Sizes and attachment follow ordinary shape layout (relative sizes follow the scene's size reference). Bars default to 64 (1..64), gap to 0.25 (0..0.95), attack to 0.005s, decay to 0.08s, and logarithmic to true. These fields are directly on the spectrum shape, not an audio subtable. The spectrum does not support count other than 1, motion, rotation, spin, sway, pulse, spread, size_jitter or an additional shape audio block. Color, opacity, outline and compositing use the normal rectangle renderer. Adjacent bass bars can share FFT bins due to the roughly 23 Hz frequency resolution. No external CAVA process is needed.
 
 ### Audio shader uniforms
 

@@ -1,0 +1,688 @@
+# ASCII Skyline Reactive Vertical — 9:16 portrait composition.
+# Five buildings; native window glyphs share the same height-relative anchor.
+fps = 30
+loop_seconds = 240.0
+seed = 381
+size_reference_aspect = 0.5625
+background = "#091117"
+effects = [{ kind = "crt", intensity = 1, spacing = 6 }]
+
+[audio]
+enabled = true
+sensitivity = 1.0
+
+[anchors.party_building]
+center = [0.7450000, 0.5425000]
+offset_unit = "height"
+
+[[layers]]
+name = "Middle skyline"
+
+[[layers.shapes]]
+kind = "rectangle"
+center = [0.3300000, 0.5875000]
+size = [0.1450000, 0.5350000]
+color = "#091117"
+
+[[layers.shapes]]
+kind = "text"
+center = [0.3300000, 0.5875000]
+size = [0.1450000, 0.5350000]
+color = "#393939"
+font_size = 24.0
+line_height = 1.0
+text = '''
+      │      
+┌───────────┐
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+└───────────┘'''
+
+[[layers.shapes]]
+kind = "rectangle"
+center = [0.9100000, 0.6225000]
+size = [0.1350000, 0.4650000]
+color = "#091117"
+
+[[layers.shapes]]
+kind = "text"
+center = [0.9100000, 0.6225000]
+size = [0.1350000, 0.4650000]
+color = "#393939"
+font_size = 24.0
+line_height = 1.0
+text = '''
+┌───────────┐
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+└───────────┘'''
+
+[[layers]]
+name = "Foreground buildings"
+
+[[layers.shapes]]
+kind = "rectangle"
+center = [0.1050000, 0.6775000]
+size = [0.1280000, 0.3750000]
+color = "#091117"
+
+[[layers.shapes]]
+kind = "text"
+center = [0.1050000, 0.6775000]
+size = [0.1280000, 0.3750000]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+text = '''
+┌───────────┐
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+│           │
+│ □  □  □  □│
+│ □  □  □  □│
+└───────────┘'''
+
+[[layers.shapes]]
+kind = "rectangle"
+center = [0.4600000, 0.6274000]
+size = [0.1500000, 0.4752000]
+color = "#091117"
+
+[[layers.shapes]]
+kind = "text"
+center = [0.4600000, 0.6175000]
+size = [0.1500000, 0.4950000]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+text = '''
+       │       
+┌─────────────┐
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+│             │
+│ □  □  □  □  │
+│ □  □  □  □  │
+└─────────────┘'''
+
+[[layers.shapes]]
+kind = "rectangle"
+size = [0.1650000, 0.6450000]
+color = "#091117"
+anchor = "party_building"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.1650000, 0.6450000]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+text = '''
+┌─────────────┐
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│─────────────│
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│─────────────│
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+│             │
+└─────────────┘'''
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.2496774]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, -0.2496774]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, -0.2496774]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.2080645]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, -0.2080645]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, -0.2080645]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.1664516]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, -0.1664516]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, -0.1664516]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.0832258]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, -0.0832258]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, -0.0832258]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.0416129]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, -0.0416129]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, -0.0416129]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, 0.0000000]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, 0.0000000]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, 0.0000000]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, 0.0416129]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, 0.0416129]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, 0.0416129]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, 0.1456452]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, 0.1456452]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, 0.1456452]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, 0.1872581]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, 0.1872581]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, 0.1872581]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, 0.2288710]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, 0.2288710]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, 0.2288710]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, 0.2704839]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0000000, 0.2704839]
+text = "□"
+
+[[layers.shapes]]
+kind = "text"
+size = [0.0110000, 0.0208065]
+color = "#646464"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [0.0440000, 0.2704839]
+text = "□"
+
+[[layers]]
+name = "Protagonist halo"
+effects = [
+  { kind = "custom", shader = "assets/window_party.wgsl", intensity = 1.0, rotation = 1.0, offset = [0.6667778, 0.5008871] },
+]
+
+[[layers.shapes]]
+kind = "circle"
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.0416129]
+size = [0.120, 0.120]
+color = "#FFFFFF"
+[layers.shapes.gradient]
+kind = "radial"
+stops = [
+  { position = 0.0, color = "#FFFFFF12" },
+  { position = 0.25, color = "#FFFFFF08" },
+  { position = 0.60, color = "#FFFFFF03" },
+  { position = 1.0, color = "#FFFFFF00" },
+]
+
+[[layers]]
+name = "Protagonist window — lit"
+effects = [
+  { kind = "custom", shader = "assets/window_party.wgsl", intensity = 1.0, rotation = 0.0, offset = [0.6667778, 0.5008871] },
+]
+[[layers.shapes]]
+kind = "text"
+text = "■"
+font_size = 24.0
+line_height = 1.0
+anchor = "party_building"
+anchor_offset = [-0.0440000, -0.0416129]
+size = [0.0110000, 0.0208065]
+color = "#FFFFFF"
+
+[[layers]]
+name = "Street markings"
+
+[[layers.shapes]]
+kind = "text"
+font_size = 24.0
+line_height = 1.0
+center = [0.5, 0.898]
+size = [0.64, 0.012]
+color = "#454545"
+text = '''
+════════════════════════════════════════════'''
+
+[[layers.shapes]]
+kind = "text"
+font_size = 24.0
+line_height = 1.0
+center = [0.5, 0.945]
+size = [0.64, 0.012]
+color = "#242424"
+text = '''
+─   ─   ─   ─   ─   ─   ─   ─   ─   ─   ─   '''
+
+[[layers.shapes]]
+kind = "text"
+font_size = 24.0
+line_height = 1.0
+center = [0.5, 0.991]
+size = [0.64, 0.012]
+color = "#777777"
+text = '''
+════════════════════════════════════════════'''
+
+[[layers]]
+name = "Sidewalk traffic"
+effects = [
+  { kind = "custom", shader = "assets/traffic_bob.wgsl", spacing = 320.0, intensity = 1.0, rotation = 0.0 },
+]
+
+[[layers.shapes]]
+kind = "text"
+font_size = 24.0
+line_height = 1.0
+center = [0.15, 0.881]
+size = [0.015, 0.025]
+color = "#686868"
+motion = "wrap"
+radius = [0.0, 0.0]
+period = 120.0
+text = '''
+ O
+/|\
+/ \'''
+
+[[layers]]
+name = "Road traffic — car"
+effects = [
+  { kind = "custom", shader = "assets/traffic_bob.wgsl", spacing = 160.0, intensity = 0.7, rotation = 45.0 },
+]
+
+[[layers.shapes]]
+kind = "text"
+font_size = 24.0
+line_height = 1.0
+center = [0.1, 0.922]
+size = [0.048, 0.026]
+color = "#707070"
+motion = "wrap"
+radius = [0.0, 0.0]
+period = 40.0
+text = '''
+  __
+_/__\_
+o----o'''
+
+[[layers]]
+name = "Road traffic — truck"
+effects = [
+  { kind = "custom", shader = "assets/traffic_bob.wgsl", spacing = 120.0, intensity = 0.5, rotation = 120.0 },
+]
+
+[[layers.shapes]]
+kind = "text"
+font_size = 24.0
+line_height = 1.0
+center = [0.62, 0.968]
+size = [0.075, 0.026]
+color = "#707070"
+motion = "wrap"
+radius = [0.0, 0.0]
+period = 60.0
+wrap_left = true
+text = '''
+  _______
+_|_______|
+o-o------o'''

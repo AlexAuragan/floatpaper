@@ -211,6 +211,7 @@ fn geometry_is_static(layer: &scene::Layer) -> bool {
         !matches!(shape.kind, scene::ShapeKind::Spectrum)
             && matches!(shape.motion, scene::Motion::Static)
             && shape.spin == 0.0
+            && shape.sway == 0.0
             && shape.pulse == 0.0
             && shape.text_source.is_none()
             && shape.audio.is_none()
@@ -2183,6 +2184,23 @@ effects = [{kind = "crt"}]
         s.layers[4].effects[0].kind = EffectKind::Noise;
         assert!(!layer_is_static(&s.layers[4]));
         assert_eq!(static_run(&s), None);
+    }
+
+    #[test]
+    fn swaying_static_motion_shape_is_not_cached() {
+        let s: Scene = toml::from_str(
+            r#"
+[[layers]]
+name = "rocking"
+[[layers.shapes]]
+kind = "rectangle"
+sway = 5.0
+sway_period = 8.0
+"#,
+        )
+        .unwrap();
+        assert!(!geometry_is_static(&s.layers[0]));
+        assert!(!layer_is_static(&s.layers[0]));
     }
 
     #[test]
