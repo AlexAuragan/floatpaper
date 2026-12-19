@@ -37,6 +37,9 @@ dimensions in `portrait_uv()` and `screen_uv()` so the mask stays aligned.
   loop timing). Each noise anchor has independently randomized thresholds,
   interval offsets, chromatic fringe and occasional sort-direction reversals.
 - `sort_mask()` in `assets/pixel_sort.wgsl` controls the affected image regions.
+  `OUTER_EDGE_NOISE` and `EYE_EDGE_NOISE` control the irregularity of the
+  feathered outer and inner contours respectively. The protected eye core
+  remains excluded from the sort. Set either to zero for a smooth contour.
 - `low` and `high` in that shader control the luminance threshold range.
 - Global grain and chromatic aberration are separate from the sort; they
   can still affect pixels outside its mask.

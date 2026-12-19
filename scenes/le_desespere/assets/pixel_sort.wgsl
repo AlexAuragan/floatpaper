@@ -9,6 +9,8 @@
 const PORTRAIT_ASPECT: f32 = 1500.0 / 1228.0;
 const CELLS: i32 = 40;
 const BINS: i32 = 32;
+const OUTER_EDGE_NOISE: f32 = 0.38;
+const EYE_EDGE_NOISE: f32 = 0.48;
 
 fn portrait_uv(uv: vec2<f32>) -> vec2<f32> {
     let aspect = params.resolution.x / params.resolution.y;
@@ -32,20 +34,47 @@ fn ellipse_mask(p: vec2<f32>, center: vec2<f32>, radius: vec2<f32>) -> f32 {
     return 1.0 - smoothstep(0.65, 1.0, d);
 }
 
-fn sort_mask(p: vec2<f32>) -> f32 {
-    // Broad face-centered distortion, from forehead to jaw. The hair halo
-    // and a softer arm mask extend the streaks onto the raised left arm
-    // (on the viewer's right), keeping the face as the center of the effect.
-    let face = ellipse_mask(p, vec2(0.492, 0.452), vec2(0.235, 0.342));
-    let forehead = ellipse_mask(p, vec2(0.478, 0.260), vec2(0.205, 0.150));
-    let jaw = ellipse_mask(p, vec2(0.501, 0.626), vec2(0.175, 0.168));
-    let hair = 0.70 * ellipse_mask(p, vec2(0.666, 0.438), vec2(0.120, 0.235));
-    let arm = 0.82 * ellipse_mask(p, vec2(0.765, 0.365), vec2(0.150, 0.160));
+// Two scales of image-anchored value noise. Stretch the features vertically
+// so the irregular boundary follows the direction of the sorted pixels.
+fn edge_noise(p: vec2<f32>) -> f32 {
+    let q = floor(p);
+    let f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+    let a = mix(hash(q), hash(q + vec2(1.0, 0.0)), f.x);
+    let b = mix(hash(q + vec2(0.0, 1.0)), hash(q + vec2(1.0, 1.0)), f.x);
+    return 2.0 * mix(a, b, f.y) - 1.0;
+}
 
-    // The viewer-left eye is an untouched island. Both destination pixels
-    // and source cells respect this mask; the right eye is now sortable.
-    let left_eye = ellipse_mask(p, vec2(0.409, 0.391), vec2(0.105, 0.083));
-    return max(max(face, forehead), max(jaw, max(hair, arm))) * (1.0 - left_eye);
+fn feathered_ellipse(p: vec2<f32>, center: vec2<f32>, radius: vec2<f32>, noise: f32) -> f32 {
+    let d = length((p - center) / radius);
+    // Widen the transition, and jitter its contour rather than adding
+    // noise to the opacity of the fully sorted interior.
+    return 1.0 - smoothstep(0.48, 1.08, d + OUTER_EDGE_NOISE * noise);
+}
+
+fn sort_mask(p: vec2<f32>) -> f32 {
+    // The center of the viewer-left eye is an untouched island. Never
+    // allow edge noise to make this region eligible as a source either.
+    let eye_d = length((p - vec2(0.409, 0.391)) / vec2(0.105, 0.083));
+    if eye_d <= 0.65 {
+        return 0.0;
+    }
+
+    let noise = 0.70 * edge_noise(p * vec2(90.0, 19.0))
+              + 0.30 * edge_noise(p * vec2(260.0, 72.0) + vec2(13.2, 7.1));
+
+    // Keep the original regions and strengths, but feather their boundaries
+    // with spatially coherent noise. Both scans and destinations share it.
+    let face = feathered_ellipse(p, vec2(0.492, 0.452), vec2(0.235, 0.342), noise);
+    let forehead = feathered_ellipse(p, vec2(0.478, 0.260), vec2(0.205, 0.150), noise);
+    let jaw = feathered_ellipse(p, vec2(0.501, 0.626), vec2(0.175, 0.168), noise);
+    let hair = 0.70 * feathered_ellipse(p, vec2(0.666, 0.438), vec2(0.120, 0.235), noise);
+    let arm = 0.82 * feathered_ellipse(p, vec2(0.765, 0.365), vec2(0.150, 0.160), noise);
+
+    // Noise breaks up the inner contour but the radial guard keeps the
+    // original protected eye core exactly intact.
+    let eye_edge = smoothstep(0.65, 0.82, eye_d)
+                 * smoothstep(0.65, 1.12, eye_d + EYE_EDGE_NOISE * noise);
+    return max(max(face, forehead), max(jaw, max(hair, arm))) * eye_edge;
 }
 
 fn sort_luma(c: vec4<f32>) -> f32 {
@@ -69,7 +98,7 @@ fn cell_info(x: f32, y: f32, low: f32, high: f32) -> SortCell {
     let p = vec2(x, y);
     let u = screen_uv(p);
     if any(p < vec2(0.0)) || any(p > vec2(1.0))
-        || any(u < vec2(0.0)) || any(u > vec2(1.0)) || sort_mask(p) < 0.16 {
+        || any(u < vec2(0.0)) || any(u > vec2(1.0)) || sort_mask(p) < 0.045 {
         return SortCell(-1, vec3(0.0), 1.0);
     }
     let c = cell_sample(x, y);
