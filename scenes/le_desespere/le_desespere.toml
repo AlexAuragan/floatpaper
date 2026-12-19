@@ -1,14 +1,18 @@
 # Le Désespéré — Gustave Courbet / localized animated pixel sorting.
-# The portrait keeps its original aspect ratio. Shader masks use its image UVs,
-# not the screen UVs; leave the sprite at its original center and size.
-# The final cover pass reframes the sorted portrait for the screen.
 fps = 30
 loop_seconds = 24.0
 seed = 1843
 background = "#171411"
 
 # Fine, almost imperceptible texture rather than a full-screen glitch.
-effects = [{ kind = "film_grain", intensity = 0.16, spacing = 1, period = 4.0 }]
+effects = [
+  { kind = "film_grain", intensity = 1, spacing = 10, period = 4.0 },
+  { kind = "chromatic_aberration", intensity = 1, offset = [
+    10,
+    600,
+  ] },
+
+]
 
 [[layers]]
 name = "Courbet"
