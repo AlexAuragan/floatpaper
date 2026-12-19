@@ -1,6 +1,6 @@
 // Bounded, local vertical pixel sorting. Unlike UV displacement, this
-// reorders the actual RGB samples of each contiguous eligible interval by
-// quantized perceptual luminance, with stable ties.
+// reorders the actual RGB samples of each contrast- and color-adaptive span
+// by quantized perceptual luminance, with stable ties.
 //
 // The 40-cell limit bounds per-fragment work; a histogram replaces an O(n^2)
 // comparison sort. Each cell represents a sample along a vertical column.
@@ -59,21 +59,59 @@ fn cell_sample(x: f32, y: f32) -> vec4<f32> {
 
 // A cell outside the region, outside the visible viewport, or below/above
 // the brightness threshold terminates the current sorting interval.
-fn cell_bin(x: f32, y: f32, low: f32, high: f32) -> i32 {
+struct SortCell {
+    key: i32,
+    color: vec3<f32>,
+    tolerance_scale: f32,
+}
+
+fn cell_info(x: f32, y: f32, low: f32, high: f32) -> SortCell {
     let p = vec2(x, y);
     let u = screen_uv(p);
-    if x < 0.0 || x > 1.0 || u.x < 0.0 || u.x > 1.0 || sort_mask(p) < 0.16 {
-        return -1;
+    if any(p < vec2(0.0)) || any(p > vec2(1.0))
+        || any(u < vec2(0.0)) || any(u > vec2(1.0)) || sort_mask(p) < 0.16 {
+        return SortCell(-1, vec3(0.0), 1.0);
     }
-    let luma = sort_luma(cell_sample(x, y));
-    // Keep dark iris and eyebrow samples eligible even at the quiet phase,
-    // so the right eye continues to fracture while the left stays clear.
+    let c = cell_sample(x, y);
+    let luma = sort_luma(c);
+    // Keep dark iris and eyebrow samples eligible even at the quiet phase.
     let right_eye = ellipse_mask(p, vec2(0.550, 0.394), vec2(0.112, 0.085));
     let local_low = low * (1.0 - 0.85 * right_eye);
     if luma < local_low || luma > high {
-        return -1;
+        return SortCell(-1, vec3(0.0), 1.0);
     }
-    return min(i32(luma * f32(BINS)), BINS - 1);
+    // Approximate display-space RGB: compare both color and brightness,
+    // with an inexpensive perceptual transform of the linear source.
+    let color = sqrt(clamp(c.rgb, vec3(0.0), vec3(1.0)));
+    return SortCell(min(i32(luma * f32(BINS)), BINS - 1), color, 1.0 + 0.65 * right_eye);
+}
+
+// A span ends at a strong transition between adjacent original samples.
+// This is symmetric: both search directions agree on the same boundaries.
+fn joins_span(a: SortCell, b: SortCell, tolerance: f32) -> bool {
+    if a.key < 0 || b.key < 0 {
+        return false;
+    }
+    let diff = a.color - b.color;
+    let distance_squared = dot(diff * diff, vec3(0.30, 0.50, 0.20));
+    let limit = tolerance * max(a.tolerance_scale, b.tolerance_scale);
+    return distance_squared <= limit * limit;
+}
+
+// Independent, repeatable time signals for neighboring noise anchors.
+// Interpolate in X rather than duplicating the anchor's image pixels.
+fn span_motion(band: f32, phase: f32) -> vec4<f32> {
+    let steps = 96.0 + floor(hash(vec2(band, 27.1)) * 80.0);
+    let clock = fract(fract(phase) + hash(vec2(band, 42.8))) * steps;
+    let tick = floor(clock);
+    let next_tick = (tick + 1.0) % steps;
+    let blend = smoothstep(0.0, 1.0, fract(clock));
+    let held = hash(vec2(band, tick + 101.0));
+    let noise = mix(hash(vec2(band, tick + 301.0)),
+                    hash(vec2(band, next_tick + 301.0)), blend);
+    let pulse = mix(hash(vec2(band, tick + 701.0)),
+                    hash(vec2(band, next_tick + 701.0)), blend);
+    return vec4(held, noise, pulse, hash(vec2(band, tick + 9.11)));
 }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
@@ -85,47 +123,40 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         return original;
     }
 
-    // offset.x controls the horizontal strip width at a 1080px canvas
-    // height, independently of spacing (the vertical sample-cell pitch).
-    // Sample one representative X for every strip: sharing timing alone
-    // would still leave individual screen columns sorting independently.
+    // offset.x controls lateral noise coherence, not a rigid strip width.
+    // Always sort the actual image column; adjacent columns with similar
+    // colors naturally have similar spans without cloning their RGB values.
     let width_at_1080 = select(12.0, max(params.offset.x, 1.0), params.offset.x > 0.0);
     let columns = max(1.0, floor(PORTRAIT_ASPECT * 1080.0 / width_at_1080 + 0.5));
-    let band = floor(p.x * columns);
-    let sample_x = (band + 0.5) / columns;
+    let anchor = p.x * columns - 0.5;
+    let band = floor(anchor);
+    let lateral = smoothstep(0.0, 1.0, fract(anchor));
+    let motion = mix(span_motion(band, params.phase), span_motion(band + 1.0, params.phase), lateral);
+    let held = motion.x;
+    let noise = motion.y;
+    let pulse = motion.z;
+    let sample_x = p.x;
 
-    // Each strip has its own update rate and phase offset. The fast
-    // held random signal gives glitch-like jumps; interpolated noise changes
-    // the threshold and intensity between those jumps. Everything wraps at
-    // one effect cycle rather than accumulating non-looping random state.
-    let steps = 96.0 + floor(hash(vec2(band, 27.1)) * 80.0);
-    let clock = fract(fract(params.phase) + hash(vec2(band, 42.8))) * steps;
-    let tick = floor(clock);
-    let next_tick = (tick + 1.0) % steps;
-    let blend = smoothstep(0.0, 1.0, fract(clock));
-    let held = hash(vec2(band, tick + 101.0));
-    let noise = mix(hash(vec2(band, tick + 301.0)),
-                    hash(vec2(band, next_tick + 301.0)), blend);
-    let pulse = mix(hash(vec2(band, tick + 701.0)),
-                    hash(vec2(band, next_tick + 701.0)), blend);
+    // Contrast thresholds protect extreme darks and highlights. A separate
+    // animated color tolerance creates boundaries within the eligible area.
+    // offset.y is optional: zero selects the scene's default tolerance.
+    let low = mix(0.065, 0.235, noise);
+    let high = mix(0.84, 0.99, pulse);
+    let base_tolerance = select(0.22, clamp(params.offset.y, 0.02, 1.0), params.offset.y > 0.0);
+    let tolerance = base_tolerance * mix(0.75, 1.35, pulse);
 
-    // Independent threshold fluctuations let some columns sweep through
-    // shadows while others break apart into much shorter sorted intervals.
-    let low = mix(0.025, 0.215, noise);
-    let high = mix(0.93, 1.0, pulse);
-
-    // Sort along image Y. Scale cells with portrait height and never use
-    // subpixel cells. The stagger changes abruptly, giving vertical tears
-    // whose start and end jump independently of neighboring columns.
+    // Bound the maximum work with staggered windows as before, but the
+    // actual contiguous spans inside them now follow the image's contrast.
     let pitch = max(params.spacing * params.resolution.y / 1080.0, 1.0)
         / params.resolution.y;
-    let stagger = hash(vec2(band, 18.43)) * f32(CELLS)
-        + floor(held * 19.0);
+    let stagger = mix(hash(vec2(band, 18.43)), hash(vec2(band + 1.0, 18.43)), lateral)
+        * f32(CELLS) + floor(held * 19.0);
     let coordinate = p.y / pitch + stagger;
     let block = floor(coordinate / f32(CELLS)) * f32(CELLS) - stagger;
     let lane = clamp(i32(floor(coordinate - floor(coordinate / f32(CELLS)) * f32(CELLS))), 0, CELLS - 1);
     let first_y = (block + 0.5) * pitch;
-    let target_bin = cell_bin(sample_x, first_y + f32(lane) * pitch, low, high);
+    let target_cell = cell_info(sample_x, first_y + f32(lane) * pitch, low, high);
+    let target_bin = target_cell.key;
     if target_bin < 0 {
         return original;
     }
@@ -140,29 +171,35 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     var start = lane;
     var end = lane;
 
-    // Walk only the connected eligible interval containing this fragment.
+    // Scan in both directions. Compare adjacent source cells rather than
+    // comparing every candidate against the destination pixel; the latter
+    // would create inconsistent runs depending on where the scan starts.
+    var neighbor = target_cell;
     for (var j = lane - 1; j >= 0; j -= 1) {
-        let key = cell_bin(sample_x, first_y + f32(j) * pitch, low, high);
-        if key < 0 { break; }
-        keys[j] = key;
-        histogram[key] += 1;
+        let candidate = cell_info(sample_x, first_y + f32(j) * pitch, low, high);
+        if !joins_span(candidate, neighbor, tolerance) { break; }
+        keys[j] = candidate.key;
+        histogram[candidate.key] += 1;
         start = j;
+        neighbor = candidate;
     }
+    neighbor = target_cell;
     for (var j = lane + 1; j < CELLS; j += 1) {
-        let key = cell_bin(sample_x, first_y + f32(j) * pitch, low, high);
-        if key < 0 { break; }
-        keys[j] = key;
-        histogram[key] += 1;
+        let candidate = cell_info(sample_x, first_y + f32(j) * pitch, low, high);
+        if !joins_span(candidate, neighbor, tolerance) { break; }
+        keys[j] = candidate.key;
+        histogram[candidate.key] += 1;
         end = j;
+        neighbor = candidate;
     }
-    if end - start < 3 {
+    if end - start < 2 {
         return original;
     }
 
-    // Random column-local reversals create twitching upward/downward tears.
-    // Stable tie order still preserves each original sample once.
+    // Adjacent columns share a smoothly varying direction signal rather
+    // than flipping every pixel independently.
     var rank = lane - start;
-    if hash(vec2(band, tick + 9.11)) < 0.30 {
+    if motion.w < 0.30 {
         rank = end - lane;
     }
     var wanted = 0;
