@@ -23,7 +23,11 @@ wider screens have a dark painted matte, while narrow screens crop the sides.
 
 - `intensity` in the TOML controls sorted/original blending.
 - `spacing` is the vertical sample-cell pitch at 1080p. Larger values
-  create longer, coarser streaks; smaller ones create finer ones.
+  create longer streaks; smaller ones create shorter ones.
+- `offset = [12.0, 0.0]` controls strip width separately. The first value
+  is the width in pixels at 1080p; increase it for thicker, blockier
+  strips (try 18 or 24), or decrease it for finer strips (try 6 or 8).
+  A zero/omitted width uses 12px. The second offset value is unused.
 - `period` controls the repeating noise cycle; each column independently
   updates 96–175 times per cycle, with randomized thresholds, interval
   offsets, chromatic fringe and occasional sort-direction reversals.

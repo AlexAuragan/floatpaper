@@ -15,9 +15,10 @@ effects = [
 name = "Courbet"
 effects = [
     { kind = "custom", shader = "assets/portrait_frame.wgsl", static = true },
-    # spacing: sort-cell pitch at 1080p (scales with viewport height).
+    # spacing: vertical cell pitch; offset[0]: horizontal strip width.
+    # Both are pixels at 1080p, scaled with portrait height.
     # intensity: mix with original. period: complete noise-pattern cycle.
-    { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 7.0, period = 8.0 },
+    { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 7.0, offset = [12.0, 0.0], period = 8.0 },
 ]
 
 [[layers.shapes]]

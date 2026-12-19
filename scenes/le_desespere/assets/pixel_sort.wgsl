@@ -77,11 +77,19 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         return original;
     }
 
-    // Each narrow column has its own update rate and phase offset. The fast
+    // offset.x controls the horizontal strip width at a 1080px canvas
+    // height, independently of spacing (the vertical sample-cell pitch).
+    // Sample one representative X for every strip: sharing timing alone
+    // would still leave individual screen columns sorting independently.
+    let width_at_1080 = select(12.0, max(params.offset.x, 1.0), params.offset.x > 0.0);
+    let columns = max(1.0, floor(PORTRAIT_ASPECT * 1080.0 / width_at_1080 + 0.5));
+    let band = floor(p.x * columns);
+    let sample_x = (band + 0.5) / columns;
+
+    // Each strip has its own update rate and phase offset. The fast
     // held random signal gives glitch-like jumps; interpolated noise changes
     // the threshold and intensity between those jumps. Everything wraps at
     // one effect cycle rather than accumulating non-looping random state.
-    let band = floor(p.x * 340.0);
     let steps = 96.0 + floor(hash(vec2(band, 27.1)) * 80.0);
     let clock = fract(fract(params.phase) + hash(vec2(band, 42.8))) * steps;
     let tick = floor(clock);
@@ -109,7 +117,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let block = floor(coordinate / f32(CELLS)) * f32(CELLS) - stagger;
     let lane = clamp(i32(floor(coordinate - floor(coordinate / f32(CELLS)) * f32(CELLS))), 0, CELLS - 1);
     let first_y = (block + 0.5) * pitch;
-    let target_bin = cell_bin(p.x, first_y + f32(lane) * pitch, low, high);
+    let target_bin = cell_bin(sample_x, first_y + f32(lane) * pitch, low, high);
     if target_bin < 0 {
         return original;
     }
@@ -126,14 +134,14 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
 
     // Walk only the connected eligible interval containing this fragment.
     for (var j = lane - 1; j >= 0; j -= 1) {
-        let key = cell_bin(p.x, first_y + f32(j) * pitch, low, high);
+        let key = cell_bin(sample_x, first_y + f32(j) * pitch, low, high);
         if key < 0 { break; }
         keys[j] = key;
         histogram[key] += 1;
         start = j;
     }
     for (var j = lane + 1; j < CELLS; j += 1) {
-        let key = cell_bin(p.x, first_y + f32(j) * pitch, low, high);
+        let key = cell_bin(sample_x, first_y + f32(j) * pitch, low, high);
         if key < 0 { break; }
         keys[j] = key;
         histogram[key] += 1;
@@ -169,13 +177,13 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         }
     }
 
-    let sorted = cell_sample(p.x, first_y + f32(selected) * pitch);
+    let sorted = cell_sample(sample_x, first_y + f32(selected) * pitch);
     // A restrained chromatic fringe inside the sorted intervals. Channel
     // samples stay within the same eligible interval, so they cannot pull
     // pixels from the protected eye.
     let fringe = 0.10 + 0.38 * pulse;
-    let red = cell_sample(p.x, first_y + f32(min(selected + 1, end)) * pitch);
-    let blue = cell_sample(p.x, first_y + f32(max(selected - 1, start)) * pitch);
+    let red = cell_sample(sample_x, first_y + f32(min(selected + 1, end)) * pitch);
+    let blue = cell_sample(sample_x, first_y + f32(max(selected - 1, start)) * pitch);
     let split = vec4(mix(sorted.r, red.r, fringe), sorted.g,
                      mix(sorted.b, blue.b, fringe), sorted.a);
     let amount = mask * strength * (0.79 + 0.21 * pulse);
