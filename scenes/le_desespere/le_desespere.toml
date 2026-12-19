@@ -16,7 +16,7 @@ name = "Courbet"
 effects = [
     { kind = "custom", shader = "assets/portrait_frame.wgsl", static = true },
     # spacing: sort-cell pitch at 1080p (scales with viewport height).
-    # intensity: mix with original. period: threshold / intensity cycle.
+    # intensity: mix with original. period: complete noise-pattern cycle.
     { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 7.0, period = 8.0 },
 ]
 

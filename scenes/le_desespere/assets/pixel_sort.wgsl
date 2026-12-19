@@ -1,9 +1,9 @@
-// Bounded, local horizontal pixel sorting. Unlike UV displacement, this
+// Bounded, local vertical pixel sorting. Unlike UV displacement, this
 // reorders the actual RGB samples of each contiguous eligible interval by
 // quantized perceptual luminance, with stable ties.
 //
 // The 40-cell limit bounds per-fragment work; a histogram replaces an O(n^2)
-// comparison sort. Each cell represents a narrow horizontal strip of pixels.
+// comparison sort. Each cell represents a sample along a vertical column.
 // All positions below are in the original Courbet image's UV coordinates.
 
 const PORTRAIT_ASPECT: f32 = 1500.0 / 1228.0;
@@ -77,25 +77,39 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         return original;
     }
 
-    let phase = params.phase * 6.283185307;
-    let breath = 0.5 + 0.5 * sin(phase);
-    let wave = 0.5 + 0.5 * sin(phase * 2.0 - p.y * 17.0);
-    // Threshold breathes rather than adding constant full-screen noise.
-    // The lower threshold controls how far sorting enters the dark hair.
-    let low = mix(0.030, 0.190, breath) + 0.025 * wave;
-    let high = 0.98;
+    // Each narrow column has its own update rate and phase offset. The fast
+    // held random signal gives glitch-like jumps; interpolated noise changes
+    // the threshold and intensity between those jumps. Everything wraps at
+    // one effect cycle rather than accumulating non-looping random state.
+    let band = floor(p.x * 340.0);
+    let steps = 96.0 + floor(hash(vec2(band, 27.1)) * 80.0);
+    let clock = fract(fract(params.phase) + hash(vec2(band, 42.8))) * steps;
+    let tick = floor(clock);
+    let next_tick = (tick + 1.0) % steps;
+    let blend = smoothstep(0.0, 1.0, fract(clock));
+    let held = hash(vec2(band, tick + 101.0));
+    let noise = mix(hash(vec2(band, tick + 301.0)),
+                    hash(vec2(band, next_tick + 301.0)), blend);
+    let pulse = mix(hash(vec2(band, tick + 701.0)),
+                    hash(vec2(band, next_tick + 701.0)), blend);
 
-    // Scale cells with the portrait height, while never using subpixel cells.
+    // Independent threshold fluctuations let some columns sweep through
+    // shadows while others break apart into much shorter sorted intervals.
+    let low = mix(0.025, 0.215, noise);
+    let high = mix(0.93, 1.0, pulse);
+
+    // Sort along image Y. Scale cells with portrait height and never use
+    // subpixel cells. The stagger changes abruptly, giving vertical tears
+    // whose start and end jump independently of neighboring columns.
     let pitch = max(params.spacing * params.resolution.y / 1080.0, 1.0)
-        / (params.resolution.y * PORTRAIT_ASPECT);
-    // Stagger the bounded blocks across narrow bands to avoid a visible grid.
-    let band = floor(p.y * 190.0);
-    let stagger = hash(vec2(band, 18.43)) * f32(CELLS);
-    let coordinate = p.x / pitch + stagger;
+        / params.resolution.y;
+    let stagger = hash(vec2(band, 18.43)) * f32(CELLS)
+        + floor(held * 19.0);
+    let coordinate = p.y / pitch + stagger;
     let block = floor(coordinate / f32(CELLS)) * f32(CELLS) - stagger;
     let lane = clamp(i32(floor(coordinate - floor(coordinate / f32(CELLS)) * f32(CELLS))), 0, CELLS - 1);
-    let first_x = (block + 0.5) * pitch;
-    let target_bin = cell_bin(first_x + f32(lane) * pitch, p.y, low, high);
+    let first_y = (block + 0.5) * pitch;
+    let target_bin = cell_bin(p.x, first_y + f32(lane) * pitch, low, high);
     if target_bin < 0 {
         return original;
     }
@@ -112,14 +126,14 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
 
     // Walk only the connected eligible interval containing this fragment.
     for (var j = lane - 1; j >= 0; j -= 1) {
-        let key = cell_bin(first_x + f32(j) * pitch, p.y, low, high);
+        let key = cell_bin(p.x, first_y + f32(j) * pitch, low, high);
         if key < 0 { break; }
         keys[j] = key;
         histogram[key] += 1;
         start = j;
     }
     for (var j = lane + 1; j < CELLS; j += 1) {
-        let key = cell_bin(first_x + f32(j) * pitch, p.y, low, high);
+        let key = cell_bin(p.x, first_y + f32(j) * pitch, low, high);
         if key < 0 { break; }
         keys[j] = key;
         histogram[key] += 1;
@@ -129,10 +143,10 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         return original;
     }
 
-    // Most bands sort dark to bright; occasional reversed bands break up
-    // the pattern. Stable tie order preserves each original sample once.
+    // Random column-local reversals create twitching upward/downward tears.
+    // Stable tie order still preserves each original sample once.
     var rank = lane - start;
-    if hash(vec2(band, 9.11)) < 0.22 {
+    if hash(vec2(band, tick + 9.11)) < 0.30 {
         rank = end - lane;
     }
     var wanted = 0;
@@ -155,15 +169,15 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         }
     }
 
-    let sorted = cell_sample(first_x + f32(selected) * pitch, p.y);
+    let sorted = cell_sample(p.x, first_y + f32(selected) * pitch);
     // A restrained chromatic fringe inside the sorted intervals. Channel
     // samples stay within the same eligible interval, so they cannot pull
     // pixels from the protected eye.
-    let fringe = 0.28 * wave;
-    let red = cell_sample(first_x + f32(min(selected + 1, end)) * pitch, p.y);
-    let blue = cell_sample(first_x + f32(max(selected - 1, start)) * pitch, p.y);
+    let fringe = 0.10 + 0.38 * pulse;
+    let red = cell_sample(p.x, first_y + f32(min(selected + 1, end)) * pitch);
+    let blue = cell_sample(p.x, first_y + f32(max(selected - 1, start)) * pitch);
     let split = vec4(mix(sorted.r, red.r, fringe), sorted.g,
                      mix(sorted.b, blue.b, fringe), sorted.a);
-    let amount = mask * strength * (0.72 + 0.28 * wave);
+    let amount = mask * strength * (0.79 + 0.21 * pulse);
     return mix(original, split, amount);
 }

@@ -2,7 +2,7 @@
 
 Animated reinterpretation of Gustave Courbet's *Le Désespéré* (1843–1845).
 Most of the face, including the forehead, nose, mouth and viewer-right eye,
-fractures into breathing horizontal strips. The viewer-left eye stays intact
+fractures into noisy vertical strips. The viewer-left eye stays intact
 as an anchor for the expression.
 
 ## Run
@@ -22,17 +22,19 @@ wider screens have a dark painted matte, while narrow screens crop the sides.
 ## Tune
 
 - `intensity` in the TOML controls sorted/original blending.
-- `spacing` is the horizontal sample-cell pitch at 1080p. Larger values
+- `spacing` is the vertical sample-cell pitch at 1080p. Larger values
   create longer, coarser streaks; smaller ones create finer ones.
-- `period` controls the breathing luminance threshold and chromatic fringe;
-  the 24-second scene loop contains exactly three 8-second cycles.
+- `period` controls the repeating noise cycle; each column independently
+  updates 96–175 times per cycle, with randomized thresholds, interval
+  offsets, chromatic fringe and occasional sort-direction reversals.
+  The 24-second scene loop contains exactly three 8-second cycles.
 - `sort_mask()` in `assets/pixel_sort.wgsl` controls the affected image regions.
 - `low` and `high` in that shader control the luminance threshold range.
 - The separate film grain effect can be removed for a completely undistorted
   image outside the sort region.
 
 The shader performs a bounded stable histogram sort of 40 sample cells by
-32 perceptual-luminance bins within contiguous eligible row intervals.
+32 perceptual-luminance bins within contiguous eligible column intervals.
 It is intentionally a coarse, GPU-friendly approximation of per-pixel sorting,
 not a displacement shader or global unbounded sort.
 
@@ -45,7 +47,7 @@ for Floatpaper's PNG sprite loader.
 
 ## Preview and verification
 
-`preview.png` is a representative high-sort phase, rendered with the scene's
+`preview.png` is a representative animation phase, rendered with the scene's
 actual WGSL under a headless wgpu software adapter (with the portrait prepared
 as a full-height sprite texture). The Floatpaper executable itself was not
 run for this proof of concept. Real-time GPU performance depends on resolution
