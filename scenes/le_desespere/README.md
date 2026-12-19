@@ -1,8 +1,9 @@
 # Le Désespéré
 
 Animated reinterpretation of Gustave Courbet's *Le Désespéré* (1843–1845).
-The left half of the face and both eyes remain recognizable, while the
-viewer-right temple, cheek and hair fracture into breathing horizontal strips.
+Most of the face, including the forehead, nose, mouth and viewer-right eye,
+fractures into breathing horizontal strips. The viewer-left eye stays intact
+as an anchor for the expression.
 
 ## Run
 

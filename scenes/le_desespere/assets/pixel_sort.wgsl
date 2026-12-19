@@ -26,13 +26,18 @@ fn ellipse_mask(p: vec2<f32>, center: vec2<f32>, radius: vec2<f32>) -> f32 {
 }
 
 fn sort_mask(p: vec2<f32>) -> f32 {
-    // Temple, cheek and right-side hair. A smaller area reaches the hand
-    // above the temple; the mouth, nose and both eyes retain their expression.
-    let cheek = ellipse_mask(p, vec2(0.713, 0.460), vec2(0.235, 0.278));
-    let temple = ellipse_mask(p, vec2(0.660, 0.235), vec2(0.190, 0.143));
-    let right_eye = ellipse_mask(p, vec2(0.550, 0.394), vec2(0.116, 0.075));
-    let boundary = smoothstep(0.52, 0.62, p.x);
-    return max(cheek, temple) * boundary * (1.0 - right_eye);
+    // Broad face-centered distortion, from forehead to jaw. The quieter
+    // hair halo joins the streaks across the right temple without moving
+    // their main emphasis onto the arm.
+    let face = ellipse_mask(p, vec2(0.492, 0.452), vec2(0.235, 0.342));
+    let forehead = ellipse_mask(p, vec2(0.478, 0.260), vec2(0.205, 0.150));
+    let jaw = ellipse_mask(p, vec2(0.501, 0.626), vec2(0.175, 0.168));
+    let hair = 0.70 * ellipse_mask(p, vec2(0.666, 0.438), vec2(0.120, 0.235));
+
+    // The viewer-left eye is an untouched island. Both destination pixels
+    // and source cells respect this mask; the right eye is now sortable.
+    let left_eye = ellipse_mask(p, vec2(0.409, 0.391), vec2(0.105, 0.083));
+    return max(max(face, forehead), max(jaw, hair)) * (1.0 - left_eye);
 }
 
 fn sort_luma(c: vec4<f32>) -> f32 {
@@ -53,7 +58,11 @@ fn cell_bin(x: f32, y: f32, low: f32, high: f32) -> i32 {
         return -1;
     }
     let luma = sort_luma(cell_sample(x, y));
-    if luma < low || luma > high {
+    // Keep dark iris and eyebrow samples eligible even at the quiet phase,
+    // so the right eye continues to fracture while the left stays clear.
+    let right_eye = ellipse_mask(p, vec2(0.550, 0.394), vec2(0.112, 0.085));
+    let local_low = low * (1.0 - 0.85 * right_eye);
+    if luma < local_low || luma > high {
         return -1;
     }
     return min(i32(luma * f32(BINS)), BINS - 1);
@@ -73,7 +82,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let wave = 0.5 + 0.5 * sin(phase * 2.0 - p.y * 17.0);
     // Threshold breathes rather than adding constant full-screen noise.
     // The lower threshold controls how far sorting enters the dark hair.
-    let low = mix(0.075, 0.23, breath) + 0.035 * wave;
+    let low = mix(0.030, 0.190, breath) + 0.025 * wave;
     let high = 0.98;
 
     // Scale cells with the portrait height, while never using subpixel cells.
@@ -149,7 +158,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let sorted = cell_sample(first_x + f32(selected) * pitch, p.y);
     // A restrained chromatic fringe inside the sorted intervals. Channel
     // samples stay within the same eligible interval, so they cannot pull
-    // pixels from the protected half of the face.
+    // pixels from the protected eye.
     let fringe = 0.28 * wave;
     let red = cell_sample(first_x + f32(min(selected + 1, end)) * pitch, p.y);
     let blue = cell_sample(first_x + f32(max(selected - 1, start)) * pitch, p.y);
