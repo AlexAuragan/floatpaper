@@ -12,13 +12,20 @@ const BINS: i32 = 32;
 
 fn portrait_uv(uv: vec2<f32>) -> vec2<f32> {
     let aspect = params.resolution.x / params.resolution.y;
-    return vec2(0.5 + (uv.x - 0.5) * aspect / PORTRAIT_ASPECT, uv.y);
+    return vec2(
+        0.5 + (uv.x - 0.5) * aspect / 1.7777778,
+        0.5 + (uv.y - 0.5) / 1.4554074
+    );
 }
 
 fn screen_uv(p: vec2<f32>) -> vec2<f32> {
     let aspect = params.resolution.x / params.resolution.y;
-    return vec2(0.5 + (p.x - 0.5) * PORTRAIT_ASPECT / aspect, p.y);
+    return vec2(
+        0.5 + (p.x - 0.5) * 1.7777778 / aspect,
+        0.5 + (p.y - 0.5) * 1.4554074
+    );
 }
+
 
 fn ellipse_mask(p: vec2<f32>, center: vec2<f32>, radius: vec2<f32>) -> f32 {
     let d = length((p - center) / radius);

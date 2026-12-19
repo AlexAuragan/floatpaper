@@ -8,21 +8,15 @@ seed = 1843
 background = "#171411"
 
 # Fine, almost imperceptible texture rather than a full-screen glitch.
-effects = [
-    { kind = "film_grain", intensity = 0.16, spacing = 1, period = 4.0 },
-]
+effects = [{ kind = "film_grain", intensity = 0.16, spacing = 1, period = 4.0 }]
 
 [[layers]]
 name = "Courbet"
 effects = [
-    # spacing: vertical cell pitch; offset[0]: horizontal strip width.
-    # Both are pixels at 1080p, scaled with portrait height.
-    # intensity: mix with original. period: complete noise-pattern cycle.
-    { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 7.0, offset = [12.0, 0.0], period = 8.0 },
-    # Fill screen, preserving aspect ratio. offset[1]: -1 top, 0 center,
-    # +1 bottom. To leave the entire portrait visible on wide screens,
-    # replace this final shader with assets/portrait_frame.wgsl.
-    { kind = "custom", shader = "assets/portrait_cover.wgsl", static = true, offset = [0.0, 0.0] },
+  { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 7.0, offset = [
+    12.0,
+    0.0,
+  ], period = 80.0 },
 ]
 
 [[layers.shapes]]
@@ -30,5 +24,5 @@ kind = "png"
 path = "assets/courbet.png"
 preserve_color = true
 center = [0.5, 0.5]
-size = [1.2214984, 1.0] # 1500 / 1228
+size = [1.7777778, 1.4554074]
 motion = "static"
