@@ -61,8 +61,8 @@ for Floatpaper's PNG sprite loader.
 
 ## Preview and verification
 
-`preview.png` is a representative animation phase, rendered with the scene's
-actual WGSL under a headless wgpu software adapter, at 1920 × 1080
-with the configured sprite geometry and both global effects, then downscaled. The Floatpaper executable itself was not
-run for this proof of concept. Real-time GPU performance depends on resolution
+`wallpapers/le_desespere.png` is a native 3840 × 2160 frame rendered with the scene's
+actual WGSL under a headless wgpu software adapter, using the configured sprite
+geometry and both global effects. `preview.png` is the downscaled gallery thumbnail.
+The Floatpaper executable itself was not run for this proof of concept. Real-time GPU performance depends on resolution
 and hardware.
