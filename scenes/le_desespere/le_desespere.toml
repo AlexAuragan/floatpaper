@@ -1,6 +1,7 @@
 # Le Désespéré — Gustave Courbet / localized animated pixel sorting.
 # The portrait keeps its original aspect ratio. Shader masks use its image UVs,
-# not the screen UVs; keep its center and size in sync with the two shaders.
+# not the screen UVs; leave the sprite at its original center and size.
+# The final cover pass reframes the sorted portrait for the screen.
 fps = 30
 loop_seconds = 24.0
 seed = 1843
@@ -14,11 +15,14 @@ effects = [
 [[layers]]
 name = "Courbet"
 effects = [
-    { kind = "custom", shader = "assets/portrait_frame.wgsl", static = true },
     # spacing: vertical cell pitch; offset[0]: horizontal strip width.
     # Both are pixels at 1080p, scaled with portrait height.
     # intensity: mix with original. period: complete noise-pattern cycle.
     { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 7.0, offset = [12.0, 0.0], period = 8.0 },
+    # Fill screen, preserving aspect ratio. offset[1]: -1 top, 0 center,
+    # +1 bottom. To leave the entire portrait visible on wide screens,
+    # replace this final shader with assets/portrait_frame.wgsl.
+    { kind = "custom", shader = "assets/portrait_cover.wgsl", static = true, offset = [0.0, 0.0] },
 ]
 
 [[layers.shapes]]

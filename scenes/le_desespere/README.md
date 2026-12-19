@@ -16,8 +16,16 @@ floatpaper live scenes/le_desespere/le_desespere.toml
 
 This scene is self-contained and requires no commands, audio capture, network
 access or engine changes. Use an explicit path when testing an uninstalled
-scene. The portrait spans the viewport height and retains its aspect ratio;
-wider screens have a dark painted matte, while narrow screens crop the sides.
+scene. The portrait fills the viewport while retaining its aspect ratio: wide screens
+crop the top and bottom, while narrow screens crop the sides. The final
+`portrait_cover.wgsl` effect reframes the already-sorted image, keeping the
+eye protection and sort mask attached to the painting. Set its
+`offset = [0.0, -1.0]` to favor the top, `[0.0, 0.0]` for center, or
+`[0.0, 1.0]` to favor the bottom of the painting on wide screens.
+
+To restore the letterboxed composition, replace that final effect with
+`{ kind = "custom", shader = "assets/portrait_frame.wgsl", static = true }`.
+Keep the sprite center and size unchanged for either fit mode.
 
 ## Tune
 
@@ -27,7 +35,8 @@ wider screens have a dark painted matte, while narrow screens crop the sides.
 - `offset = [12.0, 0.0]` controls strip width separately. The first value
   is the width in pixels at 1080p; increase it for thicker, blockier
   strips (try 18 or 24), or decrease it for finer strips (try 6 or 8).
-  A zero/omitted width uses 12px. The second offset value is unused.
+  A zero/omitted width uses 12px. The second offset value is unused in the
+  pixel-sort shader. The final cover zoom scales both streak dimensions.
 - `period` controls the repeating noise cycle; each column independently
   updates 96–175 times per cycle, with randomized thresholds, interval
   offsets, chromatic fringe and occasional sort-direction reversals.
