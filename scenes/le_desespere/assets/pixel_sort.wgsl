@@ -1,0 +1,160 @@
+// Bounded, local horizontal pixel sorting. Unlike UV displacement, this
+// reorders the actual RGB samples of each contiguous eligible interval by
+// quantized perceptual luminance, with stable ties.
+//
+// The 40-cell limit bounds per-fragment work; a histogram replaces an O(n^2)
+// comparison sort. Each cell represents a narrow horizontal strip of pixels.
+// All positions below are in the original Courbet image's UV coordinates.
+
+const PORTRAIT_ASPECT: f32 = 1500.0 / 1228.0;
+const CELLS: i32 = 40;
+const BINS: i32 = 32;
+
+fn portrait_uv(uv: vec2<f32>) -> vec2<f32> {
+    let aspect = params.resolution.x / params.resolution.y;
+    return vec2(0.5 + (uv.x - 0.5) * aspect / PORTRAIT_ASPECT, uv.y);
+}
+
+fn screen_uv(p: vec2<f32>) -> vec2<f32> {
+    let aspect = params.resolution.x / params.resolution.y;
+    return vec2(0.5 + (p.x - 0.5) * PORTRAIT_ASPECT / aspect, p.y);
+}
+
+fn ellipse_mask(p: vec2<f32>, center: vec2<f32>, radius: vec2<f32>) -> f32 {
+    let d = length((p - center) / radius);
+    return 1.0 - smoothstep(0.65, 1.0, d);
+}
+
+fn sort_mask(p: vec2<f32>) -> f32 {
+    // Temple, cheek and right-side hair. A smaller area reaches the hand
+    // above the temple; the mouth, nose and both eyes retain their expression.
+    let cheek = ellipse_mask(p, vec2(0.713, 0.460), vec2(0.235, 0.278));
+    let temple = ellipse_mask(p, vec2(0.660, 0.235), vec2(0.190, 0.143));
+    let right_eye = ellipse_mask(p, vec2(0.550, 0.394), vec2(0.116, 0.075));
+    let boundary = smoothstep(0.52, 0.62, p.x);
+    return max(cheek, temple) * boundary * (1.0 - right_eye);
+}
+
+fn sort_luma(c: vec4<f32>) -> f32 {
+    // sqrt of linear-light Rec.709 luminance is a cheap perceptual proxy.
+    return sqrt(clamp(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0));
+}
+
+fn cell_sample(x: f32, y: f32) -> vec4<f32> {
+    return textureSampleLevel(source, source_sampler, screen_uv(vec2(x, y)), 0.0);
+}
+
+// A cell outside the region, outside the visible viewport, or below/above
+// the brightness threshold terminates the current sorting interval.
+fn cell_bin(x: f32, y: f32, low: f32, high: f32) -> i32 {
+    let p = vec2(x, y);
+    let u = screen_uv(p);
+    if x < 0.0 || x > 1.0 || u.x < 0.0 || u.x > 1.0 || sort_mask(p) < 0.16 {
+        return -1;
+    }
+    let luma = sort_luma(cell_sample(x, y));
+    if luma < low || luma > high {
+        return -1;
+    }
+    return min(i32(luma * f32(BINS)), BINS - 1);
+}
+
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    let original = sample_source(uv);
+    let p = portrait_uv(uv);
+    let mask = sort_mask(p);
+    let strength = clamp(params.strength, 0.0, 1.0);
+    if mask < 0.025 || strength <= 0.0 {
+        return original;
+    }
+
+    let phase = params.phase * 6.283185307;
+    let breath = 0.5 + 0.5 * sin(phase);
+    let wave = 0.5 + 0.5 * sin(phase * 2.0 - p.y * 17.0);
+    // Threshold breathes rather than adding constant full-screen noise.
+    // The lower threshold controls how far sorting enters the dark hair.
+    let low = mix(0.075, 0.23, breath) + 0.035 * wave;
+    let high = 0.98;
+
+    // Scale cells with the portrait height, while never using subpixel cells.
+    let pitch = max(params.spacing * params.resolution.y / 1080.0, 1.0)
+        / (params.resolution.y * PORTRAIT_ASPECT);
+    // Stagger the bounded blocks across narrow bands to avoid a visible grid.
+    let band = floor(p.y * 190.0);
+    let stagger = hash(vec2(band, 18.43)) * f32(CELLS);
+    let coordinate = p.x / pitch + stagger;
+    let block = floor(coordinate / f32(CELLS)) * f32(CELLS) - stagger;
+    let lane = clamp(i32(floor(coordinate - floor(coordinate / f32(CELLS)) * f32(CELLS))), 0, CELLS - 1);
+    let first_x = (block + 0.5) * pitch;
+    let target_bin = cell_bin(first_x + f32(lane) * pitch, p.y, low, high);
+    if target_bin < 0 {
+        return original;
+    }
+
+    var keys: array<i32, 40>;
+    var histogram: array<i32, 32>;
+    for (var j = 0; j < BINS; j += 1) {
+        histogram[j] = 0;
+    }
+    keys[lane] = target_bin;
+    histogram[target_bin] = 1;
+    var start = lane;
+    var end = lane;
+
+    // Walk only the connected eligible interval containing this fragment.
+    for (var j = lane - 1; j >= 0; j -= 1) {
+        let key = cell_bin(first_x + f32(j) * pitch, p.y, low, high);
+        if key < 0 { break; }
+        keys[j] = key;
+        histogram[key] += 1;
+        start = j;
+    }
+    for (var j = lane + 1; j < CELLS; j += 1) {
+        let key = cell_bin(first_x + f32(j) * pitch, p.y, low, high);
+        if key < 0 { break; }
+        keys[j] = key;
+        histogram[key] += 1;
+        end = j;
+    }
+    if end - start < 3 {
+        return original;
+    }
+
+    // Most bands sort dark to bright; occasional reversed bands break up
+    // the pattern. Stable tie order preserves each original sample once.
+    var rank = lane - start;
+    if hash(vec2(band, 9.11)) < 0.22 {
+        rank = end - lane;
+    }
+    var wanted = 0;
+    for (var j = 0; j < BINS; j += 1) {
+        if rank < histogram[j] {
+            wanted = j;
+            break;
+        }
+        rank -= histogram[j];
+    }
+
+    var selected = lane;
+    for (var j = start; j <= end; j += 1) {
+        if keys[j] == wanted {
+            if rank == 0 {
+                selected = j;
+                break;
+            }
+            rank -= 1;
+        }
+    }
+
+    let sorted = cell_sample(first_x + f32(selected) * pitch, p.y);
+    // A restrained chromatic fringe inside the sorted intervals. Channel
+    // samples stay within the same eligible interval, so they cannot pull
+    // pixels from the protected half of the face.
+    let fringe = 0.28 * wave;
+    let red = cell_sample(first_x + f32(min(selected + 1, end)) * pitch, p.y);
+    let blue = cell_sample(first_x + f32(max(selected - 1, start)) * pitch, p.y);
+    let split = vec4(mix(sorted.r, red.r, fringe), sorted.g,
+                     mix(sorted.b, blue.b, fringe), sorted.a);
+    let amount = mask * strength * (0.72 + 0.28 * wave);
+    return mix(original, split, amount);
+}
