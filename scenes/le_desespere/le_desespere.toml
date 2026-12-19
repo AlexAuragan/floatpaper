@@ -1,0 +1,29 @@
+# Le Désespéré — Gustave Courbet / localized animated pixel sorting.
+fps = 30
+loop_seconds = 24.0
+seed = 1843
+background = "#171411"
+
+# Fine, almost imperceptible texture rather than a full-screen glitch.
+effects = [
+  { kind = "film_grain", intensity = 1, spacing = 10, period = 4.0 },
+  { kind = "chromatic_aberration", intensity = 1, offset = [
+    10,
+    600,
+  ] },
+
+]
+
+[[layers]]
+name = "Courbet"
+effects = [
+  { kind = "custom", shader = "assets/pixel_sort.wgsl", intensity = 1.0, spacing = 10.0, period = 80.0 },
+]
+
+[[layers.shapes]]
+kind = "png"
+path = "assets/courbet.png"
+preserve_color = true
+center = [0.5, 0.5]
+size = [1.7777778, 1.4554074]
+motion = "static"
