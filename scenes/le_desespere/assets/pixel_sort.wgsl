@@ -33,18 +33,19 @@ fn ellipse_mask(p: vec2<f32>, center: vec2<f32>, radius: vec2<f32>) -> f32 {
 }
 
 fn sort_mask(p: vec2<f32>) -> f32 {
-    // Broad face-centered distortion, from forehead to jaw. The quieter
-    // hair halo joins the streaks across the right temple without moving
-    // their main emphasis onto the arm.
+    // Broad face-centered distortion, from forehead to jaw. The hair halo
+    // and a softer arm mask extend the streaks onto the raised left arm
+    // (on the viewer's right), keeping the face as the center of the effect.
     let face = ellipse_mask(p, vec2(0.492, 0.452), vec2(0.235, 0.342));
     let forehead = ellipse_mask(p, vec2(0.478, 0.260), vec2(0.205, 0.150));
     let jaw = ellipse_mask(p, vec2(0.501, 0.626), vec2(0.175, 0.168));
     let hair = 0.70 * ellipse_mask(p, vec2(0.666, 0.438), vec2(0.120, 0.235));
+    let arm = 0.82 * ellipse_mask(p, vec2(0.765, 0.365), vec2(0.150, 0.160));
 
     // The viewer-left eye is an untouched island. Both destination pixels
     // and source cells respect this mask; the right eye is now sortable.
     let left_eye = ellipse_mask(p, vec2(0.409, 0.391), vec2(0.105, 0.083));
-    return max(max(face, forehead), max(jaw, hair)) * (1.0 - left_eye);
+    return max(max(face, forehead), max(jaw, max(hair, arm))) * (1.0 - left_eye);
 }
 
 fn sort_luma(c: vec4<f32>) -> f32 {
